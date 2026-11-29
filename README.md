@@ -7,11 +7,34 @@
   <br /><br />
 </div>
 
-**opentype-bis** is an independent, actively-maintained fork of [opentype.js](https://github.com/opentypejs/opentype.js) by Frederik De Bleser. It gives you access to the **letterforms** of text from the browser or Node.js.
+**opentype-bis** is an independent fork of [opentype.js](https://github.com/opentypejs/opentype.js) (originally written by Frederik De Bleser and many contributors) that advances support for OpenType font shaping for browser and Node.js applications using up-to-date language and packaging.
+
+**opentype-bis** is a work-in-progress.  Although it is built upon the original `opentype.js`
+library, it is not guaranteed to be completely compatible with past or future versions of it.
+
+## Goals
+
+* Full support for modern, variable OpenType fonts with an efficient and straightforward API set.
+* Full support for OpenType font features and alternates.
+* Built using modern syntax and packaging technologies with plans to convert from older JavaScript to modern TypeScript.
+* Rapid development to meet the needs of active application development.
+* Quality and efficiency at a level needed for real-world applications.
+
+## Non-goals
+
+* API compatibility with previous versions of [opentype.js](https://github.com/opentypejs/opentype.js).
+* Full script support for languages beyond Latin. Support for different additional scripts depends on
+demand.
 
 See [https://opentype-bis.js.org/](https://opentype-bis.js.org/) for a live demo.
 
-## Features
+## New Features
+* Improved support for variable fonts including composites.
+* Improved handling of substitutions (GSUB) in context to support latin-script cursive fonts.
+* ...more to come
+
+
+## Original Features
 
 * Create a bézier path out of a piece of text.
 * Support for composite glyphs (accented letters).
@@ -26,41 +49,7 @@ See [https://opentype-bis.js.org/](https://opentype-bis.js.org/) for a live demo
 
 ## Installation
 
-### via CDN
-
-Select one of the following sources in the next example:
-
-- https://opentype-bis.js.org/dist/opentype.js
-- https://cdn.jsdelivr.net/npm/opentype-bis
-- https://unpkg.com/opentype-bis
-
-```html
-<!-- using global declaration -->
-<script src="https://your.favorite.cdn/opentype.js"></script>
-<script>opentype.parse(...)</script>
-
-<!-- using module declaration (need full path) -->
-<script type=module>
-import { parse } from "https://unpkg.com/opentype-bis/dist/opentype.module.js";
-parse(...);
-</script>
-```
-
-### via [npm](http://npmjs.org/) package manager
-
-```sh
-npm install opentype-bis
-```
- 
-```js
-const opentype = require('opentype-bis');
-
-import opentype from 'opentype-bis'
-
-import { load } from 'opentype-bis'
-```
-
-Using TypeScript? [See this example](./docs/examples/typescript)
+### *Coming soon...*
 
 ## Contribute
 
@@ -78,14 +67,7 @@ If you plan on improving or debugging opentype-bis, you can:
 
 ## Maintainer Releases
 
-Releases are published from the manual [Publish package to npm](https://github.com/opentype-bis/opentype-bis.js/actions/workflows/release.yml) workflow.
-
-1. Confirm the target version, for example `1.3.5`, and make sure `master` is green.
-2. Run the workflow from `master` with `dryRun: true` and `npmDistTag: latest`.
-3. Inspect the dry-run output, especially the package version and packed files.
-4. Re-run the workflow with the same version and `dryRun: false`.
-
-The release workflow runs preflight checks, publishes to npm, then creates the matching git tag and GitHub release.
+*Coming soon...*
 
 ## Usage
 
@@ -369,7 +351,7 @@ Determines and returns the index of the default variation instance. Returns `-1`
 * Returns: Integer representing the default instance index or `-1`.
 
 ###### `Font.variation.getTransform(glyph, coords)`
-Just a shortcut for [`Font.variation.process.getTransform()`](#fontvariationprocessgettransformglyph-coords).
+Returns a transformed glyph. This is for internal use.
 
 ###### `Font.variation.getInstanceIndex(coordinates)`
 Finds the index of the variation instance that matches the provided coordinates, or `-1` if none match.
@@ -425,7 +407,8 @@ Transforms components of a glyph using a specified transformation matrix.
 * Returns: Transformed components.
 
 ###### `Font.variation.process.getTransform(glyph, coords)`
-Retrieves a transformed copy of a glyph based on the provided variation coordinates, or the glyph itself if no variation was applied
+Retrieves a transformed copy of a glyph based on the provided variation coordinates, or the glyph itself if no variation was applied.
+Normally used only internally.
 * `glyph`: Glyph or index of glyph to transform.
 * `coords`: Variation coords object (or the variation coords in the font's `defaultRenderOptions` by default)
 * Returns: `opentype.Glyph`
