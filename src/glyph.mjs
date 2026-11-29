@@ -6,7 +6,12 @@ import Path from './path.mjs';
 import { getPaletteColor, formatColor } from './tables/cpal.mjs';
 // import glyf from './tables/glyf' Can't be imported here, because it's a circular dependency
 
-function getPathDefinition(glyph, path) {
+/**
+ * Creates an object property definition for a memoized Path value. 
+ * @param {Function} path generation function, e.g. Glyph.prototype.getPath
+ * @returns 
+ */
+function getPathDefinition(path) {
     let _path = path || new Path();
     return {
         configurable: true,
@@ -37,6 +42,7 @@ function getPathDefinition(glyph, path) {
  * @property {number} [yMax]
  * @property {number} [advanceWidth]
  * @property {number} [leftSideBearing]
+ * @property {object} [coords]
  */
 
 // A Glyph is an individual mark that often corresponds to a character.
@@ -107,11 +113,41 @@ Glyph.prototype.bindConstructorValues = function(options) {
         this.points = options.points;
     }
 
+    if ('coords' in options) {
+        this.coords = options.coords;
+    }
+
+    if ('isComposite' in options) {
+        this.isComposite = options.isComposite;
+    }
+
+    if ('components' in options) {
+        this.components = options.components;
+    }
+
     // The path for a glyph is the most memory intensive, and is bound as a value
     // with a getter/setter to ensure we actually do path parsing only once the
     // path is actually needed by anything.
-    Object.defineProperty(this, 'path', getPathDefinition(this, options.path));
+    Object.defineProperty(this, 'path', getPathDefinition(options.path));
 };
+
+/**
+ * Returns a copy of this Glyph overlaid with the specified partial set of fields.
+ * Note that this will trigger the property accessors defined by the Glyph.
+ * 
+ * @param {object} partial 
+ * @returns {opentype.Glyph}
+ */
+Glyph.prototype.clone = function(partial) {
+    const clone = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
+    //Object.assign(clone, this);
+    if (partial) {
+        const {path, ...rest} = partial;
+        Object.assign(clone, rest);
+        if (path) Object.defineProperty(clone, 'path', getPathDefinition(path));
+    }
+    return clone;
+}
 
 /**
  * @param {number}
@@ -138,7 +174,7 @@ Glyph.prototype.getBoundingBox = function() {
  * @param  {number} [y=0] - Vertical position of the *baseline* of the text.
  * @param  {number} [fontSize=72] - Font size in pixels. We scale the glyph units by `1 / unitsPerEm * fontSize`.
  * @param  {GlyphRenderOptions=} options - xScale, yScale to stretch the glyph.
- * @param  {opentype.Font} font if hinting is to be used, or CPAL/COLR / variation needs to be rendered, the font
+ * @param  {opentype.Font} font if hinting is to be used, or CPAL/COLR needs to be rendered, the font
  * @return {opentype.Path}
  */
 Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
@@ -150,21 +186,12 @@ Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
     let hPoints;
     let xScale = options.xScale;
     let yScale = options.yScale;
-    let useGlyph = this;
-    // For variable fonts, the transformed path's unitsPerEm may be set explicitly (see variationprocessor.mjs).
-    // Prefer it over the original path's value so the scale is always derived from the same path object used for rendering.
-    let scaleSource = this.path;
-    if(font && font.variation) {
-        useGlyph = font.variation.getTransform(this, options.variation);
-        commands = useGlyph.path.commands;
-        scaleSource = useGlyph.path.unitsPerEm != null ? useGlyph.path : this.path;
-    }
-    const scale = 1 / (scaleSource.unitsPerEm || 1000) * fontSize;
+    const scale = 1 / (this.path.unitsPerEm || 1000) * fontSize;
     
     if (options.hinting && font && font.hinting) {
         // in case of hinting, the hinting engine takes care
         // of scaling the points (not the path) before hinting.
-        hPoints = useGlyph.path && font.hinting.exec(useGlyph, fontSize, options);
+        hPoints = this.path && font.hinting.exec(this, fontSize, options);
         // in case the hinting engine failed hPoints is undefined
         // and thus reverts to plain rending
     }
@@ -177,7 +204,7 @@ Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
         // TODO in case of hinting xyScaling is not yet supported
         xScale = yScale = 1;
     } else {
-        commands = useGlyph.path.commands;
+        commands = this.path.commands;
         if (xScale === undefined) xScale = scale;
         if (yScale === undefined) yScale = scale;
     }
@@ -251,7 +278,7 @@ Glyph.prototype.getLayers = function(font) {
     if(!font) {
         throw new Error('The font object is required to read the colr/cpal tables in order to get the layers.');
     }
-    return font.layers.get(this.index);
+    return font.layers.get(this.index); // TODO: What does this mean?
 };
 
 /**
@@ -262,28 +289,25 @@ Glyph.prototype.getSvgImage = function(font) {
     if(!font) {
         throw new Error('The font object is required to read the svg table in order to get the image.');
     }
-    return font.svgImages.get(this.index);
+    return font.svgImages.get(this.index); // Or this?
 };
 
 /**
  * Split the glyph into contours.
  * This function is here for backwards compatibility, and to
  * provide raw access to the TrueType glyph outlines.
- * @param {Array|null} [transformedPoints=null] Use the supplied transformed points from a glyph variation instead of the regular glyph points
  * @return {Array}
  */
-Glyph.prototype.getContours = function(transformedPoints = null) {
-    if (this.points === undefined && !transformedPoints) {
+Glyph.prototype.getContours = function() {
+    if (this.points === undefined) {
         return [];
     }
 
     const contours = [];
     let currentContour = [];
 
-    let points = transformedPoints ? transformedPoints : this.points;
-
-    for (let i = 0; i < points.length; i += 1) {
-        const pt = points[i];
+    for (let i = 0; i < this.points.length; i += 1) {
+        const pt = this.points[i];
         currentContour.push(pt);
         if (pt.lastPointOfContour) {
             contours.push(currentContour);
@@ -375,7 +399,7 @@ Glyph.prototype.draw = function(ctx, x, y, fontSize, options, font) {
  * @param  {opentype.Font} font - used to get the default render options, may be needed for variable fonts in the future
  */
 Glyph.prototype.drawPoints = function(ctx, x, y, fontSize, options, font) {
-    options = Object.assign({}, font && font.defaultRenderOptions, options);
+    options = Object.assign({}, options);
     if ( options.drawLayers ) {
         const layers = this.getLayers(font);
         if ( layers && layers.length ) {
@@ -408,10 +432,6 @@ Glyph.prototype.drawPoints = function(ctx, x, y, fontSize, options, font) {
     const path = this.path;
     let commands = path.commands;
     
-    if(font && font.variation) {
-        commands = font.variation.getTransform(this, options.variation).path.commands;
-    }
-
     for (let i = 0; i < commands.length; i += 1) {
         const cmd = commands[i];
         if (cmd.x !== undefined) {
@@ -478,19 +498,13 @@ Glyph.prototype.drawMetrics = function(ctx, x, y, fontSize) {
 
 /**
  * Convert the Glyph's Path to a string of path data instructions
- * @param  {object|number} [options={decimalPlaces:2, optimize:true, variation:undefined}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
- * @param  {opentype.Font} font - A font object is required if variation is to be applied in order to get the variation data from the tables
+ * @param  {object|number} [options={decimalPlaces:2, optimize:true}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
  * @return {string}
  * @see Path.toPathData
  */
-Glyph.prototype.toPathData = function(options, font) {
-    options = Object.assign({}, { variation: font && font.defaultRenderOptions.variation }, options);
-    let useGlyph = this;
-    if(font && font.variation) {
-        useGlyph = font.variation.getTransform(this, options.variation);
-    }
-
-    let usePath = useGlyph.points && options.pointsTransform ? options.pointsTransform(useGlyph.points) : useGlyph.path;
+Glyph.prototype.toPathData = function(options) {
+    options = Object.assign({}, options);
+    let usePath = this.points && options.pointsTransform ? options.pointsTransform(this.points) : this.path;
     if(options.pathTransform) {
         usePath = options.pathTransform(usePath);
     }
@@ -509,29 +523,21 @@ Glyph.prototype.fromSVG = function(pathData, options = {}) {
 
 /**
  * Convert the Glyph's Path to an SVG <path> element, as a string.
- * @param  {object|number} [options={decimalPlaces:2, optimize:true, variation:undefined}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
- * @param  {opentype.Font} font - A font object is required if variation is to be applied in order to get the variation data from the tables 
+ * @param  {object|number} [options={decimalPlaces:2, optimize:true}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
  * @return {string}
  */
-Glyph.prototype.toSVG = function(options, font) {
-    const pathData = this.toPathData.apply(this, [options, font]);
+Glyph.prototype.toSVG = function(options) {
+    const pathData = this.toPathData.apply(this, [options]);
     return this.path.toSVG(options, pathData);
 };
 
 /**
  * Convert the path to a DOM element.
- * @param  {object|number} [options={decimalPlaces:2, optimize:true, variation:undefined}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
- * @param  {opentype.Font} font - A font object is required if variation is to be applied in order to get the variation data from the tables 
+ * @param  {object|number} [options={decimalPlaces:2, optimize:true}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
  * @return {SVGPathElement}
  */
-Glyph.prototype.toDOMElement = function(options, font) {
-    options = Object.assign({}, { variation: font && font.defaultRenderOptions.variation }, options);
-
-    let usePath = this.path;
-    if(font && font.variation) {
-        usePath = font.variation.getTransform(this, options.variation).path;
-    }
-    return usePath.toDOMElement(options);
+Glyph.prototype.toDOMElement = function(options) {
+    return this.path.toDOMElement(options);
 };
 
 export default Glyph;

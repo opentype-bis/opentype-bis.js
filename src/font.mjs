@@ -9,12 +9,13 @@ import Substitution from './substitution.mjs';
 import { PaletteManager } from './palettes.mjs';
 import { LayerManager } from './layers.mjs';
 import { SVGImageManager } from './svgimages.mjs';
-import { VariationManager } from './variation.mjs';
+import { coordsEmpty, VariationManager } from './variation.mjs';
 import HintingTrueType from './hintingtt.mjs';
 import Bidi from './bidi.mjs';
 import { applyPaintType } from './tables/cff.mjs';
 
 function createDefaultNamesInfo(options) {
+    // OS X will complain if the names are empty, so we put a single space everywhere by default.
     return {
         fontFamily: {en: options.familyName || ' '},
         fontSubfamily: {en: options.styleName || ' '},
@@ -55,6 +56,7 @@ function createDefaultNamesInfo(options) {
  * @property {Number} unitsPerEm
  * @property {Number} ascender
  * @property {Number} descender
+ * @property {Number} lineGap
  * @property {Number} createdTimestamp
  * @property {Number} weightClass
  * @property {Number} italicAngle
@@ -83,7 +85,6 @@ function Font(options) {
         if (!options.ascender) throw new Error('When creating a new Font object, ascender is required.');
         if (options.descender > 0) throw new Error('When creating a new Font object, negative descender value is required.');
 
-        // OS X will complain if the names are empty, so we put a single space everywhere by default.
         this.names = {};
         this.names.unicode = createDefaultNamesInfo(options);
         this.names.macintosh = createDefaultNamesInfo(options);
@@ -91,6 +92,7 @@ function Font(options) {
         this.unitsPerEm = options.unitsPerEm || 1000;
         this.ascender = options.ascender;
         this.descender = options.descender;
+        this.lineGap = options.lineGap || 0;
         this.createdTimestamp = options.createdTimestamp;
         this.italicAngle = options.italicAngle || 0;
         this.weightClass = options.weightClass || 0;
@@ -137,24 +139,15 @@ function Font(options) {
 
     this.supported = true; // Deprecated: parseBuffer will throw an error if font is not supported.
     this.glyphs = new glyphset.GlyphSet(this, options.glyphs || []);
+    this._glyphs = []; // Glyph transformation cache
     this.encoding = new DefaultEncoding(this);
     this.position = new Position(this);
     this.substitution = new Substitution(this);
     this.tables = this.tables || {};
-
-    this.tables = new Proxy(this.tables, {
-        set: (tables, tableName, tableData) => {
-            tables[tableName] = tableData;
-            if (tables.fvar && (tables.gvar || tables.cff2) && !this.variation) {
-                this.variation = new VariationManager(this);
-            }
-            return true;
-        }
-    });
-
     this.palettes = new PaletteManager(this);
     this.layers = new LayerManager(this);
     this.svgImages = new SVGImageManager(this);
+    this.variation = new VariationManager(this);
 
     // needed for low memory mode only.
     this._push = null;
@@ -192,6 +185,33 @@ Font.prototype.charToGlyphIndex = function(s) {
 };
 
 /**
+ * Returns the glyph at the given index from the font. If the font
+ * is variable, the glyph will be transformed to the coordinates either
+ * specified in the options.variations value, or by the font's current
+ * default transformation coordinates set on font.variation. If the font
+ * is not variable or the coordinates are set to the default value, then
+ * the base glyph defined by the font will be returned.
+ * 
+ * This method caches transformed Glyphs on the font object so that repeated
+ * lookups with the same coordinates do not incur any computational effort.
+ * 
+ * @param {number} glyphIndex the index of the glyph to return
+ * @param  {GlyphRenderOptions=} options
+ * @returns opentype.Glyph
+ */
+Font.prototype.glyphByIndex = function (glyphIndex, options) {
+    options = Object.assign({}, this.defaultRenderOptions, options);
+    let glyph = this._glyphs[glyphIndex] || this.glyphs.get(glyphIndex);
+    if (!glyph) {
+        // .notdef
+        return this.glyphs.get(0);
+    }
+    const transformedGlyph = this.variation.getTransform(glyph, options.variation);
+    if (transformedGlyph !== glyph) this._glyphs[glyphIndex] = transformedGlyph;
+    return transformedGlyph;
+}
+
+/**
  * Convert the given character to a single Glyph object.
  * Note that this function assumes that there is a one-to-one mapping between
  * the given character and a glyph; for complex scripts this might not be the case.
@@ -199,14 +219,7 @@ Font.prototype.charToGlyphIndex = function(s) {
  * @return {opentype.Glyph}
  */
 Font.prototype.charToGlyph = function(c) {
-    const glyphIndex = this.charToGlyphIndex(c);
-    let glyph = this.glyphs.get(glyphIndex);
-    if (!glyph) {
-        // .notdef
-        glyph = this.glyphs.get(0);
-    }
-
-    return glyph;
+    return this.glyphByIndex(this.charToGlyphIndex(c));
 };
 
 /**
@@ -269,9 +282,8 @@ Font.prototype.stringToGlyphs = function(s, options) {
 
     // convert glyph indexes to glyph objects
     const glyphs = new Array(length);
-    const notdef = this.glyphs.get(0);
     for (let i = 0; i < length; i += 1) {
-        glyphs[i] = this.glyphs.get(indexes[i]) || notdef;
+        glyphs[i] = this.glyphByIndex(indexes[i], options);
     }
     return glyphs;
 };
@@ -289,14 +301,7 @@ Font.prototype.nameToGlyphIndex = function(name) {
  * @return {opentype.Glyph}
  */
 Font.prototype.nameToGlyph = function(name) {
-    const glyphIndex = this.nameToGlyphIndex(name);
-    let glyph = this.glyphs.get(glyphIndex);
-    if (!glyph) {
-        // .notdef
-        glyph = this.glyphs.get(0);
-    }
-
-    return glyph;
+    return this.glyphByIndex(this.nameToGlyphIndex(name));
 };
 
 /**
@@ -347,6 +352,7 @@ Font.prototype.getKerningValue = function(leftGlyph, rightGlyph) {
  * @property {integer} [usePalette=0] For COLR/CPAL fonts, the zero-based index of the color palette to use. (Use `Font.palettes.get()` to get the available palettes)
  * @property {boolean} [drawLayers=true] For COLR/CPAL fonts, this can be turned to false in order to draw the fallback glyphs instead
  * @property {boolean} [drawSVG=true] For SVG fonts, this can be turned to false in order to draw the fallback glyphs instead
+ * @property {object} [variation]
  */
 Font.prototype.defaultRenderOptions = {
     kerning: true,
@@ -571,12 +577,6 @@ Font.prototype.forEachGlyph = function(text, x, y, fontSize, options, callback) 
             ? positionMarkGlyph(this, glyph, glyphs[i - 1], x, y, applyMarkPositioning, classDef, fontScale, fontSize, script, language)
             : { gX: x, gY: y };
         callback.call(this, glyph, gX, gY, fontSize, options);
-        // For variable fonts with HVAR, apply variation-adjusted metrics when requested
-        // (e.g. by getAdvanceWidth). Otherwise advance width uses raw hmtx values, causing
-        // narrow advances for punctuation like hyphens at heavier weights.
-        if (options._applyVariationMetrics && this.variation && this.tables.hvar && glyph.advanceWidth !== undefined) {
-            this.variation.getTransform(glyph, options.variation);
-        }
         if (glyph.advanceWidth) {
             x += glyph.advanceWidth * fontScale;
         }
@@ -671,7 +671,6 @@ Font.prototype.getPaths = function(text, x, y, fontSize, options) {
  */
 Font.prototype.getAdvanceWidth = function(text, fontSize, options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
-    options._applyVariationMetrics = true;
     return this.forEachGlyph(text, 0, 0, fontSize, options, function() {});
 };
 
@@ -878,6 +877,142 @@ Font.prototype.usWeightClasses = {
     BOLD: 700,
     EXTRA_BOLD: 800,
     BLACK:    900
+};
+
+/**
+ * Updates the font's default variation coordinates. This is meant
+ * to be used by the Variation Manager to store variation changes on
+ * the font.
+ * 
+ * @param variationData Variable font axis values (coords)
+ * @private
+ */
+Font.prototype._updateVariation = function(variationData) {
+    this.defaultRenderOptions =
+        Object.assign({}, this.defaultRenderOptions, {variation: variationData});
+}
+
+/**
+ * @typedef FontMetrics
+ * @type Object
+ * @property {Number} unitsPerEm
+ * @property {Number} ascender
+ * @property {Number} descender
+ * @property {Number} lineGap
+ * @property {Number} xHeight
+ * @property {Number} capHeight
+ * @property {Number | undefined} underlinePosition
+ * @property {Number | undefined} underlineThickness
+ * @property {Number | undefined} yStrikeoutPosition
+ * @property {Number | undefined} yStrikeoutSize
+ * @property {Number} italicAngle
+ */
+
+/**
+ * Returns the effective metrics (ascender, descender, underline, etc.) for the
+ * font in font units, suitable for computing the baseline position when rendering
+ * text. See https://googlefonts.github.io/gf-guide/metrics.html for advice on some
+ * of these values.
+ * 
+ * @param  {GlyphRenderOptions=} options
+ * @returns {FontMetrics}
+ */
+Font.prototype.getMetrics = function(options) {
+    options = Object.assign({}, this.defaultRenderOptions, options);
+
+    const os2 = this.tables.os2;
+    const hhea = this.tables.hhea;
+    const mvar = this.tables.mvar;
+    const post = this.tables.post;
+    const useTypo = os2 && os2.version >= 4 && (os2.fsSelection & 0x80 /* USE_TYPO_METRICS flag */);
+
+    let xHeight, capHeight, underlinePosition, underlineThickness, yStrikeoutPosition, yStrikeoutSize;
+
+    if (os2) {
+        if (os2.version > 2) {
+            xHeight = os2.sxHeight;
+            capHeight = os2.sCapHeight;
+        }
+        yStrikeoutSize = os2.yStrikeoutSize;
+        yStrikeoutPosition = os2.yStrikeoutPosition;
+    }
+ 
+    if (post) {
+        underlinePosition = post.underlinePosition;
+        underlineThickness = post.underlineThickness;
+    }
+
+    let ascender, descender, lineGap;
+    if (useTypo) {
+        ascender = os2.sTypoAscender;
+        descender = os2.sTypoDescender;
+        lineGap = os2.sTypoLineGap;
+    } else if (hhea) {
+        ascender = hhea.ascender;
+        descender = hhea.descender;
+        lineGap = hhea.lineGap;
+    } else {
+        ascender = this.ascender;
+        descender = this.descender;
+        lineGap = this.lineGap;
+    }
+
+    const coords = options.variation;
+
+    // MVAR is frequently stripped out of fonts which means that some metrics
+    // will be inaccurate for certain font variations.
+    if (!coordsEmpty(coords) && mvar) {
+        const applyDelta = (tag, base) => {
+            const rec = mvar.valueRecords[tag];
+            return rec ? base + Math.round(this.variation.process.getDelta(
+                mvar.itemVariationStore, rec.outer, rec.inner, coords)) : base;
+        };
+
+        // Best practice font design is to avoid varying vertical metrics to keep
+        // text lines steady when weights or other variations change, so we don't
+        // normally expect to find any ascender/descender MVAR deltas, but we will
+        // apply them if they are defined.
+        if (useTypo) {
+            ascender  = applyDelta('typa', ascender);
+            descender = applyDelta('typd', descender);
+            lineGap   = applyDelta('typl', lineGap);
+        } else {
+            ascender  = applyDelta('hasc', ascender);
+            descender = applyDelta('hdsc', descender);
+            lineGap   = applyDelta('hlgp', lineGap);
+        }
+
+        if (underlinePosition !== undefined) {
+            underlinePosition =  applyDelta('undo', underlinePosition);
+        }
+        if (underlineThickness !== undefined) {
+            underlineThickness =  applyDelta('unds', underlineThickness);
+        }
+        if (yStrikeoutPosition !== undefined) {
+            yStrikeoutPosition =  applyDelta('stro', yStrikeoutPosition);
+        }
+        if (yStrikeoutSize !== undefined) {
+            yStrikeoutSize =  applyDelta('strs', yStrikeoutSize);
+        }
+        if (xHeight !== undefined) {
+            xHeight =  applyDelta('xhgt', xHeight);
+        }
+        if (capHeight !== undefined) {
+            capHeight =  applyDelta('cpht', capHeight);
+        }
+    }
+
+    return {
+        ascender,
+        descender,
+        lineGap,
+        underlinePosition,
+        underlineThickness,
+        xHeight,
+        capHeight,
+        yStrikeoutPosition,
+        yStrikeoutSize
+    };
 };
 
 export default Font;

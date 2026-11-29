@@ -1,6 +1,5 @@
 import { getPath, transformPoints } from './tables/glyf.mjs';
 import { copyPoint, copyComponent } from './util.mjs';
-import Glyph from './glyph.mjs';
 
 /**
  * Part of the code of this class was based on
@@ -365,38 +364,32 @@ export class VariationProcessor {
     
     /**
      * Retrieves a transformed copy of a glyph based on the provided variation coordinates, or the glyph itself if no variation was applied
-     * @param {opentype.Glyph|number} glyph - Glyph or index of glyph to transform.
+     * @param {opentype.Glyph} glyph - Glyph to transform.
      * @param {Object} coords - Variation coords object (will fall back to variation coords in the defaultRenderOptions)
      * @returns {opentype.Glyph} - The transformed glyph.
      */
     getTransform(glyph, coords) {
-        if(Number.isInteger(glyph)) {
-            glyph = this.font.glyphs.get(glyph);
-        }
         const hasBlend = glyph.getBlendPath;
         const hasPoints = !!(glyph.points && glyph.points.length);
         let transformedGlyph = glyph;
-        if (hasBlend || hasPoints) {
-            if(!coords) {
-                coords = this.font.variation.get();
-            }
-            if(hasPoints) {
-                const variationData = this.gvar() && this.gvar().glyphVariations[glyph.index];
+        if(hasPoints) {
+            const glyphVariation = this.gvar() && this.gvar().glyphVariations[glyph.index];
 
-                if(variationData) {
-                    const glyphPoints = glyph.points;
-                    let transformedPoints = this.applyTupleVariationStore(variationData, glyphPoints, coords, 'gvar', { glyph });
-                    // unitsPerEm is propagated through the path so that glyph.getPath() can derive the
-                    // correct scale after transformation (variable fonts may produce a transformed path
-                    // whose unitsPerEm differs from the font default if the path object is replaced).
-                    const path = getPath(transformedPoints);
-                    path.unitsPerEm = this.font.unitsPerEm;
-                    transformedGlyph = new Glyph(Object.assign({}, glyph, {points: transformedPoints, path}));
-                }
-            } else if (hasBlend) {
-                const blendPath = glyph.getBlendPath(coords);
-                transformedGlyph = new Glyph(Object.assign({}, glyph, {path: blendPath}));
+            if(glyphVariation) {
+                const glyphPoints = glyph.points;
+                let transformedPoints = this.applyTupleVariationStore(glyphVariation, glyphPoints, coords, 'gvar', { glyph });
+                // unitsPerEm is propagated through the path so that glyph.getPath() can derive the
+                // correct scale after transformation (variable fonts may produce a transformed path
+                // whose unitsPerEm differs from the font default if the path object is replaced).
+                const path = getPath(transformedPoints);
+                path.unitsPerEm = this.font.unitsPerEm;
+                transformedGlyph = glyph.clone({points: transformedPoints, path, coords});
             }
+        } else if (hasBlend) {
+            const blendPath = glyph.getBlendPath(coords);
+            transformedGlyph = glyph.clone({path: blendPath, coords});
+        } else {
+            transformedGlyph = glyph.clone({coords});
         }
 
         // Composite glyphs need component positions adjusted by per-component HVAR deltas.
@@ -409,45 +402,49 @@ export class VariationProcessor {
                 const componentGlyph = this.font.glyphs.get(component.glyphIndex);
                 // Note that .points is a getter that will lazy-load the path.
                 const pointCount = componentGlyph.points.length;
-                const deltaAdvance = this.font.tables.hvar ?
+                const deltaAdvanceWidth = this.hvar() ?
                     this.getVariableAdjustment(componentGlyph.index, 'hvar', 'advanceWidth', coords) :
                     0;
-                const deltaLsb = this.font.tables.hvar ?
+                const deltaLsb = this.hvar() ?
                     this.getVariableAdjustment(componentGlyph.index, 'hvar', 'lsb', coords) :
                     0;
                 componentInfos.push({
                     pointOffset,
                     pointCount,
-                    deltaAdvanceWidth: deltaAdvance,
+                    deltaAdvanceWidth,
                     deltaLsb
                 });
                 pointOffset += pointCount;
             }
-            let cumulativeShift = 0;
+            let cummulativeDeltaAdvanceWidth = 0;
             const shiftedPoints = transformedGlyph.points.map(copyPoint);
             for (let i = 0; i < componentInfos.length; i++) {
                 const info = componentInfos[i];
                 // Each component shifts by the sum of prior component width deltas, plus this component's LSB delta.
                 for (let p = info.pointOffset; p < info.pointOffset + info.pointCount; p++) {
-                    shiftedPoints[p].x = Math.round(shiftedPoints[p].x + cumulativeShift + info.deltaLsb);
+                    shiftedPoints[p].x = Math.round(shiftedPoints[p].x + cummulativeDeltaAdvanceWidth + info.deltaLsb);
                 }
-                cumulativeShift += info.deltaAdvanceWidth;
+                cummulativeDeltaAdvanceWidth += info.deltaAdvanceWidth;
             }
-            transformedGlyph = new Glyph(Object.assign({}, transformedGlyph, {points: shiftedPoints, path: (() => {
+            transformedGlyph = transformedGlyph.clone({points: shiftedPoints, path: (() => {
                 const p = getPath(shiftedPoints);
                 p.unitsPerEm = this.font.unitsPerEm;
                 return p;
-            })()}));
+            })(), coords});
         }
 
-        if(this.font.tables.hvar) {
-            glyph._advanceWidth = typeof glyph._advanceWidth !== 'undefined' ? glyph._advanceWidth: glyph.advanceWidth;
+        if(this.hvar()) {
             const advanceDelta = this.getVariableAdjustment(transformedGlyph.index, 'hvar', 'advanceWidth', coords);
-            glyph.advanceWidth = transformedGlyph.advanceWidth = Math.round(glyph._advanceWidth + advanceDelta);
+            const advanceWidth = Math.round(glyph.advanceWidth + advanceDelta);
             
-            glyph._leftSideBearing = typeof glyph._leftSideBearing !== 'undefined' ? glyph._leftSideBearing: glyph.leftSideBearing;
             const lsbDelta = this.getVariableAdjustment(transformedGlyph.index, 'hvar', 'lsb', coords);
-            glyph.leftSideBearing = transformedGlyph.leftSideBearing = Math.round(glyph._leftSideBearing + lsbDelta);
+            const leftSideBearing = Math.round(glyph.leftSideBearing + lsbDelta);
+
+            if (transformedGlyph.advanceWidth !== advanceWidth ||
+                transformedGlyph.leftSideBearing !== leftSideBearing
+            ) {
+                transformedGlyph = transformedGlyph.clone({advanceWidth, leftSideBearing, coords});
+            }
         }
 
         return transformedGlyph;
@@ -488,9 +485,11 @@ export class VariationProcessor {
             }
             
             ({outerIndex, innerIndex} = table[parameter].map[i]);
-        } else {
+        } else if (parameter === 'advanceWidth') {
             outerIndex = 0;
             innerIndex = gid;
+        } else {
+            return 0;
         }
     
         return this.getDelta(table.itemVariationStore, outerIndex, innerIndex, coords);
