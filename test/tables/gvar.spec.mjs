@@ -150,7 +150,7 @@ describe('tables/gvar.mjs', function() {
                 'Q156-10 163.50-1Q171 8 169 19L165 43Q164 52 157.50 58.50Q151 65 141 65Z';
             assert.equal(font.glyphByIndex(6, {variation: {slnt: -9}}).toPathData(), transformedPathData);
             font.variation.set({slnt: -9});
-            assert.equal(font.glyphByIndex(6).toPathData(font), transformedPathData);
+            assert.equal(font.glyphByIndex(6).toPathData(), transformedPathData);
         });
     });
 });

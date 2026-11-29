@@ -246,14 +246,17 @@ describe('glyphset.mjs', function() {
         });
 
         it('must iterate over glyphs', function() {
+            let i = 0;
             for (const glyph of font.glyphs) {
                 assert.ok(glyph instanceof Glyph);
+                i++;
             }
+            assert.equal(i, font.glyphs.length);
         });
 
         it('must iterate over glyphs in order', function() {
             let i = 0;
-            for (const glyph of glyphs) {
+            for (const glyph of font.glyphs) {
                 assert.equal(glyph.name, glyphs[i].name);
                 i++;
             }

@@ -895,7 +895,6 @@ Font.prototype._updateVariation = function(variationData) {
 /**
  * @typedef FontMetrics
  * @type Object
- * @property {Number} unitsPerEm
  * @property {Number} ascender
  * @property {Number} descender
  * @property {Number} lineGap
@@ -905,7 +904,6 @@ Font.prototype._updateVariation = function(variationData) {
  * @property {Number | undefined} underlineThickness
  * @property {Number | undefined} yStrikeoutPosition
  * @property {Number | undefined} yStrikeoutSize
- * @property {Number} italicAngle
  */
 
 /**
@@ -929,7 +927,7 @@ Font.prototype.getMetrics = function(options) {
     let xHeight, capHeight, underlinePosition, underlineThickness, yStrikeoutPosition, yStrikeoutSize;
 
     if (os2) {
-        if (os2.version > 2) {
+        if (os2.version >= 2) {
             xHeight = os2.sxHeight;
             capHeight = os2.sCapHeight;
         }
@@ -973,10 +971,6 @@ Font.prototype.getMetrics = function(options) {
         // normally expect to find any ascender/descender MVAR deltas, but we will
         // apply them if they are defined.
         if (useTypo) {
-            ascender  = applyDelta('typa', ascender);
-            descender = applyDelta('typd', descender);
-            lineGap   = applyDelta('typl', lineGap);
-        } else {
             ascender  = applyDelta('hasc', ascender);
             descender = applyDelta('hdsc', descender);
             lineGap   = applyDelta('hlgp', lineGap);

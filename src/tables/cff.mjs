@@ -640,6 +640,7 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
     let vsindex = 0;
     let vstore = [];
     let blendVector;
+    let blended = false;
     let callDepth = 0;
     const cffTable = font.tables.cff2 || font.tables.cff;
     defaultWidthX = cffTable.topDict._defaultWidthX;
@@ -964,6 +965,7 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                     var deltaSetIndex = delta - n;
       
                     if(blendVector) {
+                        blended = true; // This tells us to do rounding after processing
                         for (let i = 0; i < n; i++) {
                             var sum = stack[deltaSetIndex + i];
                             for (let j = 0; j < axisCount; j++) {
@@ -1162,7 +1164,7 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
 
     parse(code);
 
-    if(font.variation && coords) {
+    if(blended) {
         // round the point values:  we can't do that directly in the blend operator,
         // because that might run multiple times and rounding errors might accumulate
         p.commands = p.commands.map(c => {
