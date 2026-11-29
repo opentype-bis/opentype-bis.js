@@ -29,7 +29,19 @@ describe('font.mjs', function() {
             ascender: 800,
             descender: 0,
             fsSelection: 42,
-            tables: {os2: {achVendID: 'TEST'}},
+            tables: {
+                os2: {
+                    version: 4,
+                    achVendID: 'TEST',
+                    sxHeight: 34,
+                    sCapHeight: 55,
+                    yStrikeoutSize: 3,
+                    yStrikeoutPosition: 20,
+                },
+                post: {
+                    underlinePosition: -3,
+                    underlineThickness: 2
+                }},
             glyphs: glyphs
         });
     });
@@ -181,6 +193,23 @@ describe('font.mjs', function() {
             assert.equal(tables.tableName, 'sfnt');
         });
     });
+
+    describe('getMetrics', function() {
+        it('returns default font metrics', function() {
+            const metrics = font.getMetrics();
+            assert.deepEqual(metrics, {
+                ascender: 800,
+                capHeight: 55,
+                descender: 0,
+                lineGap: 0,
+                underlinePosition: -3,
+                underlineThickness: 2,
+                xHeight: 34,
+                yStrikeoutPosition: 20,
+                yStrikeoutSize: 3,
+            });
+        })
+    })
 });
 
 describe('glyphset.mjs', function() {

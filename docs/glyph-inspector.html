@@ -141,7 +141,7 @@ function displayGlyphData(glyphIndex) {
         container.innerHTML = '';
         return;
     }
-    var glyph = font.glyphs.get(glyphIndex),
+    var glyph = font.glyphByIndex(glyphIndex),
         html = '<dl>';
     html += '<dt>name</dt><dd>'+glyph.name+'</dd>';
 
@@ -288,7 +288,7 @@ function displayGlyph(glyphIndex) {
     canvas.dataset.glyphIndex = glyphIndex;
     ctx.clearRect(0, 0, width, height);
     if(glyphIndex < 0) return;
-    var glyph = window.font.glyphs.get(glyphIndex),
+    var glyph = window.font.glyphByIndex(glyphIndex),
         glyphWidth = glyph.advanceWidth * glyphScale,
         xmin = (width - glyphWidth)/2,
         xmax = (width + glyphWidth)/2,
@@ -322,7 +322,7 @@ function renderGlyphItem(canvas, glyphIndex, prefix = '', paletteIndex) {
     ctx.fillStyle = '#606060';
     ctx.font = '9px sans-serif';
     ctx.fillText(prefix + glyphIndex, 1, cellHeight-1);
-    var glyph = window.font.glyphs.get(glyphIndex),
+    var glyph = window.font.glyphByIndex(glyphIndex),
         glyphWidth = (glyph.advanceWidth || 0) * fontScale,
         xmin = (cellWidth - glyphWidth)/2,
         xmax = (cellWidth + glyphWidth)/2,

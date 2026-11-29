@@ -10,11 +10,11 @@ function defineDependentProperty(glyph, externalName, internalName) {
             // optimization: do it only when the internal property is undefined,
             // in order to prevent unnecessary computations, as well endless loops
             // in the case of the points property
-            typeof glyph[internalName] === 'undefined' && glyph.path; // jshint ignore:line
-            return glyph[internalName];
+            typeof this[internalName] === 'undefined' && this.path; // jshint ignore:line
+            return this[internalName];
         },
         set: function(newValue) {
-            glyph[internalName] = newValue;
+            this[internalName] = newValue;
         },
         enumerable: true,
         configurable: true

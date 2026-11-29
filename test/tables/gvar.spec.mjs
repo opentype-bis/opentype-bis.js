@@ -148,9 +148,9 @@ describe('tables/gvar.mjs', function() {
                 'Q306-10 313.50-1Q321 8 319 19L315 43Q314 52 307.50 58.50Q301 65 291 65Z' +
                 'M141 65Q130 65 122.50 56Q115 47 117 36L120 12Q121 2 128-4Q135-10 145-10' +
                 'Q156-10 163.50-1Q171 8 169 19L165 43Q164 52 157.50 58.50Q151 65 141 65Z';
-            assert.equal(font.glyphs.get(6).toPathData({variation: {slnt: -9}}, font), transformedPathData);
+            assert.equal(font.glyphByIndex(6, {variation: {slnt: -9}}).toPathData(), transformedPathData);
             font.variation.set({slnt: -9});
-            assert.equal(font.glyphs.get(6).toPathData({}, font), transformedPathData);
+            assert.equal(font.glyphByIndex(6).toPathData(font), transformedPathData);
         });
     });
 });

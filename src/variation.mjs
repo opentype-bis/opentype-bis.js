@@ -1,11 +1,61 @@
 import { VariationProcessor } from './variationprocessor.mjs';
 
+export function coordsEqual(first, second) {
+    if (first === second) return true;
+    first = first || {};
+    second = second || {};
+    const firstTags = Object.keys(first);
+    const secondTags = Object.keys(second);
+    if (firstTags.length !== secondTags.length) return false;
+    return firstTags.every(tag => first[tag] === second[tag]);
+}
+
+export function coordsEmpty(coords) {
+    return !coords || Object.keys(coords).length === 0;
+}
+
 export class VariationManager {
     constructor(font) {
         this.font = font;
         this.process = new VariationProcessor(this.font);
-        this.activateDefaultVariation();
-        this.getTransform = this.process.getTransform.bind(this.process);
+    }
+
+    /**
+     * Returns the transformation of the specified glyph along the axis specified,
+     * or by the font's currently set axis. The transformation coordinates are
+     * remembered by the returned glyph so that a repeat call will not attempt to
+     * re-transform. If the font is non-variable (no fvar table), or the transform
+     * coordinates match the passed glyph's, the glyph is returned. If the coordinates
+     * match the default axis values, then the font's original, un-transformed glyph
+     * is returned which is assumed to already match.
+     * 
+     * @param {Glyph | number} glyph Glyph to transform, or index of glyph
+     * @param {object=} coords Variation axis coordinates. If undefined, the font's
+     * current coordinates as set by font.variation.set is used.
+     * @returns Glyph The transformed Glyph
+     */
+    getTransform(glyph, coords) {
+        if (Number.isInteger(glyph)) {
+            glyph = this.font.glyphs.get(glyph);
+        }
+        if (!this.fvar()) {
+            return glyph; // Non-variable font
+        }
+        if (!coords) {
+            coords = this.font.variation.get();
+        }
+        if (coordsEqual(glyph.coords, coords)) {
+            return glyph; // Already transformed
+        }
+        if (!coordsEmpty(glyph.coords)) {
+            // glyph has already been transformed using a different coordinate set, so
+            // get the original basis glyph.
+            glyph = this.font.glyphs.get(glyph.index);
+        }
+        if (coordsEqual(this.getDefaultCoordinates(), coords)) {
+            return glyph;
+        }
+        return this.process.getTransform(glyph, coords);
     }
 
     /**
@@ -72,7 +122,8 @@ export class VariationManager {
 
     /**
      * Set the variation coordinates to use by default for rendering in the font.defaultRenderOptions
-     * @param {integer|Object} instanceIdOrObject Either the zero-based index of a variation instance or an object with axis tags as keys and variation values as values
+     * @param {integer|Object} instanceIdOrObject Either the zero-based index of a variation instance
+     * or an object with axis tags as keys and variation values as values
      */
     set(instanceIdOrObject) {
         let variationData;
@@ -90,10 +141,8 @@ export class VariationManager {
             this.font.defaultRenderOptions.variation,
             variationData
         );
-        this.font.defaultRenderOptions = Object.assign({},
-            this.font.defaultRenderOptions,
-            {variation: variationData}
-        );
+
+        this.font._updateVariation(variationData);
     }
 
     /**

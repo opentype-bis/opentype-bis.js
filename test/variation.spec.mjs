@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { parse } from '../src/opentype.mjs';
+import { Glyph, parse } from '../src/opentype.mjs';
 import { VariationProcessor } from '../src/variationprocessor.mjs';
 import { readFileSync } from 'fs';
 import exp from 'constants';
@@ -14,6 +14,12 @@ describe('variation.mjs', function() {
         cvar1: loadSync('./test/fonts/TestCVARGVAROne.ttf'),
         cvar2: loadSync('./test/fonts/TestCVARGVARTwo.ttf'),
     };
+
+    beforeEach(function () {
+        for (const font of Object.values(fonts)) {
+            font.variation.activateDefaultVariation();
+        }
+    });
 
     it('pads axis tags with spaces for lookup', function() {
         const font = fonts.zycon;
@@ -33,8 +39,8 @@ describe('variation.mjs', function() {
         const transformedPoints = untransformedPoints.slice(0, 32)
             .concat([1005, 1980, 983, 1417, 983, 1021, 983, 625, 1005, 64])
             .concat(untransformedPoints.slice(42));
-        assert.deepEqual(font.variation.getTransform(15).points.map(p => [p.x, p.y]).flat(), untransformedPoints);
-        assert.deepEqual(font.variation.getTransform(15, {M1: 0.48}).points.map(p => [p.x, p.y]).flat(), transformedPoints);
+        assert.deepEqual(font.variation.getTransform(font.glyphs.get(15)).points.map(p => [p.x, p.y]).flat(), untransformedPoints);
+        assert.deepEqual(font.variation.getTransform(font.glyphs.get(15), {M1: 0.48}).points.map(p => [p.x, p.y]).flat(), transformedPoints);
         
         font.variation.set({M1: -0.42});
         assert.deepEqual(font.variation.get(), {
@@ -104,6 +110,7 @@ describe('variation.mjs', function() {
                 ]);
 
                 font = fonts.hvar2;
+                font.variation.activateDefaultVariation();
                 glyphPos = [];
                 assert.equal(
                     font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
@@ -121,11 +128,11 @@ describe('variation.mjs', function() {
                     font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                         glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                     }),
-                    900
+                    1700
                 );
                 assert.deepEqual(glyphPos, [
-                    {w: 450, lsb: 0, gX: 0},
-                    {w: 450, lsb: 0, gX: 450},
+                    {w: 850, lsb: 0, gX: 0},
+                    {w: 850, lsb: 0, gX: 850},
                 ]);
             });
         });
@@ -133,25 +140,25 @@ describe('variation.mjs', function() {
     
     describe('hvar', function() {
         it('shifts composite component points by cumulative advance deltas', function() {
-            const component1 = {
+            const component1 = new Glyph({
                 index: 1,
                 advanceWidth: 100,
                 points: [{x: 10, y: 0, onCurve: true, lastPointOfContour: true}],
                 getPath: () => ({commands: []})
-            };
-            const component2 = {
+            });
+            const component2 = new Glyph({
                 index: 2,
                 advanceWidth: 100,
                 points: [{x: 110, y: 0, onCurve: true, lastPointOfContour: true}],
                 getPath: () => ({commands: []})
-            };
-            const component3 = {
+            });
+            const component3 = new Glyph({
                 index: 3,
                 advanceWidth: 100,
                 points: [{x: 210, y: 0, onCurve: true, lastPointOfContour: true}],
                 getPath: () => ({commands: []})
-            };
-            const composite = {
+            });
+            const composite = new Glyph({
                 index: 10,
                 isComposite: true,
                 components: [
@@ -166,7 +173,7 @@ describe('variation.mjs', function() {
                 ],
                 advanceWidth: 300,
                 leftSideBearing: 0
-            };
+            });
 
             const glyphMap = {
                 1: component1,
@@ -213,12 +220,12 @@ describe('variation.mjs', function() {
                 font.forEachGlyph('ABC', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                     glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                 }),
-                1656
+                1782
             );
             assert.deepEqual(glyphPos, [
-                {w: 520, lsb: 10, gX: 0},
-                {w: 574, lsb: 100, gX: 520},
-                {w: 562, lsb: 56, gX: 1094},
+                {w: 584, lsb: 10, gX: 0},
+                {w: 612, lsb: 100, gX: 584},
+                {w: 586, lsb: 56, gX: 1196},
             ]);
 
             font = fonts.hvar2;
@@ -239,11 +246,11 @@ describe('variation.mjs', function() {
                 font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                     glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                 }),
-                900
+                1700
             );
             assert.deepEqual(glyphPos, [
-                {w: 450, lsb: 0, gX: 0},
-                {w: 450, lsb: 0, gX: 450},
+                {w: 850, lsb: 0, gX: 0},
+                {w: 850, lsb: 0, gX: 850},
             ]);
         });
     });

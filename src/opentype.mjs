@@ -242,6 +242,7 @@ function parseBuffer(buffer, opt={}) {
                 font.tables.hhea = hhea.parse(table.data, table.offset);
                 font.ascender = font.tables.hhea.ascender;
                 font.descender = font.tables.hhea.descender;
+                font.lineGap = font.tables.hhea.lineGap;
                 font.numberOfHMetrics = font.tables.hhea.numberOfHMetrics;
                 break;
             case 'HVAR':
@@ -451,6 +452,10 @@ function parseBuffer(buffer, opt={}) {
     }
     
     font.palettes = new PaletteManager(font);
+
+    if (font.tables.fvar && (font.tables.gvar || font.tables.cff2)) {
+        font.variation.activateDefaultVariation();
+    }
 
     return font;
 }
