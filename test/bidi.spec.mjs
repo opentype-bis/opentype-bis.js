@@ -41,6 +41,59 @@ describe('bidi.mjs', function() {
         }];
         bidiFira.applyFeatures(latinFont, latinFeatures);
     });
+    describe('latn contexts', function() {
+        let sourceSans;
+        before(function() {
+            sourceSans = loadSync('test/fonts/SourceSansPro-Regular.otf');
+        });
+
+        // A fresh Bidi per call: applyFeatures adds to the registered tags.
+        function sourceSansBidi(tags) {
+            const bidi = new Bidi();
+            bidi.registerModifier(
+                'glyphIndex', null, token => sourceSans.charToGlyphIndex(token.char)
+            );
+            bidi.applyFeatures(sourceSans, [{ script: 'latn', tags }]);
+            return bidi;
+        }
+
+        function glyphNames(bidi, text) {
+            return bidi.getTextGlyphs(text).map(index => sourceSans.glyphs.get(index).name);
+        }
+
+        it('should include leading and trailing numbers in a latin word', function() {
+            const bidi = sourceSansBidi(['frac']);
+            const text = '1⁄2 cups, 3⁄4';
+            bidi.getTextGlyphs(text);
+            const ranges = bidi.tokenizer.getContextRanges('latinWord');
+            assert.deepEqual(ranges.map(range => bidi.tokenizer.rangeToText(range)), [text]);
+        });
+
+        it('should apply numr and dnom around a fraction slash', function() {
+            const bidi = sourceSansBidi(['frac']);
+            assert.deepEqual(glyphNames(bidi, '1⁄2 3⁄4'), [
+                'one.numr', 'fraction', 'two.dnom', 'space',
+                'three.numr', 'fraction', 'four.dnom'
+            ]);
+        });
+
+        it('should only use the digits adjacent to the fraction slash', function() {
+            const bidi = sourceSansBidi(['frac']);
+            assert.deepEqual(glyphNames(bidi, '2 1⁄2'), [
+                'two', 'space', 'one.numr', 'fraction', 'two.dnom'
+            ]);
+        });
+
+        it('should not treat an ASCII slash as a fraction slash', function() {
+            const bidi = sourceSansBidi(['frac']);
+            assert.deepEqual(glyphNames(bidi, '1/2'), ['one', 'slash', 'two']);
+        });
+
+        it('should not form fractions when frac is not enabled', function() {
+            const bidi = sourceSansBidi(['liga']);
+            assert.deepEqual(glyphNames(bidi, '1⁄2'), ['one', 'fraction', 'two']);
+        });
+    });
     describe('arabic contexts', function() {
         it('should match arabic words in a given text', function() {
             const tokenizer = bidiScheherazade.tokenizer;

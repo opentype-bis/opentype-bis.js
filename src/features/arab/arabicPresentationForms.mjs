@@ -4,8 +4,19 @@
 
 import { ContextParams } from '../../tokenizer.mjs';
 import { isIsolatedArabicChar, isTashkeelArabicChar } from '../../char.mjs';
-import { SubstitutionAction } from '../featureQuery.mjs';
-import applySubstitution from '../applySubstitution.mjs';
+import applyGsubFeatures from '../applyGsubFeatures.mjs';
+
+/**
+ * Joining-form features, in the order the OpenType Arabic shaping model
+ * applies them. Each one is a separate stage.
+ */
+const FORM_TAGS = ['isol', 'fina', 'medi', 'init'];
+
+/**
+ * Joining form by connection bits: bit 1 = joins the previous char,
+ * bit 2 = joins the next char.
+ */
+const FORM_BY_CONNECTION = ['isol', 'fina', 'init', 'medi'];
 
 /**
  * Check if a char can be connected to it's preceding char
@@ -38,49 +49,39 @@ function willConnectNext(charContextParams) {
 }
 
 /**
+ * Determine the joining form feature tag for each token of an Arabic word.
+ * Tashkeel (diacritics) are transparent and get no form.
+ * @param {Array} tokens
+ * @returns {Map<object, string>} token -> 'isol' | 'fina' | 'medi' | 'init'
+ */
+function getJoiningForms(tokens) {
+    const forms = new Map();
+    const charContextParams = new ContextParams(tokens.map(token => token.char), 0);
+    for (let i = 0; i < tokens.length; i++) {
+        if (isTashkeelArabicChar(tokens[i].char)) continue;
+        charContextParams.setCurrentIndex(i);
+        let connect = 0;
+        if (willConnectPrev(charContextParams)) connect |= 1;
+        if (willConnectNext(charContextParams)) connect |= 2;
+        forms.set(tokens[i], FORM_BY_CONNECTION[connect]);
+    }
+    return forms;
+}
+
+/**
  * Apply arabic presentation forms to a list of tokens
  * @param {ContextRange} range a range of tokens
  */
 function arabicPresentationForms(range) {
     const script = 'arab';
-    const tags = this.featuresTags[script];
     const tokens = this.tokenizer.getRangeTokens(range);
-    if (tokens.length === 1) return;
-    let contextParams = new ContextParams(
-        tokens.map(token => token.getState('glyphIndex')
-        ), 0);
-    const charContextParams = new ContextParams(
-        tokens.map(token => token.char
-        ), 0);
-    for(let i = 0; i < tokens.length; i++) {
-        const token = tokens[i];
-        if (isTashkeelArabicChar(token.char)) continue;
-        contextParams.setCurrentIndex(i);
-        charContextParams.setCurrentIndex(i);
-        let CONNECT = 0; // 2 bits 00 (10: can connect next) (01: can connect prev)
-        if (willConnectPrev(charContextParams)) CONNECT |= 1;
-        if (willConnectNext(charContextParams)) CONNECT |= 2;
-        let tag;
-        switch (CONNECT) {
-            case 1: (tag = 'fina'); break;
-            case 2: (tag = 'init'); break;
-            case 3: (tag = 'medi'); break;
-        }
-        if (tags.indexOf(tag) === -1) continue;
-        let substitutions = this.query.lookupFeature({
-            tag, script, contextParams
-        });
-        if (substitutions instanceof Error) {
-            console.info(substitutions.message);
-            continue;
-        }
-        for(let j = 0; j < substitutions.length; j++) {
-            const action = substitutions[j];
-            if (action instanceof SubstitutionAction) {
-                applySubstitution(action, tokens, j);
-                contextParams.context[j] = action.substitution;
-            }
-        }
+    const forms = getJoiningForms(tokens);
+    for (let f = 0; f < FORM_TAGS.length; f++) {
+        const tag = FORM_TAGS[f];
+        if (!this.hasFeatureEnabled(script, tag)) continue;
+        applyGsubFeatures.call(this, script, [
+            { tag, filter: token => forms.get(token) === tag }
+        ], tokens);
     }
 }
 

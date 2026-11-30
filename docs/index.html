@@ -5,6 +5,21 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="site.css">
 <script src="site.js"></script>
+<style>
+    .sample-strings { margin: 10px 0; }
+    .sample-strings button, .feature-options legend button { font-size: 12px; margin: 2px; }
+    .feature-options { border: 1px solid #ddd; margin: 10px 0; padding: 6px 10px 10px; }
+    .feature-options legend { font-weight: bold; }
+    .feature-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 10px; }
+    .feature-list label { display: block; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .feature-list code { font-weight: bold; }
+    .feature-list .desc { color: #777; }
+    .feature-note, .glyph-readout .legend { color: #777; font-size: 12px; margin-top: 6px; }
+    .glyph-readout { margin: 10px 0; }
+    #glyph-names { margin-top: 4px; font-family: Menlo, Consolas, monospace; font-size: 12px; line-height: 2; }
+    .chip { display: inline-block; padding: 0 6px; margin: 0 3px 3px 0; border: 1px solid #ccc; border-radius: 3px; background: #f6f6f6; line-height: 1.6; }
+    .chip.substituted { background: #fff3c4; border-color: #e0b400; color: #000; }
+</style>
 
 <div class="header">
     <div class="container">
@@ -35,9 +50,33 @@
     <label><input type="checkbox" name="drawPoints" checked="checked">Draw Points</label>
     <label><input type="checkbox" name="drawMetrics">Draw Metrics</label>
     <label><input type="checkbox" name="kerning" checked="checked">Kerning</label>
-    <label><input type="checkbox" name="ligatures" checked="checked">Ligatures</label>
-    <label><input type="checkbox" name="contextualAlternates" checked="checked">Contextual Alternates</label>
     <label class="disabled"><input name="hinting" type="checkbox" disabled="true">Hinting</label>
+
+    <div class="sample-strings">
+        <strong>Samples:</strong>
+        <button type="button" data-sample="AT&amp;T, 1984! (R&amp;D) $25 @ 10%">Small caps + punctuation</button>
+        <button type="button" data-sample="cafe&#x301; nai&#x308;ve re&#x301;sume&#x301;">Combining accents</button>
+        <button type="button" data-sample="a-&gt;b &lt;-&gt; c &lt;- d">Arrows (calt)</button>
+        <button type="button" data-sample="office affluent fjord Th ffl">Ligatures</button>
+        <button type="button" data-sample="1⁄2 3⁄4 0123456789">Figures + fractions</button>
+        <button type="button" data-sample="H2O x2 1st 2nd No. 5">Super/sub/ordinals</button>
+    </div>
+
+    <fieldset id="feature-options" class="feature-options">
+        <legend>
+            GSUB features in this font
+            <button type="button" data-features="defaults">Defaults</button>
+            <button type="button" data-features="none">None</button>
+            <button type="button" data-features="all">All</button>
+        </legend>
+        <div class="feature-list"></div>
+        <div class="feature-note">Checked tags are passed as <code>options.features</code> and applied to Latin-script text.</div>
+    </fieldset>
+
+    <div class="glyph-readout">
+        <strong>Shaped glyphs</strong> <span class="legend"><span class="chip substituted">substituted</span> = not the cmap glyph of any input character</span>
+        <div id="glyph-names"></div>
+    </div>
 
     <div id="variation-options"></div>
 
@@ -130,8 +169,25 @@ function renderText() {
         font.drawPoints(previewCtx, textToRender, 0, 200, fontSize, options);
     }
     if (form.drawMetrics.checked) {
+        const {ascender, descender, lineGap} = font;
+        const scale = 1 / font.unitsPerEm * fontSize;
+        previewCtx.strokeStyle = 'lightgay';
+        previewCtx.lineWidth = 1;
+        previewCtx.beginPath();
+        previewCtx.moveTo(0, 200);
+        previewCtx.lineTo(940, 200);
+        previewCtx.stroke();
+        previewCtx.moveTo(0, 200 + (-ascender * scale));
+        previewCtx.lineTo(940, 200 + (-ascender * scale));
+        previewCtx.stroke();
+        previewCtx.beginPath();
+        previewCtx.moveTo(0, 200 + (-descender * scale));
+        previewCtx.lineTo(940, 200 + (-descender * scale));
+        previewCtx.stroke();
         font.drawMetrics(previewCtx, textToRender, 0, 200, fontSize, options);
     }
+
+    renderGlyphNames(font, textToRender, options);
 
     const snapPath = font.getPath(textToRender, 0, 200, fontSize, options);
     doSnap(snapPath);
@@ -140,15 +196,126 @@ function renderText() {
     snapPath.draw(snapCtx);
 }
 
+// ── GSUB feature panel ──────────────────────────────────────────────────────
+// Features the library enables by default for Latin text (see
+// Font.prototype.defaultRenderOptions).
+const FEATURE_NAMES = {
+    aalt: 'Access All Alternates', c2pc: 'Petite Caps From Capitals', c2sc: 'Small Caps From Capitals', calt: 'Contextual Alternates',
+    case: 'Case-Sensitive Forms', ccmp: 'Glyph Composition', clig: 'Contextual Ligatures',
+    cpsp: 'Capital Spacing', dlig: 'Discretionary Ligatures', dnom: 'Denominators',
+    fina: 'Terminal Forms', frac: 'Fractions', hist: 'Historical Forms', hlig: 'Historical Ligatures',
+    init: 'Initial Forms', isol: 'Isolated Forms', liga: 'Standard Ligatures', lnum: 'Lining Figures',
+    locl: 'Localized Forms', medi: 'Medial Forms', numr: 'Numerators', onum: 'Oldstyle Figures',
+    ordn: 'Ordinals', ornm: 'Ornaments', pcap: 'Petite Caps', pnum: 'Proportional Figures',
+    rlig: 'Required Ligatures', rvrn: 'Required Variation Alternates', salt: 'Stylistic Alternates', sinf: 'Scientific Inferiors',
+    smcp: 'Small Caps', subs: 'Subscript', sups: 'Superscript', swsh: 'Swash',
+    titl: 'Titling', tnum: 'Tabular Figures', unic: 'Unicase', zero: 'Slashed Zero',
+};
+const featureLabel = (tag) => FEATURE_NAMES[tag] ||
+    (/^ss\d\d$/.test(tag) ? `Stylistic Set ${+tag.slice(2)}` :
+    /^cv\d\d$/.test(tag) ? `Character Variant ${+tag.slice(2)}` : '');
+
+// The user's checked tags survive font changes and page reloads, so the same
+// test can be repeated against another font. Storage can be unavailable.
+let selectedFeatures = new Set();
+try {
+    const saved = JSON.parse(sessionStorage.getItem('selectedFeatures'));
+    if (Array.isArray(saved)) selectedFeatures = new Set(saved);
+    else selectedFeatures = new Set(defaultFeatures(window.font));
+} catch (e) { /* keep defaults */ }
+
+function saveSelectedFeatures() {
+    try { sessionStorage.setItem('selectedFeatures', JSON.stringify([...selectedFeatures])); } catch (e) { /* ignore */ }
+}
+
+function fontFeatureTags(font) {
+    const gsub = font.tables.gsub;
+    if (!gsub || !gsub.features) return [];
+    console.log("gsub table", gsub);
+    return [...new Set(gsub.features.map((f) => f.tag))].sort();
+}
+
+function defaultFeatures(font) {
+    const scriptFeatures = font.defaultRenderOptions.features;
+    const latinFeatures = scriptFeatures.find(scriptFeature => scriptFeature.script === 'latn');
+    return latinFeatures ? latinFeatures.tags : [];
+}
+
+function buildFeatureOptions(font) {
+    const list = document.querySelector('#feature-options .feature-list');
+    const tags = fontFeatureTags(font);
+    list.innerHTML = tags.length ? '' : '<em>This font has no GSUB table.</em>';
+    for (const tag of tags) {
+        const name = featureLabel(tag);
+        const label = document.createElement('label');
+        label.title = name ? `${tag} – ${name}` : tag;
+        label.innerHTML = `<input type="checkbox" data-feature="${tag}"> <code>${tag}</code> <span class="desc">${name}</span>`;
+        label.firstChild.checked = selectedFeatures.has(tag);
+        list.appendChild(label);
+    }
+}
+
+function featureCheckboxes() {
+    return [...document.querySelectorAll('#feature-options input[data-feature]')];
+}
+
+document.querySelector('#feature-options .feature-list').addEventListener('change', (e) => {
+    const tag = e.target.dataset.feature;
+    if (!tag) return;
+    if (e.target.checked) selectedFeatures.add(tag); else selectedFeatures.delete(tag);
+    saveSelectedFeatures();
+});
+
+document.querySelector('#feature-options legend').addEventListener('click', (e) => {
+    const mode = e.target.dataset.features;
+    if (!mode) return;
+    for (const box of featureCheckboxes()) {
+        box.checked = mode === 'all' || (mode === 'defaults' && defaultFeatures(window.font).includes(box.dataset.feature));
+        if (box.checked) selectedFeatures.add(box.dataset.feature); else selectedFeatures.delete(box.dataset.feature);
+    }
+    saveSelectedFeatures();
+    renderText();
+});
+
+document.querySelector('.sample-strings').addEventListener('click', (e) => {
+    const sample = e.target.dataset.sample;
+    if (sample === undefined) return;
+    form.textField.value = sample;
+    renderText();
+});
+
+function getFeatureOptions() {
+    const features = {};
+    // Explicitly disable defaults that the user unchecked or that the font lacks.
+    for (const tag of defaultFeatures(window.font)) features[tag] = false;
+    for (const box of featureCheckboxes()) features[box.dataset.feature] = box.checked;
+    return features;
+}
+
+// Show the shaped glyph names; highlight glyphs that are not the plain cmap
+// glyph of any input character (i.e. something substituted them).
+function renderGlyphNames(font, text, options) {
+    const out = document.getElementById('glyph-names');
+    const cmapGlyphs = new Set();
+    for (const ch of text) cmapGlyphs.add(font.charToGlyphIndex(ch));
+    const glyphs = font.stringToGlyphs(text, options);
+    out.innerHTML = '';
+    for (const glyph of glyphs) {
+        const chip = document.createElement('span');
+        chip.className = 'chip' + (cmapGlyphs.has(glyph.index) ? '' : ' substituted');
+        chip.textContent = glyph.name || `#${glyph.index}`;
+        chip.title = `glyph ${glyph.index}` + (glyph.unicodes && glyph.unicodes.length
+            ? ' · ' + glyph.unicodes.map((u) => 'U+' + u.toString(16).toUpperCase().padStart(4, '0')).join(' ')
+            : '');
+        out.appendChild(chip);
+    }
+}
+
 function getDrawOptions() {
     const options = {
         kerning: form.kerning.checked,
         hinting: form.hinting.checked,
-        features: {
-            liga: form.ligatures.checked,
-            rlig: form.ligatures.checked,
-            calt: form.contextualAlternates.checked
-        }
+        features: getFeatureOptions()
     };
     window.fontOptions = Object.assign({}, window.font.defaultRenderOptions, window.fontOptions, options);
     return window.fontOptions;
@@ -214,6 +381,7 @@ function onFontLoaded(font) {
     window.fontOptions = options;
     
     updateVariationOptions();
+    buildFeatureOptions(font);
 
     // Show the first 100 glyphs.
     const glyphsDiv = document.getElementById('glyphs');
