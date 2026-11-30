@@ -23,7 +23,7 @@ function singleSubstitutionFormat2(action, tokens, index) {
 /**
  * Apply multiple substitution format 1 (one glyph → sequence of glyphs).
  * The full sequence is stored on the token; getTextGlyphs expands it into
- * separate glyph indices, and latinContextualAlternates uses only the first
+ * separate glyph indices, and applyGsubFeatures uses only the first
  * element for context matching in subsequent lookups.
  */
 function multipleSubstitutionFormat1(action, tokens, index) {

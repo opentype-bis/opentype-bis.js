@@ -45,7 +45,7 @@ function isFloat(value) {
 function updateVariationOptions() {
     const variationsDiv = document.getElementById('variation-options');
     variationsDiv.innerHTML = '';
-    if (!window?.font?.variation) return;
+    if (!window?.font?.tables.fvar) return;
     
     const markup = `
         <div>

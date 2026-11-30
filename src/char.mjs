@@ -12,7 +12,7 @@ export function isArabicChar(c) {
 
 /**
  * Check if a char is an isolated arabic char
- * @param {string} c a single char
+ * @param {string} char a single char
  */
 export function isIsolatedArabicChar(char) {
     return /[\u0630\u0690\u0621\u0631\u0661\u0671\u0622\u0632\u0672\u0692\u06C2\u0623\u0673\u0693\u06C3\u0624\u0694\u06C4\u0625\u0675\u0695\u06C5\u06E5\u0676\u0696\u06C6\u0627\u0677\u0697\u06C7\u0648\u0688\u0698\u06C8\u0689\u0699\u06C9\u068A\u06CA\u066B\u068B\u06CB\u068C\u068D\u06CD\u06FD\u068E\u06EE\u06FE\u062F\u068F\u06CF\u06EF]/.test(char);
@@ -20,7 +20,7 @@ export function isIsolatedArabicChar(char) {
 
 /**
  * Check if a char is an Arabic Tashkeel char
- * @param {string} c a single char
+ * @param {string} char a single char
  */
 export function isTashkeelArabicChar(char) {
     // eslint-disable-next-line no-misleading-character-class
@@ -40,7 +40,31 @@ export function isThaiChar(c) {
  * @param {string} c a single char
  */
 export function isLatinChar(c) {
-    return /[A-z]/.test(c);
+    return /\p{Script=Latin}/u.test(c);
+}
+
+/**
+ * Check if a char is a common class (punctuation, spaces, etc.)
+ * @param {string} c a single char
+ */
+export function isCommonChar(c) {
+    return /\p{Script=Common}/u.test(c);
+}
+
+/**
+ * Check if a char is an inherited class (diacriticals)
+ * @param {string} c a single char
+ */
+export function isInheritedChar(c) {
+    return /\p{Script=Inherited}/u.test(c);
+}
+
+/**
+ * Returns true if the char is common or inherited.
+ * @param {string} char
+ */
+export function isScriptNeutral(char) {
+    return isCommonChar(char) || isInheritedChar(char);
 }
 
 /**
@@ -49,4 +73,16 @@ export function isLatinChar(c) {
  */
 export function isWhiteSpace(c) {
     return /\s/.test(c);
+}
+
+// Returns true if the character matches a decimal digit, used to identify the
+// numerator and denominator of a fraction.
+export function isDecimalDigitChar(ch) {
+    return /\p{Nd}/u.test(ch);
+}
+
+// Returns true if the character matches U+2044 FRACTION SLASH which is used to
+// trigger the 'frac' substitution.
+export function isFractionSlashChar(ch) {
+    return ch === '⁄';
 }

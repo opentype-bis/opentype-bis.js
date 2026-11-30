@@ -5,21 +5,16 @@
 
 import Tokenizer from './tokenizer.mjs';
 import FeatureQuery from './features/featureQuery.mjs';
+import applyGsubFeatures from './features/applyGsubFeatures.mjs';
 import arabicWordCheck from './features/arab/contextCheck/arabicWord.mjs';
 import arabicSentenceCheck from './features/arab/contextCheck/arabicSentence.mjs';
 import arabicPresentationForms from './features/arab/arabicPresentationForms.mjs';
-import arabicRequiredLigatures from './features/arab/arabicRequiredLigatures.mjs';
 import ccmpReplacementCheck from './features/ccmp/contextCheck/ccmpReplacement.mjs';
-import ccmpReplacement from './features/ccmp/ccmpReplacementLigatures.mjs';
 import latinWordCheck from './features/latn/contextCheck/latinWord.mjs';
-import latinLigature from './features/latn/latinLigatures.mjs';
-import latinContextualAlternates from './features/latn/latinContextualAlternates.mjs';
 import thaiWordCheck from './features/thai/contextCheck/thaiWord.mjs';
-import thaiGlyphComposition from './features/thai/thaiGlyphComposition.mjs';
-import thaiLigatures from './features/thai/thaiLigatures.mjs';
-import thaiRequiredLigatures from './features/thai/thaiRequiredLigatures.mjs';
 import unicodeVariationSequenceCheck from './features/unicode/contextCheck/variationSequenceCheck.mjs';
 import unicodeVariationSequences from './features/unicode/variationSequences.mjs';
+import { isDecimalDigitChar, isFractionSlashChar } from './char.mjs';
 
 /**
  * Create Bidi. features
@@ -113,9 +108,8 @@ Bidi.prototype.registerFeatures = function (script, tags) {
 
 /**
  * Apply GSUB features
- * @param {Array} tagsList a list of features tags
- * @param {string} script a script tag
  * @param {Font} font opentype font instance
+ * @param {object} features
  */
 Bidi.prototype.applyFeatures = function (font, features) {
     if (!font) throw new Error(
@@ -172,8 +166,8 @@ function applyCcmpReplacement() {
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('ccmpReplacement');
     for(let i = 0; i < ranges.length; i++) {
-        const range = ranges[i];
-        ccmpReplacement.call(this, range);
+        const tokens = this.tokenizer.getRangeTokens(ranges[i]);
+        applyGsubFeatures.call(this, 'DFLT', [{ tag: 'ccmp' }], tokens);
     }
 }
 
@@ -185,31 +179,89 @@ function applyArabicRequireLigatures() {
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('arabicWord');
     for(let i = 0; i < ranges.length; i++) {
-        const range = ranges[i];
-        arabicRequiredLigatures.call(this, range);
+        const tokens = this.tokenizer.getRangeTokens(ranges[i]);
+        applyGsubFeatures.call(this, 'arab', [{ tag: 'rlig' }], tokens);
     }
+}
+
+// Fraction features are positional: within a fraction, numr applies to the
+// numerator digits, dnom to the denominator digits and frac to the whole run.
+const FRACTION_TAGS = ['frac', 'numr', 'dnom'];
+
+/**
+ * Find the fractions in a run of tokens: for each fraction slash, the digits
+ * immediately before it are the numerator and the digits immediately after it
+ * are the denominator. A lone slash with no surrounding digits is not a fraction.
+ * @param {Array} tokens
+ * @returns {{numerator: Set, denominator: Set, whole: Set}} the tokens in each part
+ */
+function findFractions(tokens) {
+    const numerator = new Set();
+    const denominator = new Set();
+    const whole = new Set();
+    for (let slash = 0; slash < tokens.length; slash++) {
+        if (!isFractionSlashChar(tokens[slash].char)) continue;
+        let start = slash;
+        while (start > 0 && isDecimalDigitChar(tokens[start - 1].char)) start--;
+        let end = slash + 1;
+        while (end < tokens.length && isDecimalDigitChar(tokens[end].char)) end++;
+        if (start === slash && end === slash + 1) continue;
+        for (let i = start; i < slash; i++) numerator.add(tokens[i]);
+        for (let i = slash + 1; i < end; i++) denominator.add(tokens[i]);
+        for (let i = start; i < end; i++) whole.add(tokens[i]);
+    }
+    return { numerator, denominator, whole };
 }
 
 /**
- * Apply required arabic ligatures
+ * The fraction features for a Latin run, with their positional filters.
+ *
+ * Fraction shaping is gated behind the caller enabling 'frac'. Once enabled,
+ * numr/dnom are applied inside each fraction whenever the font supports them,
+ * without the caller enabling them separately. A numr or dnom feature the
+ * caller enabled explicitly also applies to the digits outside any fraction.
+ * @param {Array} tokens a Latin run
+ * @returns {Array<{tag: string, filter?: function}>}
  */
-function applyLatinLigatures() {
-    if (!this.hasFeatureEnabled('latn', 'liga')) return;
-    checkGlyphIndexStatus.call(this);
-    const ranges = this.tokenizer.getContextRanges('latinWord');
-    for(let i = 0; i < ranges.length; i++) {
-        const range = ranges[i];
-        latinLigature.call(this, range);
+function getFractionFeatures(tokens) {
+    const script = 'latn';
+    const numrEnabled = this.hasFeatureEnabled(script, 'numr');
+    const dnomEnabled = this.hasFeatureEnabled(script, 'dnom');
+    if (!this.hasFeatureEnabled(script, 'frac')) {
+        const features = [];
+        if (numrEnabled) features.push({ tag: 'numr' });
+        if (dnomEnabled) features.push({ tag: 'dnom' });
+        return features;
     }
+    const { numerator, denominator, whole } = findFractions(tokens);
+    return [
+        { tag: 'frac', filter: token => whole.has(token) },
+        { tag: 'numr', filter: token => numerator.has(token) || (numrEnabled && !whole.has(token)) },
+        { tag: 'dnom', filter: token => denominator.has(token) || (dnomEnabled && !whole.has(token)) },
+    ];
 }
 
-function applyLatinContextualAlternates() {
-    if (!this.hasFeatureEnabled('latn', 'calt')) return;
+/**
+ * Apply every enabled Latin feature to each Latin run.
+ *
+ * All the features are one stage: their lookups are merged and applied in
+ * LookupList order, as the OpenType processing model specifies. A Latin run
+ * includes the Common and Inherited characters (digits, punctuation, spaces,
+ * marks) that belong to it, so contextual rules see across word boundaries.
+ */
+function applyLatinFeatures() {
+    const script = 'latn';
+    const tags = (this.featuresTags[script] || [])
+        .filter(tag => FRACTION_TAGS.indexOf(tag) === -1);
+    const usesFractions = FRACTION_TAGS.some(tag => this.hasFeatureEnabled(script, tag));
+    if (!tags.length && !usesFractions) return;
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('latinWord');
     for (let i = 0; i < ranges.length; i++) {
-        const range = ranges[i];
-        latinContextualAlternates.call(this, range);
+        const tokens = this.tokenizer.getRangeTokens(ranges[i]);
+        const features = tags.map(tag => ({ tag }))
+            .concat(getFractionFeatures.call(this, tokens));
+        applyGsubFeatures.call(this, script, features, tokens);
     }
 }
 
@@ -225,13 +277,14 @@ function applyUnicodeVariationSequences() {
  * Apply available thai features
  */
 function applyThaiFeatures() {
+    const script = 'thai';
+    const features = (this.featuresTags[script] || []).map(tag => ({ tag }));
+    if (!features.length) return;
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('thaiWord');
     for(let i = 0; i < ranges.length; i++) {
-        const range = ranges[i];
-        if (this.hasFeatureEnabled('thai', 'liga')) thaiLigatures.call(this, range);
-        if (this.hasFeatureEnabled('thai', 'rlig')) thaiRequiredLigatures.call(this, range);
-        if (this.hasFeatureEnabled('thai', 'ccmp')) thaiGlyphComposition.call(this, range);
+        const tokens = this.tokenizer.getRangeTokens(ranges[i]);
+        applyGsubFeatures.call(this, script, features, tokens);
     }
 }
 
@@ -258,8 +311,7 @@ Bidi.prototype.applyFeaturesToContexts = function () {
         applyArabicRequireLigatures.call(this);
     }
     if (this.checkContextReady('latinWord')) {
-        applyLatinLigatures.call(this);
-        applyLatinContextualAlternates.call(this);
+        applyLatinFeatures.call(this);
     }
     if (this.checkContextReady('arabicSentence')) {
         reverseArabicSentences.call(this);

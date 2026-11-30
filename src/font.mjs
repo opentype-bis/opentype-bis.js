@@ -227,17 +227,32 @@ Font.prototype.charToGlyph = function(c) {
  * @param {any} options features options
  */
 Font.prototype.updateFeatures = function (options) {
-    // TODO: update all features options not only 'latn'.
     return this.defaultRenderOptions.features.map(feature => {
-        if (feature.script === 'latn') {
-            return {
-                script: 'latn',
-                tags: feature.tags.filter(tag => options[tag])
-            };
-        } else {
-            return feature;
-        }
+        // Predefined tags that are not explicitly enabled or disabled.
+        const predefined = feature.tags.filter(tag => options[tag] === undefined);
+        // Any additional tags the caller enabled that aren't in the predefined list
+        // (e.g. smcp, onum, c2sc). These are off by default — the user must opt in.
+        const extra = Object.keys(options).filter(
+            tag => options[tag]
+        );
+        return { script: feature.script, tags: predefined.concat(extra) };
     });
+};
+
+/**
+ * Returns true if the font's GSUB table contains a substitution for the given
+ * feature tag under the given script and language. Use this to check whether a
+ * feature like 'smcp', 'onum', or 'dlig' is actually available before enabling it.
+ *
+ * @param {string} tag - 4-character OpenType feature tag (e.g. 'smcp', 'onum').
+ * @param {string} [script] - Script tag. Defaults to the font's default script (DFLT or latn).
+ * @param {string} [language='dflt'] - Language system tag.
+ * @returns {boolean}
+ */
+Font.prototype.supportsFeature = function(tag, script, language) {
+    if (!this.tables.gsub) return false;
+    const scriptTag = script || this.substitution.getDefaultScriptName() || 'DFLT';
+    return !!this.substitution.getFeatureTable(scriptTag, language || 'dflt', tag);
 };
 
 /**
@@ -338,6 +353,13 @@ Font.prototype.getKerningValue = function(leftGlyph, rightGlyph) {
     return this.kerningPairs[leftGlyph + ',' + rightGlyph] || 0;
 };
 
+// These are on by default and should not normally be disabled.
+// Note the 'ccmp' is run in its own pass in Bidi.applyCcmpReplacement()
+const REQUIRED_FEATURES = ['rvrn', 'rlig', 'rclt', 'locl'];
+
+// These are on by default and can be disabled by setting their value to false.
+const DEFAULT_FEATURES = ['liga', 'calt', 'clig'];
+
 /**
  * @typedef GlyphRenderOptions
  * @type Object
@@ -362,8 +384,8 @@ Font.prototype.defaultRenderOptions = {
          * and shouldn't be turned off when rendering arabic text.
          */
         { script: 'arab', tags: ['init', 'medi', 'fina', 'rlig'] },
-        { script: 'latn', tags: ['liga', 'rlig', 'calt'] },
-        { script: 'thai', tags: ['liga', 'rlig', 'ccmp'] },
+        { script: 'latn', tags: [...REQUIRED_FEATURES, ...DEFAULT_FEATURES, 'frac'] },
+        { script: 'thai', tags: [...REQUIRED_FEATURES, ...DEFAULT_FEATURES]}
     ],
     hinting: false,
     usePalette: 0,

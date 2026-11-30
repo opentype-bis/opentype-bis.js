@@ -303,22 +303,65 @@ Substitution.prototype.addLigature = function(feature, ligature, script, languag
  */
 Substitution.prototype.getFeature = function(feature, script, language) {
     if (/ss\d\d/.test(feature)) {
-        // ss01 - ss20
+        // ss01 - ss20: Stylistic Sets
         return this.getSingle(feature, script, language);
     }
+    if (/cv\d\d/.test(feature)) {
+        // cv01 - cv99: Character Variants (single or alternate substitutions)
+        return this.getSingle(feature, script, language)
+            .concat(this.getAlternates(feature, script, language));
+    }
     switch (feature) {
-        case 'aalt':
-        case 'salt':
+        // Features that expose alternate glyphs the user can choose from.
+        // These may be encoded as single (type 1) or alternate (type 3)
+        // substitutions, so we return both.
+        case 'aalt':  // Access All Alternates
+        case 'salt':  // Stylistic Alternates
+        case 'swsh':  // Swash
+        case 'cswh':  // Contextual Swash
+        case 'nalt':  // Alternate Annotation Forms
+        case 'hist':  // Historical Forms
             return this.getSingle(feature, script, language)
                 .concat(this.getAlternates(feature, script, language));
-        case 'dlig':
-        case 'liga':
-        case 'rlig':
+        // Features that are almost always plain single (type 1) substitutions.
+        case 'case':  // Case-Sensitive Forms
+        case 'smcp':  // Small Capitals
+        case 'c2sc':  // Small Capitals From Capitals
+        case 'pcap':  // Petite Capitals
+        case 'c2pc':  // Petite Capitals From Capitals
+        case 'unic':  // Unicase
+        case 'titl':  // Titling
+        case 'subs':  // Subscript
+        case 'sups':  // Superscript
+        case 'sinf':  // Scientific Inferiors
+        case 'numr':  // Numerators
+        case 'dnom':  // Denominators
+        case 'lnum':  // Lining Figures
+        case 'onum':  // Oldstyle Figures
+        case 'pnum':  // Proportional Figures
+        case 'tnum':  // Tabular Figures
+        case 'zero':  // Slashed Zero
+        case 'ordn':  // Ordinals
+        case 'locl':  // Localized Forms
+        case 'rvrn':  // Required Variation Alternates
+            return this.getSingle(feature, script, language);
+        // Ligature (type 4) features.
+        case 'dlig':  // Discretionary Ligatures
+        case 'liga':  // Standard Ligatures
+        case 'rlig':  // Required Ligatures
+        case 'hlig':  // Historical Ligatures
             return this.getLigatures(feature, script, language);
-        case 'ccmp':
+        // Fractions can be encoded as single, multiple or ligature substitutions
+        // depending on the font, so we return all of them.
+        case 'frac':  // Fractions
+        case 'afrc':  // Alternative Fractions
+            return this.getSingle(feature, script, language)
+                .concat(this.getMultiple(feature, script, language))
+                .concat(this.getLigatures(feature, script, language));
+        case 'ccmp':  // Glyph Composition / Decomposition
             return this.getMultiple(feature, script, language)
                 .concat(this.getLigatures(feature, script, language));
-        case 'stch':
+        case 'stch':  // Stretching Glyph Decomposition
             return this.getMultiple(feature, script, language);
     }
     return undefined;
