@@ -1,10 +1,12 @@
 // The Bounding Box object
 
 function derive(v0, v1, v2, v3, t) {
-    return Math.pow(1 - t, 3) * v0 +
+    return (
+        Math.pow(1 - t, 3) * v0 +
         3 * Math.pow(1 - t, 2) * t * v1 +
         3 * (1 - t) * Math.pow(t, 2) * v2 +
-        Math.pow(t, 3) * v3;
+        Math.pow(t, 3) * v3
+    );
 }
 /**
  * A bounding box is an enclosing box that describes the smallest measure within which all the points lie.
@@ -12,7 +14,7 @@ function derive(v0, v1, v2, v3, t) {
  *
  * On initialization, x1/y1/x2/y2 will be NaN. Check if the bounding box is empty using `isEmpty()`.
  *
- * @exports opentype.BoundingBox
+ * @exports BoundingBox
  * @class
  * @constructor
  */
@@ -26,7 +28,7 @@ function BoundingBox() {
 /**
  * Returns true if the bounding box is empty, that is, no points have been added to the box yet.
  */
-BoundingBox.prototype.isEmpty = function() {
+BoundingBox.prototype.isEmpty = function () {
     return isNaN(this.x1) || isNaN(this.y1) || isNaN(this.x2) || isNaN(this.y2);
 };
 
@@ -36,7 +38,7 @@ BoundingBox.prototype.isEmpty = function() {
  * @param {number} x - The X coordinate of the point.
  * @param {number} y - The Y coordinate of the point.
  */
-BoundingBox.prototype.addPoint = function(x, y) {
+BoundingBox.prototype.addPoint = function (x, y) {
     if (typeof x === 'number') {
         if (isNaN(this.x1) || isNaN(this.x2)) {
             this.x1 = x;
@@ -69,7 +71,7 @@ BoundingBox.prototype.addPoint = function(x, y) {
  * This function is used internally inside of addBezier.
  * @param {number} x - The X coordinate of the point.
  */
-BoundingBox.prototype.addX = function(x) {
+BoundingBox.prototype.addX = function (x) {
     this.addPoint(x, null);
 };
 
@@ -79,7 +81,7 @@ BoundingBox.prototype.addX = function(x) {
  * This function is used internally inside of addBezier.
  * @param {number} y - The Y coordinate of the point.
  */
-BoundingBox.prototype.addY = function(y) {
+BoundingBox.prototype.addY = function (y) {
     this.addPoint(null, y);
 };
 
@@ -95,7 +97,7 @@ BoundingBox.prototype.addY = function(y) {
  * @param {number} x - The ending X coordinate.
  * @param {number} y - The ending Y coordinate.
  */
-BoundingBox.prototype.addBezier = function(x0, y0, x1, y1, x2, y2, x, y) {
+BoundingBox.prototype.addBezier = function (x0, y0, x1, y1, x2, y2, x, y) {
     // This code is based on http://nishiohirokazu.blogspot.com/2009/06/how-to-calculate-bezier-curves-bounding.html
     // and https://github.com/icons8/svg-path-bounding-box
 
@@ -147,11 +149,11 @@ BoundingBox.prototype.addBezier = function(x0, y0, x1, y1, x2, y2, x, y) {
  * @param {number} x - The ending X coordinate.
  * @param {number} y - The ending Y coordinate.
  */
-BoundingBox.prototype.addQuad = function(x0, y0, x1, y1, x, y) {
-    const cp1x = x0 + 2 / 3 * (x1 - x0);
-    const cp1y = y0 + 2 / 3 * (y1 - y0);
-    const cp2x = cp1x + 1 / 3 * (x - x0);
-    const cp2y = cp1y + 1 / 3 * (y - y0);
+BoundingBox.prototype.addQuad = function (x0, y0, x1, y1, x, y) {
+    const cp1x = x0 + (2 / 3) * (x1 - x0);
+    const cp1y = y0 + (2 / 3) * (y1 - y0);
+    const cp2x = cp1x + (1 / 3) * (x - x0);
+    const cp2y = cp1y + (1 / 3) * (y - y0);
     this.addBezier(x0, y0, cp1x, cp1y, cp2x, cp2y, x, y);
 };
 

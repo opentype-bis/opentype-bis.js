@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { parse } from '../src/opentype.mjs';
+import { parse } from '../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 
 // DEBUG is normally defined by esbuild at build time; define it for tests.

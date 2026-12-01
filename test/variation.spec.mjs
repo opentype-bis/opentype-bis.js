@@ -1,8 +1,7 @@
 import assert from 'assert';
-import { Glyph, parse } from '../src/opentype.mjs';
+import { Glyph, parse } from '../src/opentype-bis.mjs';
 import { VariationProcessor } from '../src/variationprocessor.mjs';
 import { readFileSync } from 'fs';
-import exp from 'constants';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 
 describe('variation.mjs', function() {
@@ -85,6 +84,7 @@ describe('variation.mjs', function() {
                 let font = fonts[f];
                 let glyphPos = [];
                 assert.equal(
+                    // eslint-disable-next-line no-unused-vars
                     font.forEachGlyph('hon', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                         glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX, count: glyph.path.commands.length});
                     }),
@@ -98,6 +98,7 @@ describe('variation.mjs', function() {
                 glyphPos = [];
                 font.variation.set({wght: 1000})
                 assert.equal(
+                    // eslint-disable-next-line no-unused-vars
                     font.forEachGlyph('hon', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                         glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX, count: glyph.path.commands.length});
                     }),
@@ -113,6 +114,7 @@ describe('variation.mjs', function() {
                 font.variation.activateDefaultVariation();
                 glyphPos = [];
                 assert.equal(
+                    // eslint-disable-next-line no-unused-vars
                     font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                         glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                     }),
@@ -125,6 +127,7 @@ describe('variation.mjs', function() {
                 glyphPos = [];
                 font.variation.set({wght: 1000})
                 assert.equal(
+                    // eslint-disable-next-line no-unused-vars
                     font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                         glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                     }),
@@ -204,6 +207,7 @@ describe('variation.mjs', function() {
             let font = fonts.hvar;
             let glyphPos = [];
             assert.equal(
+                // eslint-disable-next-line no-unused-vars
                 font.forEachGlyph('ABC', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                     glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                 }),
@@ -217,6 +221,7 @@ describe('variation.mjs', function() {
             glyphPos = [];
             font.variation.set({wght: 1000})
             assert.equal(
+                // eslint-disable-next-line no-unused-vars
                 font.forEachGlyph('ABC', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                     glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                 }),
@@ -229,8 +234,13 @@ describe('variation.mjs', function() {
             ]);
 
             font = fonts.hvar2;
+            // Reset to the default instance: glyph metrics are now variation-reactive,
+            // and this shared font may have been left at a non-default weight by an
+            // earlier test.
+            font.variation.set(font.variation.getDefaultCoordinates());
             glyphPos = [];
             assert.equal(
+                // eslint-disable-next-line no-unused-vars
                 font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                     glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                 }),
@@ -243,6 +253,7 @@ describe('variation.mjs', function() {
             glyphPos = [];
             font.variation.set({wght: 1000})
             assert.equal(
+                // eslint-disable-next-line no-unused-vars
                 font.forEachGlyph('AB', 0, 0, font.unitsPerEm, {}, function(glyph, gX, gY, gFontSize) {
                     glyphPos.push({w: glyph.advanceWidth, lsb: glyph.leftSideBearing, gX});
                 }),

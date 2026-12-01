@@ -30,30 +30,42 @@
   "bugs": {
     "url": "https://github.com/opentype-bis/opentype-bis.js/issues"
   },
-  "main": "./dist/opentype.js",
-  "browser": "./dist/opentype.js",
-  "module": "./dist/opentype.mjs",
+  "main": "./dist/opentype-bis.mjs",
+  "module": "./dist/opentype-bis.mjs",
   "scripts": {
-    "build": "npm run b:umd && npm run b:esm",
-    "dist": " npm run d:umd && npm run d:esm",
-    "test": "npm run build && npm run dist && mocha --recursive && npm run lint",
-    "lint": "eslint src",
-    "lint-fix": "eslint src --fix",
-    "format": "prettier --write \"src/**/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.mjs\"",
-    "start": "esbuild --bundle src/opentype.mjs --outdir=dist --target=es2018 --format=esm  --out-extension:.js=.mjs     --define:DEBUG=false --global-name=opentype --watch --servedir=. --footer:js=\"(function (root, factory) { if (typeof define === 'function' && define.amd)define(factory); else if (typeof module === 'object' && module.exports)module.exports = factory(); else root.opentype = factory(); }(typeof self !== 'undefined' ? self : this, () => ({...opentype,'default':opentype})));\" --footer:js=\"new EventSource('/esbuild').addEventListener('change', () => location.reload())\"",
-    "b:umd": "esbuild --bundle src/opentype.mjs --outdir=dist --target=es2018 --format=iife --out-extension:.js=.js      --define:DEBUG=false --global-name=opentype                      --footer:js=\"(function (root, factory) { if (typeof define === 'function' && define.amd)define(factory); else if (typeof module === 'object' && module.exports)module.exports = factory(); else root.opentype = factory(); }(typeof self !== 'undefined' ? self : this, () => ({...opentype,'default':opentype})));\"",
-    "d:umd": "esbuild --bundle src/opentype.mjs --outdir=dist --target=es2018 --format=iife --out-extension:.js=.min.js  --define:DEBUG=false --global-name=opentype --minify --sourcemap --footer:js=\"(function (root, factory) { if (typeof define === 'function' && define.amd)define(factory); else if (typeof module === 'object' && module.exports)module.exports = factory(); else root.opentype = factory(); }(typeof self !== 'undefined' ? self : this, () => ({...opentype,'default':opentype})));\"",
-    "b:esm": "esbuild --bundle src/opentype.mjs --outdir=dist --target=es2018 --format=esm  --out-extension:.js=.mjs     --define:DEBUG=false",
-    "d:esm": "esbuild --bundle src/opentype.mjs --outdir=dist --target=es2018 --format=esm  --out-extension:.js=.min.mjs --define:DEBUG=false --minify --sourcemap"
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && npm run build:esm && npm run build:cdn && npm run build:types",
+    "build:esm": "esbuild src/opentype-bis.mjs --bundle --format=esm --target=es2022 --sourcemap --define:DEBUG=false --outfile=dist/opentype-bis.mjs",
+    "build:cdn": "esbuild src/opentype-bis.mjs --bundle --format=iife --global-name=opentype --target=es2022 --minify --sourcemap --define:DEBUG=false --outfile=dist/opentype-bis.min.js",
+    "build:types": "tsc",
+    "test": "npm run build && mocha --recursive && npm run lint",
+    "lint": "eslint src test",
+    "lint:fix": "eslint src --fix",
+    "format": "prettier --write \"src/**/*.{mjs,ts}\"",
+    "format:check": "prettier --check \"src/**/*.{mjs,ts}\"",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "dev": "esbuild src/opentype-bis.mjs --bundle --format=esm --target=es2022 --define:DEBUG=false --outfile=dist/opentype-bis.mjs --watch --servedir=. --footer:js=\"new EventSource('/esbuild').addEventListener('change', () => location.reload())\""
+  },
+  "type": "module",
+  "types": "./dist/opentype-bis.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/opentype-bis.d.mts",
+      "import": "./dist/opentype-bis.mjs",
+      "default": "./dist/opentype-bis.mjs"
+    },
+    "./package.json": "./package.json"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/mocha": "^10.0.10",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
     "mocha": "^12.0.3",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "typescript": "7.0.2"
   },
   "bin": {
     "ot": "./bin/ot"
@@ -61,5 +73,7 @@
   "files": [
     "dist"
   ],
-  "sideEffects": false
+  "sideEffects": false,
+  "unpkg": "./dist/opentype-bis.min.js",
+  "jsdelivr": "./dist/opentype-bis.min.js"
 }

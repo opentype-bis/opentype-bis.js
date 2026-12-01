@@ -99,6 +99,7 @@ function enableMockCanvas() {
         global.document = {};
     }
 
+    // eslint-disable-next-line no-undef, no-restricted-globals
     window.HTMLCanvasElement = {
         getContext: function () {
             let _fillStyle;
@@ -145,7 +146,9 @@ function enableMockCanvas() {
         }
     };
 
+    // eslint-disable-next-line no-undef, no-restricted-globals
     global.document.createElement = () => window.HTMLCanvasElement;
+    // eslint-disable-next-line no-restricted-globals, no-undef
     window.document = global.document;
 }
 

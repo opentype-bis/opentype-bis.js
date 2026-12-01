@@ -4,17 +4,19 @@
 import check from '../check.mjs';
 import { Parser } from '../parse.mjs';
 
-var attachList = function() {
+var attachList = function () {
     return {
         coverage: this.parsePointer(Parser.coverage),
         attachPoints: this.parseList(Parser.pointer(Parser.uShortList))
     };
 };
 
-var caretValue = function() {
+var caretValue = function () {
     var format = this.parseUShort();
-    check.argument(format === 1 || format === 2 || format === 3,
-        'Unsupported CaretValue table version.');
+    check.argument(
+        format === 1 || format === 2 || format === 3,
+        'Unsupported CaretValue table version.'
+    );
     if (format === 1) {
         return { coordinate: this.parseShort() };
     } else if (format === 2) {
@@ -25,18 +27,18 @@ var caretValue = function() {
     }
 };
 
-var ligGlyph = function() {
+var ligGlyph = function () {
     return this.parseList(Parser.pointer(caretValue));
 };
 
-var ligCaretList = function() {
+var ligCaretList = function () {
     return {
         coverage: this.parsePointer(Parser.coverage),
         ligGlyphs: this.parseList(Parser.pointer(ligGlyph))
     };
 };
 
-var markGlyphSets = function() {
+var markGlyphSets = function () {
     this.parseUShort(); // Version
     return this.parseList(Parser.pointer(Parser.coverage));
 };
@@ -45,8 +47,10 @@ function parseGDEFTable(data, start) {
     start = start || 0;
     const p = new Parser(data, start);
     const tableVersion = p.parseVersion(1);
-    check.argument(tableVersion === 1 || tableVersion === 1.2 || tableVersion === 1.3,
-        'Unsupported GDEF table version.');
+    check.argument(
+        tableVersion === 1 || tableVersion === 1.2 || tableVersion === 1.3,
+        'Unsupported GDEF table version.'
+    );
     var gdef = {
         version: tableVersion,
         classDef: p.parsePointer(Parser.classDef),
@@ -60,7 +64,10 @@ function parseGDEFTable(data, start) {
     if (tableVersion >= 1.3) {
         const itemVarStoreOffset = p.parseOffset32();
         gdef.itemVariationStore = itemVarStoreOffset
-            ? new Parser(data, start + itemVarStoreOffset).parseItemVariationStore()
+            ? new Parser(
+                  data,
+                  start + itemVarStoreOffset
+              ).parseItemVariationStore()
             : undefined;
     }
     return gdef;

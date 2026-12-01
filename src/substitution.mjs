@@ -6,7 +6,7 @@ import Layout from './layout.mjs';
 import { arraysEqual } from './util.mjs';
 
 /**
- * @exports opentype.Substitution
+ * @exports Substitution
  * @class
  * @extends opentype.Layout
  * @param {opentype.Font}
@@ -38,17 +38,23 @@ Substitution.prototype = Layout.prototype;
  * Create a default GSUB table.
  * @return {Object} gsub - The GSUB table.
  */
-Substitution.prototype.createDefaultTable = function() {
+Substitution.prototype.createDefaultTable = function () {
     // Generate a default empty GSUB table with just a DFLT script and dflt lang sys.
     return {
         version: 1,
-        scripts: [{
-            tag: 'DFLT',
-            script: {
-                defaultLangSys: { reserved: 0, reqFeatureIndex: 0xffff, featureIndexes: [] },
-                langSysRecords: []
+        scripts: [
+            {
+                tag: 'DFLT',
+                script: {
+                    defaultLangSys: {
+                        reserved: 0,
+                        reqFeatureIndex: 0xffff,
+                        featureIndexes: []
+                    },
+                    langSysRecords: []
+                }
             }
-        }],
+        ],
         features: [],
         lookups: []
     };
@@ -61,7 +67,7 @@ Substitution.prototype.createDefaultTable = function() {
  * @param {string} feature - 4-character feature name ('aalt', 'salt', 'ss01'...)
  * @return {Array} substitutions - The list of substitutions.
  */
-Substitution.prototype.getSingle = function(feature, script, language) {
+Substitution.prototype.getSingle = function (feature, script, language) {
     const substitutions = [];
     const lookupTables = this.getLookupTables(script, language, feature, 1);
     for (let idx = 0; idx < lookupTables.length; idx++) {
@@ -94,7 +100,7 @@ Substitution.prototype.getSingle = function(feature, script, language) {
  * @param {string} feature - 4-character feature name ('ccmp', 'stch')
  * @return {Array} substitutions - The list of substitutions.
  */
-Substitution.prototype.getMultiple = function(feature, script, language) {
+Substitution.prototype.getMultiple = function (feature, script, language) {
     const substitutions = [];
     const lookupTables = this.getLookupTables(script, language, feature, 2);
     for (let idx = 0; idx < lookupTables.length; idx++) {
@@ -121,7 +127,7 @@ Substitution.prototype.getMultiple = function(feature, script, language) {
  * @param {string} feature - 4-character feature name ('aalt', 'salt'...)
  * @return {Array} alternates - The list of alternates
  */
-Substitution.prototype.getAlternates = function(feature, script, language) {
+Substitution.prototype.getAlternates = function (feature, script, language) {
     const alternates = [];
     const lookupTables = this.getLookupTables(script, language, feature, 3);
     for (let idx = 0; idx < lookupTables.length; idx++) {
@@ -146,7 +152,7 @@ Substitution.prototype.getAlternates = function(feature, script, language) {
  * @param {string} [language='dflt']
  * @return {Array} ligatures - The list of ligatures.
  */
-Substitution.prototype.getLigatures = function(feature, script, language) {
+Substitution.prototype.getLigatures = function (feature, script, language) {
     const ligatures = [];
     const lookupTables = this.getLookupTables(script, language, feature, 4);
     for (let idx = 0; idx < lookupTables.length; idx++) {
@@ -179,14 +185,30 @@ Substitution.prototype.getLigatures = function(feature, script, language) {
  * @param {string} [script='DFLT']
  * @param {string} [language='dflt']
  */
-Substitution.prototype.addSingle = function(feature, substitution, script, language) {
-    const lookupTable = this.getLookupTables(script, language, feature, 1, true)[0];
-    const subtable = getSubstFormat(lookupTable, 2, {                // lookup type 1 subtable, format 2, coverage format 1
+Substitution.prototype.addSingle = function (
+    feature,
+    substitution,
+    script,
+    language
+) {
+    const lookupTable = this.getLookupTables(
+        script,
+        language,
+        feature,
+        1,
+        true
+    )[0];
+    const subtable = getSubstFormat(lookupTable, 2, {
+        // lookup type 1 subtable, format 2, coverage format 1
         substFormat: 2,
-        coverage: {format: 1, glyphs: []},
+        coverage: { format: 1, glyphs: [] },
         substitute: []
     });
-    check.assert(subtable.coverage.format === 1, 'Single: unable to modify coverage table format ' + subtable.coverage.format);
+    check.assert(
+        subtable.coverage.format === 1,
+        'Single: unable to modify coverage table format ' +
+            subtable.coverage.format
+    );
     const coverageGlyph = substitution.sub;
     let pos = this.binSearch(subtable.coverage.glyphs, coverageGlyph);
     if (pos < 0) {
@@ -204,15 +226,34 @@ Substitution.prototype.addSingle = function(feature, substitution, script, langu
  * @param {string} [script='DFLT']
  * @param {string} [language='dflt']
  */
-Substitution.prototype.addMultiple = function(feature, substitution, script, language) {
-    check.assert(substitution.by instanceof Array && substitution.by.length > 1, 'Multiple: "by" must be an array of two or more ids');
-    const lookupTable = this.getLookupTables(script, language, feature, 2, true)[0];
-    const subtable = getSubstFormat(lookupTable, 1, {                // lookup type 2 subtable, format 1, coverage format 1
+Substitution.prototype.addMultiple = function (
+    feature,
+    substitution,
+    script,
+    language
+) {
+    check.assert(
+        substitution.by instanceof Array && substitution.by.length > 1,
+        'Multiple: "by" must be an array of two or more ids'
+    );
+    const lookupTable = this.getLookupTables(
+        script,
+        language,
+        feature,
+        2,
+        true
+    )[0];
+    const subtable = getSubstFormat(lookupTable, 1, {
+        // lookup type 2 subtable, format 1, coverage format 1
         substFormat: 1,
-        coverage: {format: 1, glyphs: []},
+        coverage: { format: 1, glyphs: [] },
         sequences: []
     });
-    check.assert(subtable.coverage.format === 1, 'Multiple: unable to modify coverage table format ' + subtable.coverage.format);
+    check.assert(
+        subtable.coverage.format === 1,
+        'Multiple: unable to modify coverage table format ' +
+            subtable.coverage.format
+    );
     const coverageGlyph = substitution.sub;
     let pos = this.binSearch(subtable.coverage.glyphs, coverageGlyph);
     if (pos < 0) {
@@ -230,14 +271,30 @@ Substitution.prototype.addMultiple = function(feature, substitution, script, lan
  * @param {string} [script='DFLT']
  * @param {string} [language='dflt']
  */
-Substitution.prototype.addAlternate = function(feature, substitution, script, language) {
-    const lookupTable = this.getLookupTables(script, language, feature, 3, true)[0];
-    const subtable = getSubstFormat(lookupTable, 1, {                // lookup type 3 subtable, format 1, coverage format 1
+Substitution.prototype.addAlternate = function (
+    feature,
+    substitution,
+    script,
+    language
+) {
+    const lookupTable = this.getLookupTables(
+        script,
+        language,
+        feature,
+        3,
+        true
+    )[0];
+    const subtable = getSubstFormat(lookupTable, 1, {
+        // lookup type 3 subtable, format 1, coverage format 1
         substFormat: 1,
-        coverage: {format: 1, glyphs: []},
+        coverage: { format: 1, glyphs: [] },
         alternateSets: []
     });
-    check.assert(subtable.coverage.format === 1, 'Alternate: unable to modify coverage table format ' + subtable.coverage.format);
+    check.assert(
+        subtable.coverage.format === 1,
+        'Alternate: unable to modify coverage table format ' +
+            subtable.coverage.format
+    );
     const coverageGlyph = substitution.sub;
     let pos = this.binSearch(subtable.coverage.glyphs, coverageGlyph);
     if (pos < 0) {
@@ -256,18 +313,34 @@ Substitution.prototype.addAlternate = function(feature, substitution, script, la
  * @param {string} [script='DFLT']
  * @param {string} [language='dflt']
  */
-Substitution.prototype.addLigature = function(feature, ligature, script, language) {
-    const lookupTable = this.getLookupTables(script, language, feature, 4, true)[0];
+Substitution.prototype.addLigature = function (
+    feature,
+    ligature,
+    script,
+    language
+) {
+    const lookupTable = this.getLookupTables(
+        script,
+        language,
+        feature,
+        4,
+        true
+    )[0];
     let subtable = lookupTable.subtables[0];
     if (!subtable) {
-        subtable = {                // lookup type 4 subtable, format 1, coverage format 1
+        subtable = {
+            // lookup type 4 subtable, format 1, coverage format 1
             substFormat: 1,
             coverage: { format: 1, glyphs: [] },
             ligatureSets: []
         };
         lookupTable.subtables[0] = subtable;
     }
-    check.assert(subtable.coverage.format === 1, 'Ligature: unable to modify coverage table format ' + subtable.coverage.format);
+    check.assert(
+        subtable.coverage.format === 1,
+        'Ligature: unable to modify coverage table format ' +
+            subtable.coverage.format
+    );
     const coverageGlyph = ligature.sub[0];
     const ligComponents = ligature.sub.slice(1);
     const ligatureTable = {
@@ -301,67 +374,70 @@ Substitution.prototype.addLigature = function(feature, ligature, script, languag
  * @param {string} [language='dflt']
  * @return {Array} substitutions - The list of substitutions.
  */
-Substitution.prototype.getFeature = function(feature, script, language) {
+Substitution.prototype.getFeature = function (feature, script, language) {
     if (/ss\d\d/.test(feature)) {
         // ss01 - ss20: Stylistic Sets
         return this.getSingle(feature, script, language);
     }
     if (/cv\d\d/.test(feature)) {
         // cv01 - cv99: Character Variants (single or alternate substitutions)
-        return this.getSingle(feature, script, language)
-            .concat(this.getAlternates(feature, script, language));
+        return this.getSingle(feature, script, language).concat(
+            this.getAlternates(feature, script, language)
+        );
     }
     switch (feature) {
         // Features that expose alternate glyphs the user can choose from.
         // These may be encoded as single (type 1) or alternate (type 3)
         // substitutions, so we return both.
-        case 'aalt':  // Access All Alternates
-        case 'salt':  // Stylistic Alternates
-        case 'swsh':  // Swash
-        case 'cswh':  // Contextual Swash
-        case 'nalt':  // Alternate Annotation Forms
-        case 'hist':  // Historical Forms
-            return this.getSingle(feature, script, language)
-                .concat(this.getAlternates(feature, script, language));
+        case 'aalt': // Access All Alternates
+        case 'salt': // Stylistic Alternates
+        case 'swsh': // Swash
+        case 'cswh': // Contextual Swash
+        case 'nalt': // Alternate Annotation Forms
+        case 'hist': // Historical Forms
+            return this.getSingle(feature, script, language).concat(
+                this.getAlternates(feature, script, language)
+            );
         // Features that are almost always plain single (type 1) substitutions.
-        case 'case':  // Case-Sensitive Forms
-        case 'smcp':  // Small Capitals
-        case 'c2sc':  // Small Capitals From Capitals
-        case 'pcap':  // Petite Capitals
-        case 'c2pc':  // Petite Capitals From Capitals
-        case 'unic':  // Unicase
-        case 'titl':  // Titling
-        case 'subs':  // Subscript
-        case 'sups':  // Superscript
-        case 'sinf':  // Scientific Inferiors
-        case 'numr':  // Numerators
-        case 'dnom':  // Denominators
-        case 'lnum':  // Lining Figures
-        case 'onum':  // Oldstyle Figures
-        case 'pnum':  // Proportional Figures
-        case 'tnum':  // Tabular Figures
-        case 'zero':  // Slashed Zero
-        case 'ordn':  // Ordinals
-        case 'locl':  // Localized Forms
-        case 'rvrn':  // Required Variation Alternates
+        case 'case': // Case-Sensitive Forms
+        case 'smcp': // Small Capitals
+        case 'c2sc': // Small Capitals From Capitals
+        case 'pcap': // Petite Capitals
+        case 'c2pc': // Petite Capitals From Capitals
+        case 'unic': // Unicase
+        case 'titl': // Titling
+        case 'subs': // Subscript
+        case 'sups': // Superscript
+        case 'sinf': // Scientific Inferiors
+        case 'numr': // Numerators
+        case 'dnom': // Denominators
+        case 'lnum': // Lining Figures
+        case 'onum': // Oldstyle Figures
+        case 'pnum': // Proportional Figures
+        case 'tnum': // Tabular Figures
+        case 'zero': // Slashed Zero
+        case 'ordn': // Ordinals
+        case 'locl': // Localized Forms
+        case 'rvrn': // Required Variation Alternates
             return this.getSingle(feature, script, language);
         // Ligature (type 4) features.
-        case 'dlig':  // Discretionary Ligatures
-        case 'liga':  // Standard Ligatures
-        case 'rlig':  // Required Ligatures
-        case 'hlig':  // Historical Ligatures
+        case 'dlig': // Discretionary Ligatures
+        case 'liga': // Standard Ligatures
+        case 'rlig': // Required Ligatures
+        case 'hlig': // Historical Ligatures
             return this.getLigatures(feature, script, language);
         // Fractions can be encoded as single, multiple or ligature substitutions
         // depending on the font, so we return all of them.
-        case 'frac':  // Fractions
-        case 'afrc':  // Alternative Fractions
+        case 'frac': // Fractions
+        case 'afrc': // Alternative Fractions
             return this.getSingle(feature, script, language)
                 .concat(this.getMultiple(feature, script, language))
                 .concat(this.getLigatures(feature, script, language));
-        case 'ccmp':  // Glyph Composition / Decomposition
-            return this.getMultiple(feature, script, language)
-                .concat(this.getLigatures(feature, script, language));
-        case 'stch':  // Stretching Glyph Decomposition
+        case 'ccmp': // Glyph Composition / Decomposition
+            return this.getMultiple(feature, script, language).concat(
+                this.getLigatures(feature, script, language)
+            );
+        case 'stch': // Stretching Glyph Decomposition
             return this.getMultiple(feature, script, language);
     }
     return undefined;
@@ -374,7 +450,7 @@ Substitution.prototype.getFeature = function(feature, script, language) {
  * @param {string} [script='DFLT']
  * @param {string} [language='dflt']
  */
-Substitution.prototype.add = function(feature, sub, script, language) {
+Substitution.prototype.add = function (feature, sub, script, language) {
     if (/ss\d\d/.test(feature)) {
         // ss01 - ss20
         return this.addSingle(feature, sub, script, language);

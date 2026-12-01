@@ -107,6 +107,7 @@ describe('tokenizer.mjs', function() {
             });
         });
         describe('insert, delete, and replace a token or a range of tokens', function() {
+            // eslint-disable-next-line no-unused-vars
             let tokens = [];
             beforeEach(function () {
                 function AanStartCheck(contextParams) {

@@ -65,7 +65,11 @@ function makePostTable(font) {
         { name: 'version', type: 'FIXED', value: 0x00030000 },
         { name: 'italicAngle', type: 'FIXED', value: italicAngle },
         { name: 'underlinePosition', type: 'FWORD', value: underlinePosition },
-        { name: 'underlineThickness', type: 'FWORD', value: underlineThickness },
+        {
+            name: 'underlineThickness',
+            type: 'FWORD',
+            value: underlineThickness
+        },
         { name: 'isFixedPitch', type: 'ULONG', value: isFixedPitch },
         { name: 'minMemType42', type: 'ULONG', value: minMemType42 },
         { name: 'maxMemType42', type: 'ULONG', value: maxMemType42 },

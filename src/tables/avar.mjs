@@ -7,19 +7,34 @@ import table from '../table.mjs';
 
 function makeAvarAxisValueMap(n, axisValueMap) {
     return new table.Record('axisValueMap_' + n, [
-        {name: 'fromCoordinate_' + n, type: 'F2DOT14', value: axisValueMap.fromCoordinate},
-        {name: 'toCoordinate_' + n, type: 'F2DOT14', value: axisValueMap.toCoordinate}
+        {
+            name: 'fromCoordinate_' + n,
+            type: 'F2DOT14',
+            value: axisValueMap.fromCoordinate
+        },
+        {
+            name: 'toCoordinate_' + n,
+            type: 'F2DOT14',
+            value: axisValueMap.toCoordinate
+        }
     ]);
 }
 
 function makeAvarSegmentMap(n, axis) {
     const returnTable = new table.Record('segmentMap_' + n, [
-        {name: 'positionMapCount_' + n, type: 'USHORT', value: axis.axisValueMaps.length}
+        {
+            name: 'positionMapCount_' + n,
+            type: 'USHORT',
+            value: axis.axisValueMaps.length
+        }
     ]);
 
     let axisValueMaps = [];
     for (let i = 0; i < axis.axisValueMaps.length; i++) {
-        const valueMap = makeAvarAxisValueMap(`${n}_${i}`, axis.axisValueMaps[i]);
+        const valueMap = makeAvarAxisValueMap(
+            `${n}_${i}`,
+            axis.axisValueMaps[i]
+        );
         axisValueMaps = axisValueMaps.concat(valueMap.fields);
     }
 
@@ -29,13 +44,20 @@ function makeAvarSegmentMap(n, axis) {
 }
 
 function makeAvarTable(avar, fvar) {
-    check.argument(avar.axisSegmentMaps.length === fvar.axes.length, 'avar axis count must correspond to fvar axis count');
+    check.argument(
+        avar.axisSegmentMaps.length === fvar.axes.length,
+        'avar axis count must correspond to fvar axis count'
+    );
 
     const result = new table.Table('avar', [
-        {name: 'majorVersion', type: 'USHORT', value: 1},
-        {name: 'minorVersion', type: 'USHORT', value: 0},
-        {name: 'reserved', type: 'USHORT', value: 0},
-        {name: 'axisCount', type: 'USHORT', value: avar.axisSegmentMaps.length},
+        { name: 'majorVersion', type: 'USHORT', value: 1 },
+        { name: 'minorVersion', type: 'USHORT', value: 0 },
+        { name: 'reserved', type: 'USHORT', value: 0 },
+        {
+            name: 'axisCount',
+            type: 'USHORT',
+            value: avar.axisSegmentMaps.length
+        }
     ]);
 
     for (let i = 0; i < avar.axisSegmentMaps.length; i++) {
@@ -56,13 +78,18 @@ function parseAvarTable(data, start, fvar) {
     const tableVersionMinor = p.parseUShort();
 
     if (tableVersionMajor !== 1) {
-        console.warn(`Unsupported avar table version ${tableVersionMajor}.${tableVersionMinor}`);
+        console.warn(
+            `Unsupported avar table version ${tableVersionMajor}.${tableVersionMinor}`
+        );
     }
 
     p.skip('uShort', 1); // reserved
     const axisCount = p.parseUShort();
 
-    check.argument(axisCount === fvar.axes.length, 'avar axis count must correspond to fvar axis count');
+    check.argument(
+        axisCount === fvar.axes.length,
+        'avar axis count must correspond to fvar axis count'
+    );
 
     const axisSegmentMaps = [];
     for (let i = 0; i < axisCount; i++) {

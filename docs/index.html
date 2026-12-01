@@ -107,7 +107,7 @@
 
     <div class="explain">
         <h1>Free Software</h1>
-        <p>opentype-bis is available on <a href="https://github.com/opentype-bis/opentype-bis.js">GitHub</a> under the <a href="https://raw.github.com/opentype-bis/opentype-bis.js/master/LICENSE">MIT License</a>.</p>
+        <p>opentype-bis is available on <a href="https://github.com/opentype-bis/opentype-bis.js">GitHub</a> under the <a href="https://raw.github.com/opentype-bis/opentype-bis.js/main/LICENSE">MIT License</a>.</p>
         <p>Copyright &copy; 2020 Frederik De Bleser.</p>
     </div>
 
@@ -116,7 +116,7 @@
 
 
 <script type="module">
-import * as opentype from "/dist/opentype.mjs";
+import * as opentype from "/dist/opentype-bis.mjs";
 
 const form = document.forms.demo;
 form.oninput = renderText;
@@ -231,7 +231,6 @@ function saveSelectedFeatures() {
 function fontFeatureTags(font) {
     const gsub = font.tables.gsub;
     if (!gsub || !gsub.features) return [];
-    console.log("gsub table", gsub);
     return [...new Set(gsub.features.map((f) => f.tag))].sort();
 }
 

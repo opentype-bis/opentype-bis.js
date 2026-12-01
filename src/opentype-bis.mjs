@@ -40,7 +40,7 @@ import gasp from './tables/gasp.mjs';
 import svg from './tables/svg.mjs';
 import { PaletteManager } from './palettes.mjs';
 /**
- * The opentype library.
+ * The opentype-bis library.
  * @namespace opentype
  */
 
@@ -59,7 +59,13 @@ function parseOpenTypeTableEntries(data, numTables) {
         const checksum = parse.getULong(data, p + 4);
         const offset = parse.getULong(data, p + 8);
         const length = parse.getULong(data, p + 12);
-        tableEntries.push({tag: tag, checksum: checksum, offset: offset, length: length, compression: false});
+        tableEntries.push({
+            tag: tag,
+            checksum: checksum,
+            offset: offset,
+            length: length,
+            compression: false
+        });
         p += 16;
     }
 
@@ -87,8 +93,13 @@ function parseWOFFTableEntries(data, numTables) {
             compression = false;
         }
 
-        tableEntries.push({tag: tag, offset: offset, compression: compression,
-            compressedLength: compLength, length: origLength});
+        tableEntries.push({
+            tag: tag,
+            offset: offset,
+            compression: compression,
+            compressedLength: compLength,
+            length: origLength
+        });
         p += 20;
     }
 
@@ -109,17 +120,25 @@ function parseWOFFTableEntries(data, numTables) {
  */
 function uncompressTable(data, tableEntry) {
     if (tableEntry.compression === 'WOFF') {
-        const inBuffer = new Uint8Array(data.buffer, tableEntry.offset + 2, tableEntry.compressedLength - 2);
+        const inBuffer = new Uint8Array(
+            data.buffer,
+            tableEntry.offset + 2,
+            tableEntry.compressedLength - 2
+        );
         const outBuffer = new Uint8Array(tableEntry.length);
         inflate(inBuffer, outBuffer);
         if (outBuffer.byteLength !== tableEntry.length) {
-            throw new Error('Decompression error: ' + tableEntry.tag + ' decompressed length doesn\'t match recorded length');
+            throw new Error(
+                'Decompression error: ' +
+                    tableEntry.tag +
+                    " decompressed length doesn't match recorded length"
+            );
         }
 
         const view = new DataView(outBuffer.buffer, 0);
-        return {data: view, offset: 0};
+        return { data: view, offset: 0 };
     } else {
-        return {data: data, offset: tableEntry.offset};
+        return { data: data, offset: tableEntry.offset };
     }
 }
 
@@ -130,17 +149,18 @@ function uncompressTable(data, tableEntry) {
  * Throws an error if the font could not be parsed.
  * @param  {ArrayBuffer}
  * @param  {Object} opt - options for parsing
- * @return {opentype.Font}
+ * @return {Font}
  */
-function parseBuffer(buffer, opt={}) {
+function parseBuffer(buffer, opt = {}) {
     let indexToLocFormat;
     let ltagTable;
 
     // Since the constructor can also be called to create new fonts from scratch, we indicate this
     // should be an empty font that we'll fill with our own data.
-    const font = new Font({empty: true});
+    const font = new Font({ empty: true });
 
-    if (buffer.constructor !== ArrayBuffer) { // convert node Buffer
+    if (buffer.constructor !== ArrayBuffer) {
+        // convert node Buffer
         buffer = new Uint8Array(buffer).buffer;
     }
     // OpenType fonts use big endian byte ordering.
@@ -150,7 +170,11 @@ function parseBuffer(buffer, opt={}) {
     let numTables;
     let tableEntries = [];
     const signature = parse.getTag(data, 0);
-    if (signature === String.fromCharCode(0, 1, 0, 0) || signature === 'true' || signature === 'typ1') {
+    if (
+        signature === String.fromCharCode(0, 1, 0, 0) ||
+        signature === 'true' ||
+        signature === 'typ1'
+    ) {
         font.outlinesFormat = 'truetype';
         numTables = parse.getUShort(data, 4);
         tableEntries = parseOpenTypeTableEntries(data, numTables);
@@ -171,8 +195,12 @@ function parseBuffer(buffer, opt={}) {
         numTables = parse.getUShort(data, 12);
         tableEntries = parseWOFFTableEntries(data, numTables);
     } else if (signature === 'wOF2') {
-        const issue = 'https://github.com/opentypejs/opentype.js/issues/183#issuecomment-1147228025';
-        throw new Error('WOFF2 require an external decompressor library, see examples at: ' + issue);
+        const issue =
+            'https://github.com/opentypejs/opentype.js/issues/183#issuecomment-1147228025';
+        throw new Error(
+            'WOFF2 require an external decompressor library, see examples at: ' +
+                issue
+        );
     } else {
         throw new Error('Unsupported OpenType signature ' + signature);
     }
@@ -209,7 +237,7 @@ function parseBuffer(buffer, opt={}) {
                 font.tables.cmap = cmap.parse(table.data, table.offset);
                 font.encoding = new CmapEncoding(font.tables.cmap);
                 break;
-            case 'cvt ' :
+            case 'cvt ':
                 table = uncompressTable(data, tableEntry);
                 p = new parse.Parser(table.data, table.offset);
                 font.tables.cvt = p.parseShortList(tableEntry.length / 2);
@@ -226,7 +254,7 @@ function parseBuffer(buffer, opt={}) {
             case 'cvar':
                 cvarTableEntry = tableEntry;
                 break;
-            case 'fpgm' :
+            case 'fpgm':
                 table = uncompressTable(data, tableEntry);
                 p = new parse.Parser(table.data, table.offset);
                 font.tables.fpgm = p.parseByteList(tableEntry.length);
@@ -280,7 +308,7 @@ function parseBuffer(buffer, opt={}) {
                 font.tables.post = post.parse(table.data, table.offset);
                 font.glyphNames = new GlyphNames(font.tables.post);
                 break;
-            case 'prep' :
+            case 'prep':
                 table = uncompressTable(data, tableEntry);
                 p = new parse.Parser(table.data, table.offset);
                 font.tables.prep = p.parseByteList(tableEntry.length);
@@ -341,9 +369,20 @@ function parseBuffer(buffer, opt={}) {
     if (glyfTableEntry && locaTableEntry) {
         const shortVersion = indexToLocFormat === 0;
         const locaTable = uncompressTable(data, locaTableEntry);
-        const locaOffsets = loca.parse(locaTable.data, locaTable.offset, font.numGlyphs, shortVersion);
+        const locaOffsets = loca.parse(
+            locaTable.data,
+            locaTable.offset,
+            font.numGlyphs,
+            shortVersion
+        );
         const glyfTable = uncompressTable(data, glyfTableEntry);
-        font.glyphs = glyf.parse(glyfTable.data, glyfTable.offset, locaOffsets, font, opt);
+        font.glyphs = glyf.parse(
+            glyfTable.data,
+            glyfTable.offset,
+            locaOffsets,
+            font,
+            opt
+        );
     } else if (cffTableEntry) {
         const cffTable = uncompressTable(data, cffTableEntry);
         cff.parse(cffTable.data, cffTable.offset, font, opt);
@@ -351,11 +390,19 @@ function parseBuffer(buffer, opt={}) {
         const cffTable2 = uncompressTable(data, cff2TableEntry);
         cff.parse(cffTable2.data, cffTable2.offset, font, opt);
     } else {
-        throw new Error('Font doesn\'t contain TrueType, CFF or CFF2 outlines.');
+        throw new Error("Font doesn't contain TrueType, CFF or CFF2 outlines.");
     }
 
     const hmtxTable = uncompressTable(data, hmtxTableEntry);
-    hmtx.parse(font, hmtxTable.data, hmtxTable.offset, font.numberOfHMetrics, font.numGlyphs, font.glyphs, opt);
+    hmtx.parse(
+        font,
+        hmtxTable.data,
+        hmtxTable.offset,
+        font.numberOfHMetrics,
+        font.numGlyphs,
+        font.glyphs,
+        opt
+    );
     addGlyphNames(font, opt);
 
     if (kernTableEntry) {
@@ -383,63 +430,107 @@ function parseBuffer(buffer, opt={}) {
 
     if (fvarTableEntry) {
         const fvarTable = uncompressTable(data, fvarTableEntry);
-        font.tables.fvar = fvar.parse(fvarTable.data, fvarTable.offset, font.names);
+        font.tables.fvar = fvar.parse(
+            fvarTable.data,
+            fvarTable.offset,
+            font.names
+        );
     }
 
     if (statTableEntry) {
         const statTable = uncompressTable(data, statTableEntry);
-        font.tables.stat = stat.parse(statTable.data, statTable.offset, font.tables.fvar);
+        font.tables.stat = stat.parse(
+            statTable.data,
+            statTable.offset,
+            font.tables.fvar
+        );
     }
 
     if (gvarTableEntry) {
         if (!fvarTableEntry) {
-            console.warn('This font provides a gvar table, but no fvar table, which is required for variable fonts.');
+            console.warn(
+                'This font provides a gvar table, but no fvar table, which is required for variable fonts.'
+            );
         }
         if (!glyfTableEntry) {
-            console.warn('This font provides a gvar table, but no glyf table. Glyph variation only works with TrueType outlines.');
+            console.warn(
+                'This font provides a gvar table, but no glyf table. Glyph variation only works with TrueType outlines.'
+            );
         }
         const gvarTable = uncompressTable(data, gvarTableEntry);
-        font.tables.gvar = gvar.parse(gvarTable.data, gvarTable.offset, font.tables.fvar, font.glyphs);
+        font.tables.gvar = gvar.parse(
+            gvarTable.data,
+            gvarTable.offset,
+            font.tables.fvar,
+            font.glyphs
+        );
     }
 
     if (cvarTableEntry) {
         if (!fvarTableEntry) {
-            console.warn('This font provides a cvar table, but no fvar table, which is required for variable fonts.');
+            console.warn(
+                'This font provides a cvar table, but no fvar table, which is required for variable fonts.'
+            );
         }
         if (!font.tables.cvt) {
-            console.warn('This font provides a cvar table, but no cvt table which could be made variable.');
+            console.warn(
+                'This font provides a cvar table, but no cvt table which could be made variable.'
+            );
         }
         if (!glyfTableEntry) {
-            console.warn('This font provides a gvar table, but no glyf table. Glyph variation only works with TrueType outlines.');
+            console.warn(
+                'This font provides a gvar table, but no glyf table. Glyph variation only works with TrueType outlines.'
+            );
         }
         const cvarTable = uncompressTable(data, cvarTableEntry);
-        font.tables.cvar = cvar.parse(cvarTable.data, cvarTable.offset, font.tables.fvar, font.tables.cvt || []);
+        font.tables.cvar = cvar.parse(
+            cvarTable.data,
+            cvarTable.offset,
+            font.tables.fvar,
+            font.tables.cvt || []
+        );
     }
 
     if (avarTableEntry) {
         if (!fvarTableEntry) {
-            console.warn('This font provides an avar table, but no fvar table, which is required for variable fonts.');
+            console.warn(
+                'This font provides an avar table, but no fvar table, which is required for variable fonts.'
+            );
         }
         const avarTable = uncompressTable(data, avarTableEntry);
-        font.tables.avar = avar.parse(avarTable.data, avarTable.offset, font.tables.fvar);
+        font.tables.avar = avar.parse(
+            avarTable.data,
+            avarTable.offset,
+            font.tables.fvar
+        );
     }
 
     if (hvarTableEntry) {
         if (!fvarTableEntry) {
-            console.warn('This font provides an HVAR table, but no fvar table, which is required for variable fonts.');
+            console.warn(
+                'This font provides an HVAR table, but no fvar table, which is required for variable fonts.'
+            );
         }
 
         if (!hmtxTableEntry) {
-            console.warn('This font provides an HVAR table, but no hmtx table to vary.');
+            console.warn(
+                'This font provides an HVAR table, but no hmtx table to vary.'
+            );
         }
 
         const hvarTable = uncompressTable(data, hvarTableEntry);
-        font.tables.hvar = hvar.parse(hvarTable.data, hvarTable.offset, font.tables.fvar);
+        font.tables.hvar = hvar.parse(
+            hvarTable.data,
+            hvarTable.offset,
+            font.tables.fvar
+        );
     }
 
     if (mvarTableEntry) {
         if (!fvarTableEntry) {
-            console.warn('This font provides an MVAR table, but no fvar table, which is required for variable fonts.');
+            console.warn(
+                'This font provides an MVAR table, but no fvar table, which is required for variable fonts.'
+            );
         }
         const mvarTable = uncompressTable(data, mvarTableEntry);
         font.tables.mvar = mvar.parse(mvarTable.data, mvarTable.offset);
@@ -450,7 +541,7 @@ function parseBuffer(buffer, opt={}) {
         font.tables.meta = meta.parse(metaTable.data, metaTable.offset);
         font.metas = font.tables.meta;
     }
-    
+
     font.palettes = new PaletteManager(font);
 
     if (font.tables.fvar && (font.tables.gvar || font.tables.cff2)) {
@@ -460,36 +551,15 @@ function parseBuffer(buffer, opt={}) {
     return font;
 }
 
-/**
- * Asynchronously load the font from a URL or a filesystem. When done, call the callback
- * with two arguments `(err, font)`. The `err` will be null on success,
- * the `font` is a Font object.
- * We use the node.js callback convention so that
- * opentype.js can integrate with frameworks like async.js.
- * @alias opentype.load
- * @deprecated
- */
-function load() {
-    console.error('DEPRECATED! migrate to: opentype.parse(buffer, opt) See: https://github.com/opentypejs/opentype.js/issues/675');
-}
+export { Font, Glyph, Path, BoundingBox, parseBuffer as parse };
 
 /**
- * Synchronously load the font from a URL or file.
- * When done, returns the font object or throws an error.
- * @alias opentype.loadSync
- * @deprecated
+ * Namespace-style default export, so `import opentype from 'opentype-bis'` keeps working.
  */
-function loadSync() {
-    console.error('DEPRECATED! migrate to: opentype.parse(require("fs").readFileSync(url), opt)');
-}
-
-export {
+export default {
     Font,
     Glyph,
     Path,
     BoundingBox,
-    parse as _parse,
-    parseBuffer as parse,
-    load,
-    loadSync
+    parse: parseBuffer
 };

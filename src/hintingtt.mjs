@@ -1,40 +1,40 @@
 /* A TrueType font hinting interpreter.
-*
-* (c) 2017 Axel Kittenberger
-*
-* This interpreter has been implemented according to this documentation:
-* https://developer.apple.com/fonts/TrueType-Reference-Manual/RM05/Chap5.html
-*
-* According to the documentation F24DOT6 values are used for pixels.
-* That means calculation is 1/64 pixel accurate and uses integer operations.
-* However, Javascript has floating point operations by default and only
-* those are available. One could make a case to simulate the 1/64 accuracy
-* exactly by truncating after every division operation
-* (for example with << 0) to get pixel exactly results as other TrueType
-* implementations. It may make sense since some fonts are pixel optimized
-* by hand using DELTAP instructions. The current implementation doesn't
-* and rather uses full floating point precision.
-*
-* xScale, yScale and rotation is currently ignored.
-*
-* A few non-trivial instructions are missing as I didn't encounter yet
-* a font that used them to test a possible implementation.
-*
-* Some fonts seem to use undocumented features regarding the twilight zone.
-* Only some of them are implemented as they were encountered.
-*
-* The DEBUG statements are removed on the minified distribution file.
-*/
+ *
+ * (c) 2017 Axel Kittenberger
+ *
+ * This interpreter has been implemented according to this documentation:
+ * https://developer.apple.com/fonts/TrueType-Reference-Manual/RM05/Chap5.html
+ *
+ * According to the documentation F24DOT6 values are used for pixels.
+ * That means calculation is 1/64 pixel accurate and uses integer operations.
+ * However, Javascript has floating point operations by default and only
+ * those are available. One could make a case to simulate the 1/64 accuracy
+ * exactly by truncating after every division operation
+ * (for example with << 0) to get pixel exactly results as other TrueType
+ * implementations. It may make sense since some fonts are pixel optimized
+ * by hand using DELTAP instructions. The current implementation doesn't
+ * and rather uses full floating point precision.
+ *
+ * xScale, yScale and rotation is currently ignored.
+ *
+ * A few non-trivial instructions are missing as I didn't encounter yet
+ * a font that used them to test a possible implementation.
+ *
+ * Some fonts seem to use undocumented features regarding the twilight zone.
+ * Only some of them are implemented as they were encountered.
+ *
+ * The DEBUG statements are removed on the minified distribution file.
+ */
 import glyf from './tables/glyf.mjs';
 
 // Safety limits to prevent denial-of-service from crafted fonts.
-const MAX_INSTRUCTIONS = 1000000;   // max instructions per hinting session
-const MAX_CALL_DEPTH = 64;          // max nested CALL/LOOPCALL depth
-const MAX_LOOP_COUNT = 10000;       // max LOOPCALL iterations & SLOOP value
+const MAX_INSTRUCTIONS = 1000000; // max instructions per hinting session
+const MAX_CALL_DEPTH = 64; // max nested CALL/LOOPCALL depth
+const MAX_LOOP_COUNT = 10000; // max LOOPCALL iterations & SLOOP value
 
 /*
-* turn on for intensive debugging.
-*/
+ * turn on for intensive debugging.
+ */
 /* global DEBUG */
 //const DEBUG = true;
 
@@ -44,11 +44,11 @@ let execGlyph;
 let execComponent;
 
 /*
-* Creates a hinting object.
-*
-* There ought to be exactly one
-* for each truetype font that is used for hinting.
-*/
+ * Creates a hinting object.
+ *
+ * There ought to be exactly one
+ * for each truetype font that is used for hinting.
+ */
 function Hinting(font) {
     // the font this hinting object is for
     this.font = font;
@@ -58,9 +58,7 @@ function Hinting(font) {
     };
 
     // cached states
-    this._fpgmState  =
-    this._prepState  =
-        undefined;
+    this._fpgmState = this._prepState = undefined;
 
     // errorState
     // 0 ... all okay
@@ -73,51 +71,51 @@ function Hinting(font) {
 }
 
 /*
-* Not rounding.
-*/
+ * Not rounding.
+ */
 function roundOff(v) {
     return v;
 }
 
 /*
-* Rounding to grid.
-*/
+ * Rounding to grid.
+ */
 function roundToGrid(v) {
     //Rounding in TT is supposed to "symmetrical around zero"
     return Math.sign(v) * Math.round(Math.abs(v));
 }
 
 /*
-* Rounding to double grid.
-*/
+ * Rounding to double grid.
+ */
 function roundToDoubleGrid(v) {
-    return Math.sign(v) * Math.round(Math.abs(v * 2)) / 2;
+    return (Math.sign(v) * Math.round(Math.abs(v * 2))) / 2;
 }
 
 /*
-* Rounding to half grid.
-*/
+ * Rounding to half grid.
+ */
 function roundToHalfGrid(v) {
     return Math.sign(v) * (Math.round(Math.abs(v) + 0.5) - 0.5);
 }
 
 /*
-* Rounding to up to grid.
-*/
+ * Rounding to up to grid.
+ */
 function roundUpToGrid(v) {
     return Math.sign(v) * Math.ceil(Math.abs(v));
 }
 
 /*
-* Rounding to down to grid.
-*/
+ * Rounding to down to grid.
+ */
 function roundDownToGrid(v) {
     return Math.sign(v) * Math.floor(Math.abs(v));
 }
 
 /*
-* Super rounding.
-*/
+ * Super rounding.
+ */
 const roundSuper = function (v) {
     const period = this.srPeriod;
     let phase = this.srPhase;
@@ -142,8 +140,8 @@ const roundSuper = function (v) {
 };
 
 /*
-* Unit vector of x-axis.
-*/
+ * Unit vector of x-axis.
+ */
 const xUnitVector = {
     x: 1,
 
@@ -252,8 +250,8 @@ const xUnitVector = {
 };
 
 /*
-* Unit vector of y-axis.
-*/
+ * Unit vector of y-axis.
+ */
 const yUnitVector = {
     x: 0,
 
@@ -365,8 +363,8 @@ Object.freeze(xUnitVector);
 Object.freeze(yUnitVector);
 
 /*
-* Creates a unit vector that is not x- or y-axis.
-*/
+ * Creates a unit vector that is not x- or y-axis.
+ */
 function UnitVector(x, y) {
     this.x = x;
     this.y = y;
@@ -377,10 +375,10 @@ function UnitVector(x, y) {
 }
 
 /*
-* Gets the projected distance between two points.
-* o1/o2 ... if true, respective original position is used.
-*/
-UnitVector.prototype.distance = function(p1, p2, o1, o2) {
+ * Gets the projected distance between two points.
+ * o1/o2 ... if true, respective original position is used.
+ */
+UnitVector.prototype.distance = function (p1, p2, o1, o2) {
     return (
         this.x * xUnitVector.distance(p1, p2, o1, o2) +
         this.y * yUnitVector.distance(p1, p2, o1, o2)
@@ -388,13 +386,13 @@ UnitVector.prototype.distance = function(p1, p2, o1, o2) {
 };
 
 /*
-* Moves point p so the moved position has the same relative
-* position to the moved positions of rp1 and rp2 than the
-* original positions had.
-*
-* See APPENDIX on INTERPOLATE at the bottom of this file.
-*/
-UnitVector.prototype.interpolate = function(p, rp1, rp2, pv) {
+ * Moves point p so the moved position has the same relative
+ * position to the moved positions of rp1 and rp2 than the
+ * original positions had.
+ *
+ * See APPENDIX on INTERPOLATE at the bottom of this file.
+ */
+UnitVector.prototype.interpolate = function (p, rp1, rp2, pv) {
     let dm1;
     let dm2;
     let do1;
@@ -420,18 +418,18 @@ UnitVector.prototype.interpolate = function(p, rp1, rp2, pv) {
 };
 
 /*
-* Sets the point 'p' relative to point 'rp'
-* by the distance 'd'
-*
-* See APPENDIX on SETRELATIVE at the bottom of this file.
-*
-* p   ...  point to set
-* rp  ... reference point
-* d   ... distance on projection vector
-* pv  ... projection vector (undefined = this)
-* org ... if true, uses the original position of rp as reference.
-*/
-UnitVector.prototype.setRelative = function(p, rp, d, pv, org) {
+ * Sets the point 'p' relative to point 'rp'
+ * by the distance 'd'
+ *
+ * See APPENDIX on SETRELATIVE at the bottom of this file.
+ *
+ * p   ...  point to set
+ * rp  ... reference point
+ * d   ... distance on projection vector
+ * pv  ... projection vector (undefined = this)
+ * org ... if true, uses the original position of rp as reference.
+ */
+UnitVector.prototype.setRelative = function (p, rp, d, pv, org) {
     pv = pv || this;
 
     const rpx = org ? rp.xo : rp.x;
@@ -450,16 +448,16 @@ UnitVector.prototype.setRelative = function(p, rp, d, pv, org) {
 };
 
 /*
-* Touches the point p.
-*/
-UnitVector.prototype.touch = function(p) {
+ * Touches the point p.
+ */
+UnitVector.prototype.touch = function (p) {
     p.xTouched = true;
     p.yTouched = true;
 };
 
 /*
-* Returns a unit vector with x/y coordinates.
-*/
+ * Returns a unit vector with x/y coordinates.
+ */
 function getUnitVector(x, y) {
     const d = Math.sqrt(x * x + y * y);
 
@@ -472,14 +470,9 @@ function getUnitVector(x, y) {
 }
 
 /*
-* Creates a point in the hinting engine.
-*/
-function HPoint(
-    x,
-    y,
-    lastPointOfContour,
-    onCurve
-) {
+ * Creates a point in the hinting engine.
+ */
+function HPoint(x, y, lastPointOfContour, onCurve) {
     this.x = this.xo = Math.round(x * 64) / 64; // hinted x value and original x-value
     this.y = this.yo = Math.round(y * 64) / 64; // hinted y value and original y-value
 
@@ -494,11 +487,11 @@ function HPoint(
 }
 
 /*
-* Returns the next touched point on the contour.
-*
-* v  ... unit vector to test touch axis.
-*/
-HPoint.prototype.nextTouched = function(v) {
+ * Returns the next touched point on the contour.
+ *
+ * v  ... unit vector to test touch axis.
+ */
+HPoint.prototype.nextTouched = function (v) {
     let p = this.nextPointOnContour;
 
     while (!v.touched(p) && p !== this) p = p.nextPointOnContour;
@@ -507,11 +500,11 @@ HPoint.prototype.nextTouched = function(v) {
 };
 
 /*
-* Returns the previous touched point on the contour
-*
-* v  ... unit vector to test touch axis.
-*/
-HPoint.prototype.prevTouched = function(v) {
+ * Returns the previous touched point on the contour
+ *
+ * v  ... unit vector to test touch axis.
+ */
+HPoint.prototype.prevTouched = function (v) {
     let p = this.prevPointOnContour;
 
     while (!v.touched(p) && p !== this) p = p.prevPointOnContour;
@@ -520,60 +513,60 @@ HPoint.prototype.prevTouched = function(v) {
 };
 
 /*
-* The zero point.
-*/
+ * The zero point.
+ */
 const HPZero = Object.freeze(new HPoint(0, 0));
 
 /*
-* The default state of the interpreter.
-*
-* Note: Freezing the defaultState and then deriving from it
-* makes the V8 Javascript engine going awkward,
-* so this is avoided, albeit the defaultState shouldn't
-* ever change.
-*/
+ * The default state of the interpreter.
+ *
+ * Note: Freezing the defaultState and then deriving from it
+ * makes the V8 Javascript engine going awkward,
+ * so this is avoided, albeit the defaultState shouldn't
+ * ever change.
+ */
 const defaultState = {
-    cvCutIn: 17 / 16,    // control value cut in
+    cvCutIn: 17 / 16, // control value cut in
     deltaBase: 9,
     deltaShift: 0.125,
-    loop: 1,             // loops some instructions
-    minDis: 1,           // minimum distance
+    loop: 1, // loops some instructions
+    minDis: 1, // minimum distance
     autoFlip: true
 };
 
 /*
-* The current state of the interpreter.
-*
-* env  ... 'fpgm' or 'prep' or 'glyf'
-* prog ... the program
-*/
+ * The current state of the interpreter.
+ *
+ * env  ... 'fpgm' or 'prep' or 'glyf'
+ * prog ... the program
+ */
 function State(env, prog) {
     this.env = env;
     this.stack = [];
     this.prog = prog;
 
     switch (env) {
-        case 'glyf' :
+        case 'glyf':
             this.zp0 = this.zp1 = this.zp2 = 1;
             this.rp0 = this.rp1 = this.rp2 = 0;
-            /* fall through */
-        case 'prep' :
+        /* fall through */
+        case 'prep':
             this.fv = this.pv = this.dpv = xUnitVector;
             this.round = roundToGrid;
     }
 }
 
 /*
-* Executes a glyph program.
-*
-* This does the hinting for each glyph.
-*
-* Returns an array of moved points.
-*
-* glyph: the glyph to hint
-* ppem: the size the glyph is rendered for
-*/
-Hinting.prototype.exec = function(glyph, ppem) {
+ * Executes a glyph program.
+ *
+ * This does the hinting for each glyph.
+ *
+ * Returns an array of moved points.
+ *
+ * glyph: the glyph to hint
+ * ppem: the size the glyph is rendered for
+ */
+Hinting.prototype.exec = function (glyph, ppem) {
     if (typeof ppem !== 'number') {
         throw new Error('Point size is not a number!');
     }
@@ -592,11 +585,9 @@ Hinting.prototype.exec = function(glyph, ppem) {
             // This is used by fonts to define functions.
             State.prototype = defaultState;
 
-            fpgmState =
-            this._fpgmState =
-                new State('fpgm', font.tables.fpgm);
+            fpgmState = this._fpgmState = new State('fpgm', font.tables.fpgm);
 
-            fpgmState.funcs = [ ];
+            fpgmState.funcs = [];
             fpgmState.font = font;
             fpgmState.instructionCount = 0;
             fpgmState.callDepth = 0;
@@ -620,9 +611,7 @@ Hinting.prototype.exec = function(glyph, ppem) {
         // depending on to be rendered font size.
 
         State.prototype = fpgmState;
-        prepState =
-        this._prepState =
-            new State('prep', font.tables.prep);
+        prepState = this._prepState = new State('prep', font.tables.prep);
 
         prepState.ppem = ppem;
         prepState.instructionCount = 0;
@@ -630,9 +619,11 @@ Hinting.prototype.exec = function(glyph, ppem) {
 
         // Creates a copy of the cvt table
         // and scales it to the current ppem setting.
-        const oCvt = font.variation && font.variation.process.getCvarTransform() || font.tables.cvt;
+        const oCvt =
+            (font.variation && font.variation.process.getCvarTransform()) ||
+            font.tables.cvt;
         if (oCvt) {
-            const cvt = prepState.cvt = new Array(oCvt.length);
+            const cvt = (prepState.cvt = new Array(oCvt.length));
             const scale = ppem / font.unitsPerEm;
             for (let c = 0; c < oCvt.length; c++) {
                 cvt[c] = oCvt[c] * scale;
@@ -671,9 +662,9 @@ Hinting.prototype.exec = function(glyph, ppem) {
 };
 
 /*
-* Executes the hinting program for a glyph.
-*/
-execGlyph = function(glyph, prepState) {
+ * Executes the hinting program for a glyph.
+ */
+execGlyph = function (glyph, prepState) {
     // original point positions
     const xScale = prepState.ppem / prepState.font.unitsPerEm;
     const yScale = xScale;
@@ -761,15 +752,14 @@ execGlyph = function(glyph, prepState) {
 };
 
 /*
-* Executes the hinting program for a component of a multi-component glyph
-* or of the glyph itself for a non-component glyph.
-*/
-execComponent = function(glyph, state, xScale, yScale)
-{
+ * Executes the hinting program for a component of a multi-component glyph
+ * or of the glyph itself for a non-component glyph.
+ */
+execComponent = function (glyph, state, xScale, yScale) {
     const points = glyph.points || [];
     const pLen = points.length;
-    const gZone = state.gZone = state.z0 = state.z1 = state.z2 = [];
-    const contours = state.contours = [];
+    const gZone = (state.gZone = state.z0 = state.z1 = state.z2 = []);
+    const contours = (state.contours = []);
 
     // Scales the original points and
     // makes copies for the hinted points.
@@ -836,9 +826,9 @@ execComponent = function(glyph, state, xScale, yScale)
 };
 
 /*
-* Executes the program loaded in state.
-*/
-exec = function(state) {
+ * Executes the program loaded in state.
+ */
+exec = function (state) {
     let prog = state.prog;
 
     if (!prog) return;
@@ -857,8 +847,7 @@ exec = function(state) {
 
         if (!ins) {
             throw new Error(
-                'unknown instruction: 0x' +
-                Number(prog[state.ip]).toString(16)
+                'unknown instruction: 0x' + Number(prog[state.ip]).toString(16)
             );
         }
 
@@ -909,28 +898,25 @@ exec = function(state) {
 };
 
 /*
-* Initializes the twilight zone.
-*
-* This is only done if a SZPx instruction
-* refers to the twilight zone.
-*/
-function initTZone(state)
-{
-    const tZone = state.tZone = new Array(state.gZone.length);
+ * Initializes the twilight zone.
+ *
+ * This is only done if a SZPx instruction
+ * refers to the twilight zone.
+ */
+function initTZone(state) {
+    const tZone = (state.tZone = new Array(state.gZone.length));
 
     // no idea if this is actually correct...
-    for (let i = 0; i < tZone.length; i++)
-    {
+    for (let i = 0; i < tZone.length; i++) {
         tZone[i] = new HPoint(0, 0);
     }
 }
 
 /*
-* Skips the instruction pointer ahead over an IF/ELSE block.
-* handleElse .. if true breaks on matching ELSE
-*/
-function skip(state, handleElse)
-{
+ * Skips the instruction pointer ahead over an IF/ELSE block.
+ * handleElse .. if true breaks on matching ELSE
+ */
+function skip(state, handleElse) {
     const prog = state.prog;
     let ip = state.ip;
     let nesting = 1;
@@ -938,19 +924,26 @@ function skip(state, handleElse)
 
     do {
         ins = prog[++ip];
-        if (ins === 0x58) // IF
+        if (ins === 0x58)
+            // IF
             nesting++;
-        else if (ins === 0x59) // EIF
+        else if (ins === 0x59)
+            // EIF
             nesting--;
-        else if (ins === 0x40) // NPUSHB
+        else if (ins === 0x40)
+            // NPUSHB
             ip += prog[ip + 1] + 1;
-        else if (ins === 0x41) // NPUSHW
+        else if (ins === 0x41)
+            // NPUSHW
             ip += 2 * prog[ip + 1] + 1;
-        else if (ins >= 0xB0 && ins <= 0xB7) // PUSHB
-            ip += ins - 0xB0 + 1;
-        else if (ins >= 0xB8 && ins <= 0xBF) // PUSHW
-            ip += (ins - 0xB8 + 1) * 2;
-        else if (handleElse && nesting === 1 && ins === 0x1B) // ELSE
+        else if (ins >= 0xb0 && ins <= 0xb7)
+            // PUSHB
+            ip += ins - 0xb0 + 1;
+        else if (ins >= 0xb8 && ins <= 0xbf)
+            // PUSHW
+            ip += (ins - 0xb8 + 1) * 2;
+        else if (handleElse && nesting === 1 && ins === 0x1b)
+            // ELSE
             break;
     } while (nesting > 0);
 
@@ -958,8 +951,8 @@ function skip(state, handleElse)
 }
 
 /*----------------------------------------------------------*
-*          And then a lot of instructions...                *
-*----------------------------------------------------------*/
+ *          And then a lot of instructions...                *
+ *----------------------------------------------------------*/
 
 // SVTCA[a] Set freedom and projection Vectors To Coordinate Axis
 // 0x00-0x01
@@ -1093,8 +1086,7 @@ function SFVTPV(state) {
 
 // ISECT[] moves point p to the InterSECTion of two lines
 // 0x0F
-function ISECT(state)
-{
+function ISECT(state) {
     const stack = state.stack;
     const pa0i = stack.pop();
     const pa1i = stack.pop();
@@ -1169,10 +1161,10 @@ function SZP0(state) {
             if (!state.tZone) initTZone(state);
             state.z0 = state.tZone;
             break;
-        case 1 :
+        case 1:
             state.z0 = state.gZone;
             break;
-        default :
+        default:
             throw new Error('Invalid zone pointer');
     }
 }
@@ -1191,10 +1183,10 @@ function SZP1(state) {
             if (!state.tZone) initTZone(state);
             state.z1 = state.tZone;
             break;
-        case 1 :
+        case 1:
             state.z1 = state.gZone;
             break;
-        default :
+        default:
             throw new Error('Invalid zone pointer');
     }
 }
@@ -1213,10 +1205,10 @@ function SZP2(state) {
             if (!state.tZone) initTZone(state);
             state.z2 = state.tZone;
             break;
-        case 1 :
+        case 1:
             state.z2 = state.gZone;
             break;
-        default :
+        default:
             throw new Error('Invalid zone pointer');
     }
 }
@@ -1235,10 +1227,10 @@ function SZPS(state) {
             if (!state.tZone) initTZone(state);
             state.z0 = state.z1 = state.z2 = state.tZone;
             break;
-        case 1 :
+        case 1:
             state.z0 = state.z1 = state.z2 = state.gZone;
             break;
-        default :
+        default:
             throw new Error('Invalid zone pointer');
     }
 }
@@ -1378,7 +1370,9 @@ function LOOPCALL(state) {
     if (DEBUG) console.log(state.step, 'LOOPCALL[]', fn, c);
 
     if (++state.callDepth > MAX_CALL_DEPTH) {
-        throw new Error('Hinting call depth exceeded maximum of ' + MAX_CALL_DEPTH);
+        throw new Error(
+            'Hinting call depth exceeded maximum of ' + MAX_CALL_DEPTH
+        );
     }
 
     // saves callers program
@@ -1391,11 +1385,12 @@ function LOOPCALL(state) {
     for (let i = 0; i < c; i++) {
         exec(state);
 
-        if (DEBUG) console.log(
-            ++state.step,
-            i + 1 < c ? 'next loopcall' : 'done loopcall',
-            i
-        );
+        if (DEBUG)
+            console.log(
+                ++state.step,
+                i + 1 < c ? 'next loopcall' : 'done loopcall',
+                i
+            );
     }
 
     // restores the callers program
@@ -1412,7 +1407,9 @@ function CALL(state) {
     if (DEBUG) console.log(state.step, 'CALL[]', fn);
 
     if (++state.callDepth > MAX_CALL_DEPTH) {
-        throw new Error('Hinting call depth exceeded maximum of ' + MAX_CALL_DEPTH);
+        throw new Error(
+            'Hinting call depth exceeded maximum of ' + MAX_CALL_DEPTH
+        );
     }
 
     // saves callers program
@@ -1469,7 +1466,7 @@ function FDEF(state) {
 
     if (DEBUG) console.log(state.step, 'FDEF[]', fn);
 
-    while (prog[++ip] !== 0x2D);
+    while (prog[++ip] !== 0x2d);
 
     state.ip = ip;
     state.funcs[fn] = prog.slice(ipBegin + 1, ip);
@@ -1541,8 +1538,7 @@ function SHP(a, state) {
     let loop = state.loop;
     const z2 = state.z2;
 
-    while (loop--)
-    {
+    while (loop--) {
         const pi = stack.pop();
         const p = z2[pi];
 
@@ -1553,11 +1549,11 @@ function SHP(a, state) {
         if (DEBUG) {
             console.log(
                 state.step,
-                (state.loop > 1 ?
-                    'loop ' + (state.loop - loop) + ': ' :
-                    ''
-                ) +
-                'SHP[' + (a ? 'rp1' : 'rp2') + ']', pi
+                (state.loop > 1 ? 'loop ' + (state.loop - loop) + ': ' : '') +
+                    'SHP[' +
+                    (a ? 'rp1' : 'rp2') +
+                    ']',
+                pi
             );
         }
     }
@@ -1602,16 +1598,20 @@ function SHZ(a, state) {
 
     let z;
     switch (e) {
-        case 0 : z = state.tZone; break;
-        case 1 : z = state.gZone; break;
-        default : throw new Error('Invalid zone');
+        case 0:
+            z = state.tZone;
+            break;
+        case 1:
+            z = state.gZone;
+            break;
+        default:
+            throw new Error('Invalid zone');
     }
 
     let p;
     const d = pv.distance(rp, rp, false, true);
     const pLen = z.length - 2;
-    for (let i = 0; i < pLen; i++)
-    {
+    for (let i = 0; i < pLen; i++) {
         p = z[i];
         fv.setRelative(p, p, d, pv);
         //if (p !== rp) fv.setRelative(p, p, d, pv);
@@ -1635,7 +1635,9 @@ function SHPIX(state) {
             console.log(
                 state.step,
                 (state.loop > 1 ? 'loop ' + (state.loop - loop) + ': ' : '') +
-                'SHPIX[]', pi, d
+                    'SHPIX[]',
+                pi,
+                d
             );
         }
 
@@ -1667,7 +1669,11 @@ function IP(state) {
             console.log(
                 state.step,
                 (state.loop > 1 ? 'loop ' + (state.loop - loop) + ': ' : '') +
-                'IP[]', pi, rp1i, '<->', rp2i
+                    'IP[]',
+                pi,
+                rp1i,
+                '<->',
+                rp2i
             );
         }
 
@@ -1719,7 +1725,8 @@ function ALIGNRP(state) {
             console.log(
                 state.step,
                 (state.loop > 1 ? 'loop ' + (state.loop - loop) + ': ' : '') +
-                'ALIGNRP[]', pi
+                    'ALIGNRP[]',
+                pi
             );
         }
 
@@ -1750,11 +1757,7 @@ function MIAP(round, state) {
     let cv = state.cvt[n];
 
     if (DEBUG) {
-        console.log(
-            state.step,
-            'MIAP[' + round + ']',
-            n, '(', cv, ')', pi
-        );
+        console.log(state.step, 'MIAP[' + round + ']', n, '(', cv, ')', pi);
     }
 
     let d = pv.distance(p, HPZero);
@@ -2015,7 +2018,7 @@ function IF(state) {
     if (!test) {
         skip(state, true);
 
-        if (DEBUG) console.log(state.step, ins === 0x1B ? 'ELSE[]' : 'EIF[]');
+        if (DEBUG) console.log(state.step, ins === 0x1b ? 'ELSE[]' : 'EIF[]');
     }
 }
 
@@ -2083,10 +2086,10 @@ function DELTAP123(b, state) {
     for (let i = 0; i < n; i++) {
         const pi = stack.pop();
         const arg = stack.pop();
-        const appem = base + ((arg & 0xF0) >> 4);
+        const appem = base + ((arg & 0xf0) >> 4);
         if (appem !== ppem) continue;
 
-        let mag = (arg & 0x0F) - 8;
+        let mag = (arg & 0x0f) - 8;
         if (mag >= 0) mag++;
         if (DEBUG) console.log(state.step, 'DELTAPFIX', pi, 'by', mag * ds);
 
@@ -2150,7 +2153,7 @@ function DIV(state) {
 
     if (DEBUG) console.log(state.step, 'DIV[]', n2, n1);
 
-    stack.push(n1 * 64 / n2);
+    stack.push((n1 * 64) / n2);
 }
 
 // MUL[] MUL
@@ -2162,7 +2165,7 @@ function MUL(state) {
 
     if (DEBUG) console.log(state.step, 'MUL[]', n2, n1);
 
-    stack.push(n1 * n2 / 64);
+    stack.push((n1 * n2) / 64);
 }
 
 // ABS[] ABSolute value
@@ -2229,7 +2232,7 @@ function WCVTF(state) {
 
     if (DEBUG) console.log(state.step, 'WCVTF[]', v, l);
 
-    state.cvt[l] = v * state.ppem / state.font.unitsPerEm;
+    state.cvt[l] = (v * state.ppem) / state.font.unitsPerEm;
 }
 
 // DELTAC1[] DELTA exception C1
@@ -2248,10 +2251,10 @@ function DELTAC123(b, state) {
     for (let i = 0; i < n; i++) {
         const c = stack.pop();
         const arg = stack.pop();
-        const appem = base + ((arg & 0xF0) >> 4);
+        const appem = base + ((arg & 0xf0) >> 4);
         if (appem !== ppem) continue;
 
-        let mag = (arg & 0x0F) - 8;
+        let mag = (arg & 0x0f) - 8;
         if (mag >= 0) mag++;
 
         const delta = mag * ds;
@@ -2273,7 +2276,7 @@ function SROUND(state) {
 
     let period;
 
-    switch (n & 0xC0) {
+    switch (n & 0xc0) {
         case 0x00:
             period = 0.5;
             break;
@@ -2297,15 +2300,16 @@ function SROUND(state) {
             state.srPhase = 0.25 * period;
             break;
         case 0x20:
-            state.srPhase = 0.5  * period;
+            state.srPhase = 0.5 * period;
             break;
         case 0x30:
             state.srPhase = 0.75 * period;
             break;
-        default: throw new Error('invalid SROUND value');
+        default:
+            throw new Error('invalid SROUND value');
     }
 
-    n &= 0x0F;
+    n &= 0x0f;
 
     if (n === 0) state.srThreshold = 0;
     else state.srThreshold = (n / 8 - 0.5) * period;
@@ -2322,7 +2326,7 @@ function S45ROUND(state) {
 
     let period;
 
-    switch (n & 0xC0) {
+    switch (n & 0xc0) {
         case 0x00:
             period = Math.sqrt(2) / 2;
             break;
@@ -2346,7 +2350,7 @@ function S45ROUND(state) {
             state.srPhase = 0.25 * period;
             break;
         case 0x20:
-            state.srPhase = 0.5  * period;
+            state.srPhase = 0.5 * period;
             break;
         case 0x30:
             state.srPhase = 0.75 * period;
@@ -2355,7 +2359,7 @@ function S45ROUND(state) {
             throw new Error('invalid S45ROUND value');
     }
 
-    n &= 0x0F;
+    n &= 0x0f;
 
     if (n === 0) state.srThreshold = 0;
     else state.srThreshold = (n / 8 - 0.5) * period;
@@ -2497,9 +2501,14 @@ function INSTCTRL(state) {
     if (DEBUG) console.log(state.step, 'INSTCTRL[]', s, v);
 
     switch (s) {
-        case 1 : state.inhibitGridFit = !!v; return;
-        case 2 : state.ignoreCvt = !!v; return;
-        default: throw new Error('invalid INSTCTRL[] selector');
+        case 1:
+            state.inhibitGridFit = !!v;
+            return;
+        case 2:
+            state.ignoreCvt = !!v;
+            return;
+        default:
+            throw new Error('invalid INSTCTRL[] selector');
     }
 }
 
@@ -2584,16 +2593,18 @@ function MDRP_MIRP(indirect, setRp0, keepD, ro, dt, state) {
         console.log(
             state.step,
             (indirect ? 'MIRP[' : 'MDRP[') +
-            (setRp0 ? 'M' : 'm') +
-            (keepD ? '>' : '_') +
-            (ro ? 'R' : '_') +
-            (dt === 0 ? 'Gr' : (dt === 1 ? 'Bl' : (dt === 2 ? 'Wh' : ''))) +
-            ']',
-            indirect ?
-                cvte + '(' + state.cvt[cvte] + ',' +  cv + ')' :
-                '',
+                (setRp0 ? 'M' : 'm') +
+                (keepD ? '>' : '_') +
+                (ro ? 'R' : '_') +
+                (dt === 0 ? 'Gr' : dt === 1 ? 'Bl' : dt === 2 ? 'Wh' : '') +
+                ']',
+            indirect ? cvte + '(' + state.cvt[cvte] + ',' + cv + ')' : '',
             pi,
-            '(d =', od, '->', sign * d, ')'
+            '(d =',
+            od,
+            '->',
+            sign * d,
+            ')'
         );
     }
 
@@ -2603,8 +2614,8 @@ function MDRP_MIRP(indirect, setRp0, keepD, ro, dt, state) {
 }
 
 /*
-* The instruction table.
-*/
+ * The instruction table.
+ */
 instructionTable = [
     /* 0x00 */ SVTCA.bind(undefined, yUnitVector),
     /* 0x01 */ SVTCA.bind(undefined, xUnitVector),
@@ -2636,8 +2647,8 @@ instructionTable = [
     /* 0x1B */ ELSE,
     /* 0x1C */ JMPR,
     /* 0x1D */ SCVTCI,
-    /* 0x1E */ undefined,   // TODO SSWCI
-    /* 0x1F */ undefined,   // TODO SSW
+    /* 0x1E */ undefined, // TODO SSWCI
+    /* 0x1F */ undefined, // TODO SSW
     /* 0x20 */ DUP,
     /* 0x21 */ POP,
     /* 0x22 */ CLEAR,
@@ -2645,13 +2656,13 @@ instructionTable = [
     /* 0x24 */ DEPTH,
     /* 0x25 */ CINDEX,
     /* 0x26 */ MINDEX,
-    /* 0x27 */ undefined,   // TODO ALIGNPTS
+    /* 0x27 */ undefined, // TODO ALIGNPTS
     /* 0x28 */ undefined,
-    /* 0x29 */ undefined,   // TODO UTP
+    /* 0x29 */ undefined, // TODO UTP
     /* 0x2A */ LOOPCALL,
     /* 0x2B */ CALL,
     /* 0x2C */ FDEF,
-    /* 0x2D */ undefined,   // ENDF (eaten by FDEF)
+    /* 0x2D */ undefined, // ENDF (eaten by FDEF)
     /* 0x2E */ MDAP.bind(undefined, 0),
     /* 0x2F */ MDAP.bind(undefined, 1),
     /* 0x30 */ IUP.bind(undefined, yUnitVector),
@@ -2678,14 +2689,14 @@ instructionTable = [
     /* 0x45 */ RCVT,
     /* 0x46 */ GC.bind(undefined, 0),
     /* 0x47 */ GC.bind(undefined, 1),
-    /* 0x48 */ undefined,   // TODO SCFS
+    /* 0x48 */ undefined, // TODO SCFS
     /* 0x49 */ MD.bind(undefined, 0),
     /* 0x4A */ MD.bind(undefined, 1),
     /* 0x4B */ MPPEM,
-    /* 0x4C */ undefined,   // TODO MPS
+    /* 0x4C */ undefined, // TODO MPS
     /* 0x4D */ FLIPON,
-    /* 0x4E */ undefined,   // TODO FLIPOFF
-    /* 0x4F */ undefined,   // TODO DEBUG
+    /* 0x4E */ undefined, // TODO FLIPOFF
+    /* 0x4F */ undefined, // TODO DEBUG
     /* 0x50 */ LT,
     /* 0x51 */ LTEQ,
     /* 0x52 */ GT,
@@ -2714,10 +2725,10 @@ instructionTable = [
     /* 0x69 */ ROUND.bind(undefined, 1),
     /* 0x6A */ ROUND.bind(undefined, 2),
     /* 0x6B */ ROUND.bind(undefined, 3),
-    /* 0x6C */ undefined,   // TODO NROUND[ab]
-    /* 0x6D */ undefined,   // TODO NROUND[ab]
-    /* 0x6E */ undefined,   // TODO NROUND[ab]
-    /* 0x6F */ undefined,   // TODO NROUND[ab]
+    /* 0x6C */ undefined, // TODO NROUND[ab]
+    /* 0x6D */ undefined, // TODO NROUND[ab]
+    /* 0x6E */ undefined, // TODO NROUND[ab]
+    /* 0x6F */ undefined, // TODO NROUND[ab]
     /* 0x70 */ WCVTF,
     /* 0x71 */ DELTAP123.bind(undefined, 2),
     /* 0x72 */ DELTAP123.bind(undefined, 3),
@@ -2726,24 +2737,24 @@ instructionTable = [
     /* 0x75 */ DELTAC123.bind(undefined, 3),
     /* 0x76 */ SROUND,
     /* 0x77 */ S45ROUND,
-    /* 0x78 */ undefined,   // TODO JROT[]
-    /* 0x79 */ undefined,   // TODO JROF[]
+    /* 0x78 */ undefined, // TODO JROT[]
+    /* 0x79 */ undefined, // TODO JROF[]
     /* 0x7A */ ROFF,
     /* 0x7B */ undefined,
     /* 0x7C */ RUTG,
     /* 0x7D */ RDTG,
     /* 0x7E */ POP, // actually SANGW, supposed to do only a pop though
     /* 0x7F */ POP, // actually AA, supposed to do only a pop though
-    /* 0x80 */ undefined,   // TODO FLIPPT
-    /* 0x81 */ undefined,   // TODO FLIPRGON
-    /* 0x82 */ undefined,   // TODO FLIPRGOFF
+    /* 0x80 */ undefined, // TODO FLIPPT
+    /* 0x81 */ undefined, // TODO FLIPRGON
+    /* 0x82 */ undefined, // TODO FLIPRGOFF
     /* 0x83 */ undefined,
     /* 0x84 */ undefined,
     /* 0x85 */ SCANCTRL,
     /* 0x86 */ SDPVTL.bind(undefined, 0),
     /* 0x87 */ SDPVTL.bind(undefined, 1),
     /* 0x88 */ GETINFO,
-    /* 0x89 */ undefined,   // TODO IDEF
+    /* 0x89 */ undefined, // TODO IDEF
     /* 0x8A */ ROLL,
     /* 0x8B */ MAX,
     /* 0x8C */ MIN,

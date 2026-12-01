@@ -18,9 +18,9 @@ function thaiWordEndCheck(contextParams) {
     const nextChar = contextParams.get(1);
     return (
         // ? last thai char
-        (nextChar === null) ||
+        nextChar === null ||
         // ? next char is not thai
-        (!isThaiChar(nextChar))
+        !isThaiChar(nextChar)
     );
 }
 

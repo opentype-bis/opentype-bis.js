@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { Font, Path, Glyph, parse } from '../src/opentype.mjs';
+import { Font, Path, Glyph, parse } from '../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 
@@ -132,9 +132,9 @@ describe('opentype.js on low memory mode', function() {
 
     it('handles a parseBuffer error', function(done, fail) {
         try{
-            const font = loadSync('./test/fonts/badfont.otf', opt);
+            loadSync('./test/fonts/badfont.otf', opt);
             fail();
-        } catch(e) {
+        } catch {
             done();
         }
     }, opt);

@@ -56,7 +56,10 @@ function willConnectNext(charContextParams) {
  */
 function getJoiningForms(tokens) {
     const forms = new Map();
-    const charContextParams = new ContextParams(tokens.map(token => token.char), 0);
+    const charContextParams = new ContextParams(
+        tokens.map((token) => token.char),
+        0
+    );
     for (let i = 0; i < tokens.length; i++) {
         if (isTashkeelArabicChar(tokens[i].char)) continue;
         charContextParams.setCurrentIndex(i);
@@ -79,9 +82,12 @@ function arabicPresentationForms(range) {
     for (let f = 0; f < FORM_TAGS.length; f++) {
         const tag = FORM_TAGS[f];
         if (!this.hasFeatureEnabled(script, tag)) continue;
-        applyGsubFeatures.call(this, script, [
-            { tag, filter: token => forms.get(token) === tag }
-        ], tokens);
+        applyGsubFeatures.call(
+            this,
+            script,
+            [{ tag, filter: (token) => forms.get(token) === tag }],
+            tokens
+        );
     }
 }
 

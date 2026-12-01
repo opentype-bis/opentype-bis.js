@@ -61,14 +61,17 @@ function makeSvgTable(svgTable) {
             documentOffsets.set(svgDoc, svgDocOffset);
             nextSvgDocOffset += svgDoc.byteLength;
         }
-        if (glyphId - 1 === record.endGlyphID && svgDocOffset === record.svgDocOffset) {
+        if (
+            glyphId - 1 === record.endGlyphID &&
+            svgDocOffset === record.svgDocOffset
+        ) {
             record.endGlyphID = glyphId;
         } else {
             record = {
                 startGlyphID: glyphId,
                 endGlyphID: glyphId,
                 svgDocOffset,
-                svgDocLength: svgDoc.byteLength,
+                svgDocLength: svgDoc.byteLength
             };
             documentRecords.push(record);
         }
@@ -82,23 +85,52 @@ function makeSvgTable(svgTable) {
 
     // SVG Table Header
     fields[fieldIndex++] = { name: 'version', type: 'USHORT', value: 0 };
-    fields[fieldIndex++] = { name: 'svgDocumentListOffset', type: 'ULONG', value: 2 + 4 + 4 };
-    fields[fieldIndex++] = { name: 'reserved', type: 'ULONG',  value: 0 };
+    fields[fieldIndex++] = {
+        name: 'svgDocumentListOffset',
+        type: 'ULONG',
+        value: 2 + 4 + 4
+    };
+    fields[fieldIndex++] = { name: 'reserved', type: 'ULONG', value: 0 };
 
     // SVG Document List
-    fields[fieldIndex++] = { name: 'numEntries', type: 'USHORT', value: numEntries };
+    fields[fieldIndex++] = {
+        name: 'numEntries',
+        type: 'USHORT',
+        value: numEntries
+    };
     for (let i = 0; i < numEntries; i++) {
         const namePrefix = 'documentRecord_' + i;
-        const { startGlyphID, endGlyphID, svgDocOffset, svgDocLength } = documentRecords[i];
-        fields[fieldIndex++] = { name: namePrefix + '_startGlyphID', type: 'USHORT', value: startGlyphID };
-        fields[fieldIndex++] = { name: namePrefix + '_endGlyphID', type: 'USHORT', value: endGlyphID };
-        fields[fieldIndex++] = { name: namePrefix + '_svgDocOffset', type: 'ULONG', value: documentsOffset + svgDocOffset };
-        fields[fieldIndex++] = { name: namePrefix + '_svgDocLength', type: 'ULONG', value: svgDocLength };
+        const { startGlyphID, endGlyphID, svgDocOffset, svgDocLength } =
+            documentRecords[i];
+        fields[fieldIndex++] = {
+            name: namePrefix + '_startGlyphID',
+            type: 'USHORT',
+            value: startGlyphID
+        };
+        fields[fieldIndex++] = {
+            name: namePrefix + '_endGlyphID',
+            type: 'USHORT',
+            value: endGlyphID
+        };
+        fields[fieldIndex++] = {
+            name: namePrefix + '_svgDocOffset',
+            type: 'ULONG',
+            value: documentsOffset + svgDocOffset
+        };
+        fields[fieldIndex++] = {
+            name: namePrefix + '_svgDocLength',
+            type: 'ULONG',
+            value: svgDocLength
+        };
     }
 
     // SVG Documents
     for (let i = 0; i < numDocuments; i++) {
-        fields[fieldIndex++] = { name: 'svgDoc_' + i, type: 'LITERAL', value: documentBuffers[i] };
+        fields[fieldIndex++] = {
+            name: 'svgDoc_' + i,
+            type: 'LITERAL',
+            value: documentBuffers[i]
+        };
     }
 
     return new table.Table('SVG ', fields);
@@ -106,5 +138,5 @@ function makeSvgTable(svgTable) {
 
 export default {
     make: makeSvgTable,
-    parse: parseSvgTable,
+    parse: parseSvgTable
 };

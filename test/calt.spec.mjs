@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { Font, Glyph, Path } from '../src/opentype.mjs';
+import { Font, Glyph, Path } from '../src/opentype-bis.mjs';
 
 /**
  * Build a two-stage calt font that simulates the Playwrite pattern:

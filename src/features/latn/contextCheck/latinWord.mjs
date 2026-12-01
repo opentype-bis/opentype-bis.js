@@ -4,7 +4,6 @@
 
 import { isScriptNeutral, isLatinChar } from '../../../char.mjs';
 
-
 function latinWordStartCheck(contextParams) {
     const char = contextParams.current;
     const prevChar = contextParams.get(-1);
@@ -16,7 +15,9 @@ function latinWordStartCheck(contextParams) {
     // to inherit, so they belong to the run of the first strong char after
     // them (or to a latin run if the whole text is neutral, e.g. "1/2").
     if (prevChar === null && isScriptNeutral(char)) {
-        const firstStrong = contextParams.lookahead.find(c => !isScriptNeutral(c));
+        const firstStrong = contextParams.lookahead.find(
+            (c) => !isScriptNeutral(c)
+        );
         return firstStrong === undefined || isLatinChar(firstStrong);
     }
     return false;

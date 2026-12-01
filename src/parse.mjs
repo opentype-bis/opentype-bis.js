@@ -35,7 +35,6 @@ function getLong(dataView, offset) {
     return dataView.getInt32(offset, false);
 }
 
-
 // Retrieve a 32-bit signed fixed-point number (16.16) from the DataView.
 // The value is stored in big endian.
 function getFixed(dataView, offset) {
@@ -101,20 +100,20 @@ const typeOffsets = {
 
 const masks = {
     LONG_WORDS: 0x8000,
-    WORD_DELTA_COUNT_MASK: 0x7FFF,
+    WORD_DELTA_COUNT_MASK: 0x7fff,
     SHARED_POINT_NUMBERS: 0x8000,
-    COUNT_MASK: 0x0FFF,
+    COUNT_MASK: 0x0fff,
     EMBEDDED_PEAK_TUPLE: 0x8000,
     INTERMEDIATE_REGION: 0x4000,
     PRIVATE_POINT_NUMBERS: 0x2000,
-    TUPLE_INDEX_MASK: 0x0FFF,
+    TUPLE_INDEX_MASK: 0x0fff,
     POINTS_ARE_WORDS: 0x80,
-    POINT_RUN_COUNT_MASK: 0x7F,
+    POINT_RUN_COUNT_MASK: 0x7f,
     DELTAS_ARE_ZERO: 0x80,
     DELTAS_ARE_WORDS: 0x40,
-    DELTA_RUN_COUNT_MASK: 0x3F,
-    INNER_INDEX_BIT_COUNT_MASK: 0x0F,
-    MAP_ENTRY_SIZE_MASK: 0x30,
+    DELTA_RUN_COUNT_MASK: 0x3f,
+    INNER_INDEX_BIT_COUNT_MASK: 0x0f,
+    MAP_ENTRY_SIZE_MASK: 0x30
 };
 
 // A stateful parser that changes the offset whenever a value is retrieved.
@@ -125,13 +124,13 @@ function Parser(data, offset) {
     this.relativeOffset = 0;
 }
 
-Parser.prototype.parseByte = function() {
+Parser.prototype.parseByte = function () {
     const v = this.data.getUint8(this.offset + this.relativeOffset);
     this.relativeOffset += 1;
     return v;
 };
 
-Parser.prototype.parseChar = function() {
+Parser.prototype.parseChar = function () {
     const v = this.data.getInt8(this.offset + this.relativeOffset);
     this.relativeOffset += 1;
     return v;
@@ -139,7 +138,7 @@ Parser.prototype.parseChar = function() {
 
 Parser.prototype.parseCard8 = Parser.prototype.parseByte;
 
-Parser.prototype.parseUShort = function() {
+Parser.prototype.parseUShort = function () {
     const v = this.data.getUint16(this.offset + this.relativeOffset);
     this.relativeOffset += 2;
     return v;
@@ -149,32 +148,31 @@ Parser.prototype.parseCard16 = Parser.prototype.parseUShort;
 Parser.prototype.parseSID = Parser.prototype.parseUShort;
 Parser.prototype.parseOffset16 = Parser.prototype.parseUShort;
 
-Parser.prototype.parseShort = function() {
+Parser.prototype.parseShort = function () {
     const v = this.data.getInt16(this.offset + this.relativeOffset);
     this.relativeOffset += 2;
     return v;
 };
 
-Parser.prototype.parseF2Dot14 = function() {
+Parser.prototype.parseF2Dot14 = function () {
     const v = this.data.getInt16(this.offset + this.relativeOffset) / 16384;
     this.relativeOffset += 2;
     return v;
 };
 
-
-Parser.prototype.parseUInt24 = function() {
+Parser.prototype.parseUInt24 = function () {
     const v = getUInt24(this.data, this.offset + this.relativeOffset);
     this.relativeOffset += 3;
     return v;
 };
 
-Parser.prototype.parseULong = function() {
+Parser.prototype.parseULong = function () {
     const v = getULong(this.data, this.offset + this.relativeOffset);
     this.relativeOffset += 4;
     return v;
 };
 
-Parser.prototype.parseLong = function() {
+Parser.prototype.parseLong = function () {
     const v = getLong(this.data, this.offset + this.relativeOffset);
     this.relativeOffset += 4;
     return v;
@@ -182,13 +180,13 @@ Parser.prototype.parseLong = function() {
 
 Parser.prototype.parseOffset32 = Parser.prototype.parseULong;
 
-Parser.prototype.parseFixed = function() {
+Parser.prototype.parseFixed = function () {
     const v = getFixed(this.data, this.offset + this.relativeOffset);
     this.relativeOffset += 4;
     return v;
 };
 
-Parser.prototype.parseString = function(length) {
+Parser.prototype.parseString = function (length) {
     const dataView = this.data;
     const offset = this.offset + this.relativeOffset;
     let string = '';
@@ -200,7 +198,7 @@ Parser.prototype.parseString = function(length) {
     return string;
 };
 
-Parser.prototype.parseTag = function() {
+Parser.prototype.parseTag = function () {
     return this.parseString(4);
 };
 
@@ -209,7 +207,7 @@ Parser.prototype.parseTag = function() {
 // only take the last 32 bits.
 // + Since until 2038 those bits will be filled by zeros we can ignore them.
 // FIXME: at some point we need to support dates >2038 using the full 64bit
-Parser.prototype.parseLongDateTime = function() {
+Parser.prototype.parseLongDateTime = function () {
     let v = getULong(this.data, this.offset + this.relativeOffset + 4);
     // Subtract seconds between 01/01/1904 and 01/01/1970
     // to convert Apple Mac timestamp to Standard Unix timestamp
@@ -218,7 +216,7 @@ Parser.prototype.parseLongDateTime = function() {
     return v;
 };
 
-Parser.prototype.parseVersion = function(minorBase) {
+Parser.prototype.parseVersion = function (minorBase) {
     const major = getUShort(this.data, this.offset + this.relativeOffset);
 
     // How to interpret the minor version is very vague in the spec. 0x5000 is 5, 0x1000 is 1
@@ -230,7 +228,7 @@ Parser.prototype.parseVersion = function(minorBase) {
     return major + minor / minorBase / 10;
 };
 
-Parser.prototype.skip = function(type, amount) {
+Parser.prototype.skip = function (type, amount) {
     if (amount === undefined) {
         amount = 1;
     }
@@ -241,8 +239,10 @@ Parser.prototype.skip = function(type, amount) {
 ///// Parsing lists and records ///////////////////////////////
 
 // Parse a list of 32 bit unsigned integers.
-Parser.prototype.parseULongList = function(count) {
-    if (count === undefined) { count = this.parseULong(); }
+Parser.prototype.parseULongList = function (count) {
+    if (count === undefined) {
+        count = this.parseULong();
+    }
     const offsets = new Array(count);
     const dataView = this.data;
     let offset = this.offset + this.relativeOffset;
@@ -257,23 +257,25 @@ Parser.prototype.parseULongList = function(count) {
 
 // Parse a list of 16 bit unsigned integers. The length of the list can be read on the stream
 // or provided as an argument.
-Parser.prototype.parseOffset16List =
-Parser.prototype.parseUShortList = function(count) {
-    if (count === undefined) { count = this.parseUShort(); }
-    const offsets = new Array(count);
-    const dataView = this.data;
-    let offset = this.offset + this.relativeOffset;
-    for (let i = 0; i < count; i++) {
-        offsets[i] = dataView.getUint16(offset);
-        offset += 2;
-    }
+Parser.prototype.parseOffset16List = Parser.prototype.parseUShortList =
+    function (count) {
+        if (count === undefined) {
+            count = this.parseUShort();
+        }
+        const offsets = new Array(count);
+        const dataView = this.data;
+        let offset = this.offset + this.relativeOffset;
+        for (let i = 0; i < count; i++) {
+            offsets[i] = dataView.getUint16(offset);
+            offset += 2;
+        }
 
-    this.relativeOffset += count * 2;
-    return offsets;
-};
+        this.relativeOffset += count * 2;
+        return offsets;
+    };
 
 // Parses a list of 16 bit signed integers.
-Parser.prototype.parseShortList = function(count) {
+Parser.prototype.parseShortList = function (count) {
     const list = new Array(count);
     const dataView = this.data;
     let offset = this.offset + this.relativeOffset;
@@ -287,7 +289,7 @@ Parser.prototype.parseShortList = function(count) {
 };
 
 // Parses a list of bytes.
-Parser.prototype.parseByteList = function(count) {
+Parser.prototype.parseByteList = function (count) {
     const list = new Array(count);
     const dataView = this.data;
     let offset = this.offset + this.relativeOffset;
@@ -304,7 +306,7 @@ Parser.prototype.parseByteList = function(count) {
  * Record count is optional, if omitted it is read from the stream.
  * itemCallback is one of the Parser methods.
  */
-Parser.prototype.parseList = function(count, itemCallback) {
+Parser.prototype.parseList = function (count, itemCallback) {
     if (!itemCallback) {
         itemCallback = count;
         count = this.parseUShort();
@@ -316,7 +318,7 @@ Parser.prototype.parseList = function(count, itemCallback) {
     return list;
 };
 
-Parser.prototype.parseList32 = function(count, itemCallback) {
+Parser.prototype.parseList32 = function (count, itemCallback) {
     if (!itemCallback) {
         itemCallback = count;
         count = this.parseULong();
@@ -333,7 +335,7 @@ Parser.prototype.parseList32 = function(count, itemCallback) {
  * Record count is optional, if omitted it is read from the stream.
  * Example of recordDescription: { sequenceIndex: Parser.uShort, lookupListIndex: Parser.uShort }
  */
-Parser.prototype.parseRecordList = function(count, recordDescription) {
+Parser.prototype.parseRecordList = function (count, recordDescription) {
     // If the count argument is absent, read it in the stream.
     if (!recordDescription) {
         recordDescription = count;
@@ -353,7 +355,7 @@ Parser.prototype.parseRecordList = function(count, recordDescription) {
     return records;
 };
 
-Parser.prototype.parseRecordList32 = function(count, recordDescription) {
+Parser.prototype.parseRecordList32 = function (count, recordDescription) {
     // If the count argument is absent, read it in the stream.
     if (!recordDescription) {
         recordDescription = count;
@@ -373,7 +375,7 @@ Parser.prototype.parseRecordList32 = function(count, recordDescription) {
     return records;
 };
 
-Parser.prototype.parseTupleRecords = function(tupleCount, axisCount) {
+Parser.prototype.parseTupleRecords = function (tupleCount, axisCount) {
     let tuples = [];
     for (let i = 0; i < tupleCount; i++) {
         let tuple = [];
@@ -387,7 +389,7 @@ Parser.prototype.parseTupleRecords = function(tupleCount, axisCount) {
 
 // Parse a data structure into an object
 // Example of description: { sequenceIndex: Parser.uShort, lookupListIndex: Parser.uShort }
-Parser.prototype.parseStruct = function(description) {
+Parser.prototype.parseStruct = function (description) {
     if (typeof description === 'function') {
         return description.call(this);
     } else {
@@ -407,7 +409,7 @@ Parser.prototype.parseStruct = function(description) {
  * https://docs.microsoft.com/en-us/typography/opentype/spec/gpos#value-record
  * valueFormat is optional, if omitted it is read from the stream.
  */
-Parser.prototype.parseValueRecord = function(valueFormat) {
+Parser.prototype.parseValueRecord = function (valueFormat) {
     if (valueFormat === undefined) {
         valueFormat = this.parseUShort();
     }
@@ -418,17 +420,37 @@ Parser.prototype.parseValueRecord = function(valueFormat) {
     }
     const valueRecord = {};
 
-    if (valueFormat & 0x0001) { valueRecord.xPlacement = this.parseShort(); }
-    if (valueFormat & 0x0002) { valueRecord.yPlacement = this.parseShort(); }
-    if (valueFormat & 0x0004) { valueRecord.xAdvance = this.parseShort(); }
-    if (valueFormat & 0x0008) { valueRecord.yAdvance = this.parseShort(); }
+    if (valueFormat & 0x0001) {
+        valueRecord.xPlacement = this.parseShort();
+    }
+    if (valueFormat & 0x0002) {
+        valueRecord.yPlacement = this.parseShort();
+    }
+    if (valueFormat & 0x0004) {
+        valueRecord.xAdvance = this.parseShort();
+    }
+    if (valueFormat & 0x0008) {
+        valueRecord.yAdvance = this.parseShort();
+    }
 
     // Device table (non-variable font) / VariationIndex table (variable font) not supported
     // https://docs.microsoft.com/fr-fr/typography/opentype/spec/chapter2#devVarIdxTbls
-    if (valueFormat & 0x0010) { valueRecord.xPlaDevice = undefined; this.parseShort(); }
-    if (valueFormat & 0x0020) { valueRecord.yPlaDevice = undefined; this.parseShort(); }
-    if (valueFormat & 0x0040) { valueRecord.xAdvDevice = undefined; this.parseShort(); }
-    if (valueFormat & 0x0080) { valueRecord.yAdvDevice = undefined; this.parseShort(); }
+    if (valueFormat & 0x0010) {
+        valueRecord.xPlaDevice = undefined;
+        this.parseShort();
+    }
+    if (valueFormat & 0x0020) {
+        valueRecord.yPlaDevice = undefined;
+        this.parseShort();
+    }
+    if (valueFormat & 0x0040) {
+        valueRecord.xAdvDevice = undefined;
+        this.parseShort();
+    }
+    if (valueFormat & 0x0080) {
+        valueRecord.yAdvDevice = undefined;
+        this.parseShort();
+    }
 
     return valueRecord;
 };
@@ -438,7 +460,7 @@ Parser.prototype.parseValueRecord = function(valueFormat) {
  * https://docs.microsoft.com/en-us/typography/opentype/spec/gpos#value-record
  * valueFormat and valueCount are read from the stream.
  */
-Parser.prototype.parseValueRecordList = function() {
+Parser.prototype.parseValueRecordList = function () {
     const valueFormat = this.parseUShort();
     const valueCount = this.parseUShort();
     const values = new Array(valueCount);
@@ -455,7 +477,7 @@ Parser.prototype.parseValueRecordList = function() {
  * Format 3: Device table (non-variable) / VariationIndex table (variable) offsets are parsed;
  * VariationIndex (deltaFormat 0x8000) is read and stored for variable-font anchor adjustment.
  */
-Parser.prototype.parseAnchor = function() {
+Parser.prototype.parseAnchor = function () {
     const anchorStart = this.offset;
     const format = this.parseUShort();
     const anchor = {
@@ -492,20 +514,24 @@ Parser.prototype.parseAnchor = function() {
     return anchor;
 };
 
-Parser.prototype.parsePointer = function(description) {
+Parser.prototype.parsePointer = function (description) {
     const structOffset = this.parseOffset16();
     if (structOffset > 0) {
         // NULL offset => return undefined
-        return new Parser(this.data, this.offset + structOffset).parseStruct(description);
+        return new Parser(this.data, this.offset + structOffset).parseStruct(
+            description
+        );
     }
     return undefined;
 };
 
-Parser.prototype.parsePointer32 = function(description) {
+Parser.prototype.parsePointer32 = function (description) {
     const structOffset = this.parseOffset32();
     if (structOffset > 0) {
         // NULL offset => return undefined
-        return new Parser(this.data, this.offset + structOffset).parseStruct(description);
+        return new Parser(this.data, this.offset + structOffset).parseStruct(
+            description
+        );
     }
     return undefined;
 };
@@ -517,7 +543,7 @@ Parser.prototype.parsePointer32 = function(description) {
  * If provided, itemCallback is called on each item and must parse the item.
  * See examples in tables/gsub.mjs
  */
-Parser.prototype.parseListOfLists = function(itemCallback) {
+Parser.prototype.parseListOfLists = function (itemCallback) {
     const offsets = this.parseOffset16List();
     const count = offsets.length;
     const relativeOffset = this.relativeOffset;
@@ -552,7 +578,7 @@ Parser.prototype.parseListOfLists = function(itemCallback) {
 // Parse a coverage table in a GSUB, GPOS or GDEF table.
 // https://www.microsoft.com/typography/OTSPEC/chapter2.htm
 // parser.offset must point to the start of the table containing the coverage.
-Parser.prototype.parseCoverage = function() {
+Parser.prototype.parseCoverage = function () {
     const startOffset = this.offset + this.relativeOffset;
     const format = this.parseUShort();
     const count = this.parseUShort();
@@ -575,12 +601,14 @@ Parser.prototype.parseCoverage = function() {
             ranges: ranges
         };
     }
-    throw new Error('0x' + startOffset.toString(16) + ': Coverage format must be 1 or 2.');
+    throw new Error(
+        '0x' + startOffset.toString(16) + ': Coverage format must be 1 or 2.'
+    );
 };
 
 // Parse a Class Definition Table in a GSUB, GPOS or GDEF table.
 // https://www.microsoft.com/typography/OTSPEC/chapter2.htm
-Parser.prototype.parseClassDef = function() {
+Parser.prototype.parseClassDef = function () {
     const startOffset = this.offset + this.relativeOffset;
     const format = this.parseUShort();
     if (format === 1) {
@@ -600,7 +628,9 @@ Parser.prototype.parseClassDef = function() {
         };
     }
 
-    console.warn(`0x${startOffset.toString(16)}: This font file uses an invalid ClassDef format of ${format}. It might be corrupted and should be reacquired if it doesn't display as intended.`);
+    console.warn(
+        `0x${startOffset.toString(16)}: This font file uses an invalid ClassDef format of ${format}. It might be corrupted and should be reacquired if it doesn't display as intended.`
+    );
     return {
         format: format
     };
@@ -609,38 +639,38 @@ Parser.prototype.parseClassDef = function() {
 ///// Static methods ///////////////////////////////////
 // These convenience methods can be used as callbacks and should be called with "this" context set to a Parser instance.
 
-Parser.list = function(count, itemCallback) {
-    return function() {
+Parser.list = function (count, itemCallback) {
+    return function () {
         return this.parseList(count, itemCallback);
     };
 };
 
-Parser.list32 = function(count, itemCallback) {
-    return function() {
+Parser.list32 = function (count, itemCallback) {
+    return function () {
         return this.parseList32(count, itemCallback);
     };
 };
 
-Parser.recordList = function(count, recordDescription) {
-    return function() {
+Parser.recordList = function (count, recordDescription) {
+    return function () {
         return this.parseRecordList(count, recordDescription);
     };
 };
 
-Parser.recordList32 = function(count, recordDescription) {
-    return function() {
+Parser.recordList32 = function (count, recordDescription) {
+    return function () {
         return this.parseRecordList32(count, recordDescription);
     };
 };
 
-Parser.pointer = function(description) {
-    return function() {
+Parser.pointer = function (description) {
+    return function () {
         return this.parsePointer(description);
     };
 };
 
-Parser.pointer32 = function(description) {
-    return function() {
+Parser.pointer32 = function (description) {
+    return function () {
         return this.parsePointer32(description);
     };
 };
@@ -667,62 +697,113 @@ const langSysTable = {
     featureIndexes: Parser.uShortList
 };
 
-Parser.prototype.parseScriptList = function() {
-    return this.parsePointer(Parser.recordList({
-        tag: Parser.tag,
-        script: Parser.pointer({
-            defaultLangSys: Parser.pointer(langSysTable),
-            langSysRecords: Parser.recordList({
+Parser.prototype.parseScriptList = function () {
+    return (
+        this.parsePointer(
+            Parser.recordList({
                 tag: Parser.tag,
-                langSys: Parser.pointer(langSysTable)
+                script: Parser.pointer({
+                    defaultLangSys: Parser.pointer(langSysTable),
+                    langSysRecords: Parser.recordList({
+                        tag: Parser.tag,
+                        langSys: Parser.pointer(langSysTable)
+                    })
+                })
             })
-        })
-    })) || [];
+        ) || []
+    );
 };
 
-Parser.prototype.parseFeatureList = function() {
-    return this.parsePointer(Parser.recordList({
-        tag: Parser.tag,
-        feature: Parser.pointer({
-            featureParams: Parser.offset16,
-            lookupListIndexes: Parser.uShortList
-        })
-    })) || [];
+Parser.prototype.parseFeatureList = function () {
+    return (
+        this.parsePointer(
+            Parser.recordList({
+                tag: Parser.tag,
+                feature: Parser.pointer({
+                    featureParams: Parser.offset16,
+                    lookupListIndexes: Parser.uShortList
+                })
+            })
+        ) || []
+    );
 };
 
-Parser.prototype.parseLookupList = function(lookupTableParsers) {
-    return this.parsePointer(Parser.list(Parser.pointer(function() {
-        const lookupType = this.parseUShort();
-        check.argument(1 <= lookupType && lookupType <= 9, 'GPOS/GSUB lookup type ' + lookupType + ' unknown.');
-        const lookupFlag = this.parseUShort();
-        const useMarkFilteringSet = lookupFlag & 0x10;
-        return {
-            lookupType: lookupType,
-            lookupFlag: lookupFlag,
-            subtables: this.parseList(Parser.pointer(lookupTableParsers[lookupType])),
-            markFilteringSet: useMarkFilteringSet ? this.parseUShort() : undefined
-        };
-    }))) || [];
+Parser.prototype.parseLookupList = function (lookupTableParsers) {
+    return (
+        this.parsePointer(
+            Parser.list(
+                Parser.pointer(function () {
+                    const lookupType = this.parseUShort();
+                    check.argument(
+                        1 <= lookupType && lookupType <= 9,
+                        'GPOS/GSUB lookup type ' + lookupType + ' unknown.'
+                    );
+                    const lookupFlag = this.parseUShort();
+                    const useMarkFilteringSet = lookupFlag & 0x10;
+                    return {
+                        lookupType: lookupType,
+                        lookupFlag: lookupFlag,
+                        subtables: this.parseList(
+                            Parser.pointer(lookupTableParsers[lookupType])
+                        ),
+                        markFilteringSet: useMarkFilteringSet
+                            ? this.parseUShort()
+                            : undefined
+                    };
+                })
+            )
+        ) || []
+    );
 };
 
-Parser.prototype.parseFeatureVariationsList = function() {
-    return this.parsePointer32(function() {
-        const majorVersion = this.parseUShort();
-        const minorVersion = this.parseUShort();
-        check.argument(majorVersion === 1 && minorVersion < 1, 'GPOS/GSUB feature variations table unknown.');
-        const featureVariations = this.parseRecordList32({
-            conditionSetOffset: Parser.offset32,
-            featureTableSubstitutionOffset: Parser.offset32
-        });
-        return featureVariations;
-    }) || [];
+const conditionTable = function () {
+    const format = this.parseUShort();
+    if (format !== 1) return { format };
+    return {
+        format,
+        axisIndex: this.parseUShort(),
+        filterRangeMinValue: this.parseF2Dot14(),
+        filterRangeMaxValue: this.parseF2Dot14()
+    };
+};
+
+const featureTable = {
+    featureParams: Parser.offset16,
+    lookupListIndexes: Parser.uShortList
+};
+
+Parser.prototype.parseFeatureVariationsList = function () {
+    return (
+        this.parsePointer32(function () {
+            const majorVersion = this.parseUShort();
+            const minorVersion = this.parseUShort();
+            check.argument(
+                majorVersion === 1 && minorVersion < 1,
+                'GPOS/GSUB feature variations table unknown.'
+            );
+            const featureVariations = this.parseRecordList32({
+                conditionSet: Parser.pointer32(
+                    Parser.list(Parser.pointer32(conditionTable))
+                ),
+                featureTable: Parser.pointer32({
+                    majorVersion: Parser.uShort,
+                    minorVersion: Parser.uShort,
+                    substitutions: Parser.recordList({
+                        featureIndex: Parser.uShort,
+                        alternateFeature: Parser.pointer32(featureTable)
+                    })
+                })
+            });
+            return featureVariations;
+        }) || []
+    );
 };
 
 // VariationStore, ItemVariationStore, VariationRegionList, regionAxes, ItemVariationSubtables ...
 // https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats
 // https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables
 
-Parser.prototype.parseVariationStore = function() {
+Parser.prototype.parseVariationStore = function () {
     const vsOffset = this.relativeOffset;
     const length = this.parseUShort();
     const variationStore = {
@@ -732,7 +813,7 @@ Parser.prototype.parseVariationStore = function() {
     return variationStore;
 };
 
-Parser.prototype.parseItemVariationStore = function() {
+Parser.prototype.parseItemVariationStore = function () {
     const itemStoreOffset = this.relativeOffset;
     const iVStore = {
         format: this.parseUShort(),
@@ -742,12 +823,14 @@ Parser.prototype.parseItemVariationStore = function() {
 
     const variationRegionListOffset = this.parseOffset32();
     const itemVariationDataCount = this.parseUShort();
-    const itemVariationDataOffsets = this.parseULongList(itemVariationDataCount);    
-    
+    const itemVariationDataOffsets = this.parseULongList(
+        itemVariationDataCount
+    );
+
     this.relativeOffset = itemStoreOffset + variationRegionListOffset;
     iVStore.variationRegions = this.parseVariationRegionList();
-    
-    for( let i = 0; i < itemVariationDataCount; i++ ) {
+
+    for (let i = 0; i < itemVariationDataCount; i++) {
         const subtableOffset = itemVariationDataOffsets[i];
         this.relativeOffset = itemStoreOffset + subtableOffset;
         iVStore.itemVariationSubtables.push(this.parseItemVariationSubtable());
@@ -756,40 +839,47 @@ Parser.prototype.parseItemVariationStore = function() {
     return iVStore;
 };
 
-Parser.prototype.parseVariationRegionList = function() {
+Parser.prototype.parseVariationRegionList = function () {
     const axisCount = this.parseUShort();
     const regionCount = this.parseUShort();
-    return  this.parseRecordList(regionCount, {
+    return this.parseRecordList(regionCount, {
         regionAxes: Parser.recordList(axisCount, {
             startCoord: Parser.f2Dot14,
             peakCoord: Parser.f2Dot14,
-            endCoord: Parser.f2Dot14,
+            endCoord: Parser.f2Dot14
         })
     });
 };
 
-Parser.prototype.parseItemVariationSubtable = function() {
+Parser.prototype.parseItemVariationSubtable = function () {
     const itemCount = this.parseUShort();
     const wordDeltaCount = this.parseUShort();
 
     const regionIndexes = this.parseUShortList();
     const regionIndexCount = regionIndexes.length;
-    
+
     const subtable = {
         regionIndexes,
-        deltaSets: itemCount && regionIndexCount ? this.parseDeltaSets(itemCount, wordDeltaCount, regionIndexCount) : []
+        deltaSets:
+            itemCount && regionIndexCount
+                ? this.parseDeltaSets(
+                      itemCount,
+                      wordDeltaCount,
+                      regionIndexCount
+                  )
+                : []
     };
 
     return subtable;
 };
 
-Parser.prototype.parseDeltaSetIndexMap = function() {
+Parser.prototype.parseDeltaSetIndexMap = function () {
     const format = this.parseByte();
     const entryFormat = this.parseByte();
     const map = [];
     let mapCount = 0;
-    
-    switch(format) {
+
+    switch (format) {
         case 0:
             mapCount = this.parseUShort();
             break;
@@ -800,11 +890,12 @@ Parser.prototype.parseDeltaSetIndexMap = function() {
             console.error(`unsupported DeltaSetIndexMap format ${format}`);
     }
 
-    if(!mapCount) return {
-        format,
-        entryFormat
-    };
-    
+    if (!mapCount)
+        return {
+            format,
+            entryFormat
+        };
+
     const bitCount = (entryFormat & masks.INNER_INDEX_BIT_COUNT_MASK) + 1;
     const entrySize = ((entryFormat & masks.MAP_ENTRY_SIZE_MASK) >> 4) + 1;
 
@@ -821,7 +912,7 @@ Parser.prototype.parseDeltaSetIndexMap = function() {
         } else {
             throw new Error(`Invalid entry size of ${entrySize}`);
         }
-    
+
         const outerIndex = entry >> bitCount;
         const innerIndex = entry & ((1 << bitCount) - 1);
         map.push({ outerIndex, innerIndex });
@@ -830,23 +921,27 @@ Parser.prototype.parseDeltaSetIndexMap = function() {
     return {
         format,
         entryFormat,
-        map,
+        map
     };
 };
 
-Parser.prototype.parseDeltaSets = function(itemCount, wordDeltaCount, regionIndexCount) {
-    const deltas = Array.from({length: itemCount},()=>[]); // two-dimensional array with empty rows and columns
+Parser.prototype.parseDeltaSets = function (
+    itemCount,
+    wordDeltaCount,
+    regionIndexCount
+) {
+    const deltas = Array.from({ length: itemCount }, () => []); // two-dimensional array with empty rows and columns
 
     const longFlag = wordDeltaCount & masks.LONG_WORDS;
     const wordCount = wordDeltaCount & masks.WORD_DELTA_COUNT_MASK;
 
-    if(wordCount > regionIndexCount) {
+    if (wordCount > regionIndexCount) {
         throw Error('wordCount must be less than or equal to regionIndexCount');
     }
-    
+
     const wordParser = (longFlag ? this.parseLong : this.parseShort).bind(this);
     const restParser = (longFlag ? this.parseShort : this.parseChar).bind(this);
-    
+
     for (let i = 0; i < itemCount; i++) {
         for (let j = 0; j < regionIndexCount; j++) {
             if (j < wordCount) {
@@ -860,13 +955,19 @@ Parser.prototype.parseDeltaSets = function(itemCount, wordDeltaCount, regionInde
     return deltas;
 };
 
-Parser.prototype.parseTupleVariationStoreList = function(axisCount, flavor, glyphs) {
+Parser.prototype.parseTupleVariationStoreList = function (
+    axisCount,
+    flavor,
+    glyphs
+) {
     const glyphCount = this.parseUShort();
     const flags = this.parseUShort();
     const offsetSizeIs32Bit = flags & 0x01;
 
     const glyphVariationDataArrayOffset = this.parseOffset32();
-    const parseOffset = (offsetSizeIs32Bit ? this.parseULong : this.parseUShort).bind(this);
+    const parseOffset = (
+        offsetSizeIs32Bit ? this.parseULong : this.parseUShort
+    ).bind(this);
 
     const glyphVariations = {};
 
@@ -877,51 +978,61 @@ Parser.prototype.parseTupleVariationStoreList = function(axisCount, flavor, glyp
     for (let i = 0; i < glyphCount; i++) {
         nextOffset = parseOffset();
         if (!offsetSizeIs32Bit) nextOffset *= 2;
-        
+
         const length = nextOffset - currentOffset;
 
         glyphVariations[i] = length
             ? this.parseTupleVariationStore(
-                glyphVariationDataArrayOffset + currentOffset,
-                axisCount,
-                flavor,
-                glyphs,
-                i
-            )
+                  glyphVariationDataArrayOffset + currentOffset,
+                  axisCount,
+                  flavor,
+                  glyphs,
+                  i
+              )
             : undefined;
-        
+
         currentOffset = nextOffset;
     }
 
     return glyphVariations;
 };
 
-Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, flavor, glyphs, glyphIndex) {
+Parser.prototype.parseTupleVariationStore = function (
+    tableOffset,
+    axisCount,
+    flavor,
+    glyphs,
+    glyphIndex
+) {
     const relativeOffset = this.relativeOffset;
-    
+
     this.relativeOffset = tableOffset;
-    if(flavor === 'cvar') {
-        this.relativeOffset+= 4; // we already parsed the version fields in cvar.mjs directly
+    if (flavor === 'cvar') {
+        this.relativeOffset += 4; // we already parsed the version fields in cvar.mjs directly
     }
 
     // header
     const tupleVariationCount = this.parseUShort();
-    const hasSharedPoints = !!(tupleVariationCount & masks.SHARED_POINT_NUMBERS);
+    const hasSharedPoints = !!(
+        tupleVariationCount & masks.SHARED_POINT_NUMBERS
+    );
     // const reserved = tupleVariationCount & 0x7000;
     const count = tupleVariationCount & masks.COUNT_MASK;
     let dataOffset = this.parseOffset16();
     const headers = [];
     let sharedPoints = [];
-    
-    for(let h = 0; h < count; h++) {
+
+    for (let h = 0; h < count; h++) {
         const headerData = this.parseTupleVariationHeader(axisCount, flavor);
         headers.push(headerData);
     }
-    
+
     if (this.relativeOffset !== tableOffset + dataOffset) {
-        console.warn(`Unexpected offset after parsing tuple variation headers! Expected ${tableOffset + dataOffset}, actually ${this.relativeOffset}`);
+        console.warn(
+            `Unexpected offset after parsing tuple variation headers! Expected ${tableOffset + dataOffset}, actually ${this.relativeOffset}`
+        );
         this.relativeOffset = tableOffset + dataOffset;
-    }    
+    }
 
     if (hasSharedPoints) {
         sharedPoints = this.parsePackedPointNumbers();
@@ -929,22 +1040,24 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
 
     let serializedDataOffset = this.relativeOffset;
 
-    for(let h = 0; h < count; h++) {
+    for (let h = 0; h < count; h++) {
         const header = headers[h];
         this.relativeOffset = serializedDataOffset;
-        
-        if(flavor === 'cvar' && !header.peakTuple) {
-            console.warn('An embedded peak tuple is required in TupleVariationHeaders for the cvar table.');
+
+        if (flavor === 'cvar' && !header.peakTuple) {
+            console.warn(
+                'An embedded peak tuple is required in TupleVariationHeaders for the cvar table.'
+            );
         }
 
         // Note that privatePoints can be undefined, which means that we
         // will use the shared points, an empty array, which means we will
         // use all points, or an array of points.
-        if(header.flags.privatePointNumbers) {
+        if (header.flags.privatePointNumbers) {
             header.privatePoints = this.parsePackedPointNumbers();
         }
         delete header.flags; // we don't need to expose this
-        
+
         const deltasOffset = this.offset;
         const deltasRelativeOffset = this.relativeOffset;
 
@@ -954,9 +1067,11 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
 
             const parseDeltas = () => {
                 let pointsCount = 0;
-                if(flavor === 'gvar') {
-                    pointsCount = header.privatePoints ? header.privatePoints.length : sharedPoints.length;
-                    if(!pointsCount) {
+                if (flavor === 'gvar') {
+                    pointsCount = header.privatePoints
+                        ? header.privatePoints.length
+                        : sharedPoints.length;
+                    if (!pointsCount) {
                         const glyph = glyphs.get(glyphIndex);
                         // make sure the path is available
                         glyph.path;
@@ -964,32 +1079,32 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
                         // add 4 phantom points, see https://learn.microsoft.com/en-us/typography/opentype/spec/tt_instructing_glyphs#phantoms
                         // @TODO: actually generate these points from glyph.getBoundingBox() and glyph.getMetrics(),
                         // as they may be influenced by variation as well
-                        pointsCount+= 4;
+                        pointsCount += 4;
                     }
                 } else if (flavor === 'cvar') {
                     pointsCount = glyphs.length; // glyphs here is actually font.tables.cvt
                 }
-                
+
                 this.offset = deltasOffset;
                 this.relativeOffset = deltasRelativeOffset;
                 _deltas = this.parsePackedDeltas(pointsCount);
-                
-                if(flavor === 'gvar') {
+
+                if (flavor === 'gvar') {
                     _deltasY = this.parsePackedDeltas(pointsCount);
                 }
             };
 
             return {
                 configurable: true,
-        
-                get: function() {
-                    if(_deltas === undefined) parseDeltas();
+
+                get: function () {
+                    if (_deltas === undefined) parseDeltas();
                     return propertyName === 'deltasY' ? _deltasY : _deltas;
                 },
-        
-                set: function(deltas) {
-                    if(_deltas === undefined) parseDeltas();
-                    if(propertyName === 'deltasY') {
+
+                set: function (deltas) {
+                    if (_deltas === undefined) parseDeltas();
+                    if (propertyName === 'deltasY') {
                         _deltasY = deltas;
                     } else {
                         _deltas = deltas;
@@ -998,9 +1113,17 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
             };
         };
 
-        Object.defineProperty(header, 'deltas', defineDeltas.call(this, 'deltas'));
-        if(flavor === 'gvar') {
-            Object.defineProperty(header, 'deltasY', defineDeltas.call(this, 'deltasY'));
+        Object.defineProperty(
+            header,
+            'deltas',
+            defineDeltas.call(this, 'deltas')
+        );
+        if (flavor === 'gvar') {
+            Object.defineProperty(
+                header,
+                'deltasY',
+                defineDeltas.call(this, 'deltasY')
+            );
         }
 
         serializedDataOffset += header.variationDataSize;
@@ -1009,7 +1132,7 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
 
     this.relativeOffset = relativeOffset;
     const result = {
-        headers,
+        headers
     };
 
     result.sharedPoints = sharedPoints;
@@ -1017,7 +1140,7 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
     return result;
 };
 
-Parser.prototype.parseTupleVariationHeader = function(axisCount, flavor) {
+Parser.prototype.parseTupleVariationHeader = function (axisCount, flavor) {
     const variationDataSize = this.parseUShort();
     const tupleIndex = this.parseUShort();
 
@@ -1025,11 +1148,19 @@ Parser.prototype.parseTupleVariationHeader = function(axisCount, flavor) {
     const intermediateRegion = !!(tupleIndex & masks.INTERMEDIATE_REGION);
     const privatePointNumbers = !!(tupleIndex & masks.PRIVATE_POINT_NUMBERS);
     // const reserved = tupleIndex & 0x1000;
-    const sharedTupleRecordsIndex = embeddedPeakTuple ? undefined : tupleIndex & masks.TUPLE_INDEX_MASK;
+    const sharedTupleRecordsIndex = embeddedPeakTuple
+        ? undefined
+        : tupleIndex & masks.TUPLE_INDEX_MASK;
 
-    const peakTuple = embeddedPeakTuple ? this.parseTupleRecords(1, axisCount)[0] : undefined;
-    const intermediateStartTuple = intermediateRegion ? this.parseTupleRecords(1, axisCount)[0] : undefined;
-    const intermediateEndTuple = intermediateRegion ? this.parseTupleRecords(1, axisCount)[0] : undefined;
+    const peakTuple = embeddedPeakTuple
+        ? this.parseTupleRecords(1, axisCount)[0]
+        : undefined;
+    const intermediateStartTuple = intermediateRegion
+        ? this.parseTupleRecords(1, axisCount)[0]
+        : undefined;
+    const intermediateEndTuple = intermediateRegion
+        ? this.parseTupleRecords(1, axisCount)[0]
+        : undefined;
 
     const result = {
         variationDataSize,
@@ -1039,22 +1170,22 @@ Parser.prototype.parseTupleVariationHeader = function(axisCount, flavor) {
         flags: {
             embeddedPeakTuple,
             intermediateRegion,
-            privatePointNumbers,
+            privatePointNumbers
         }
     };
 
-    if(flavor === 'gvar') {
+    if (flavor === 'gvar') {
         result.sharedTupleRecordsIndex = sharedTupleRecordsIndex;
     }
 
     return result;
 };
 
-Parser.prototype.parsePackedPointNumbers = function() {
+Parser.prototype.parsePackedPointNumbers = function () {
     const countByte1 = this.parseByte();
     const points = [];
     let totalPointCount = countByte1;
-    
+
     if (countByte1 >= 128) {
         // High bit is set, need to read a second byte and combine.
         const countByte2 = this.parseByte();
@@ -1062,7 +1193,8 @@ Parser.prototype.parsePackedPointNumbers = function() {
         // Combine as big-endian uint16, with high bit of the first byte cleared.
         // This is done by masking the first byte with 0x7F (to clear the high bit)
         // and then shifting it left by 8 bits before adding the second byte.
-        totalPointCount = ((countByte1 & masks.POINT_RUN_COUNT_MASK) << 8) | countByte2;
+        totalPointCount =
+            ((countByte1 & masks.POINT_RUN_COUNT_MASK) << 8) | countByte2;
     }
 
     // A point count of 0 is a special signal meaning "all points in the glyph are
@@ -1095,17 +1227,17 @@ Parser.prototype.parsePackedPointNumbers = function() {
     return points;
 };
 
-Parser.prototype.parsePackedDeltas = function(expectedCount) {
+Parser.prototype.parsePackedDeltas = function (expectedCount) {
     const deltas = [];
-    
+
     while (deltas.length < expectedCount) {
         const controlByte = this.parseByte();
         const zeroData = !!(controlByte & masks.DELTAS_ARE_ZERO);
         const deltaWords = !!(controlByte & masks.DELTAS_ARE_WORDS);
         const runCount = (controlByte & masks.DELTA_RUN_COUNT_MASK) + 1;
-        
+
         for (let i = 0; i < runCount && deltas.length < expectedCount; i++) {
-            if(zeroData) {
+            if (zeroData) {
                 deltas.push(0);
             } else if (deltaWords) {
                 deltas.push(this.parseShort());
@@ -1131,7 +1263,7 @@ export default {
     getOffset,
     getBytes,
     bytesToString,
-    Parser,
+    Parser
 };
 
 export { Parser };

@@ -1,7 +1,7 @@
 import assert from 'assert';
 import { hex, unhex } from '../testutil.mjs';
 import fvar from '../../src/tables/fvar.mjs';
-import { Font, parse } from '../../src/opentype.mjs';
+import { Font, parse } from '../../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 

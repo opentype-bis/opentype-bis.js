@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { Font, Glyph, Path } from '../src/opentype.mjs';
+import { Font, Glyph, Path } from '../src/opentype-bis.mjs';
 import FeatureQuery from '../src/features/featureQuery.mjs';
 import { ContextParams } from '../src/tokenizer.mjs';
 

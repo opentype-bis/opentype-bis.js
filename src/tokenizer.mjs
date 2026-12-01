@@ -10,8 +10,6 @@ function Token(char) {
     this.char = char;
     this.state = {};
     this.activeState = null;
-
-
 }
 
 /**
@@ -76,12 +74,22 @@ function Event(eventId) {
  */
 function initializeCoreEvents(events) {
     const coreEvents = [
-        'start', 'end', 'next', 'newToken', 'contextStart',
-        'contextEnd', 'insertToken', 'removeToken', 'removeRange',
-        'replaceToken', 'replaceRange', 'composeRUD', 'updateContextsRanges'
+        'start',
+        'end',
+        'next',
+        'newToken',
+        'contextStart',
+        'contextEnd',
+        'insertToken',
+        'removeToken',
+        'removeRange',
+        'replaceToken',
+        'replaceRange',
+        'composeRUD',
+        'updateContextsRanges'
     ];
 
-    for(let i = 0; i < coreEvents.length; i++) {
+    for (let i = 0; i < coreEvents.length; i++) {
         const eventId = coreEvents[i];
         Object.defineProperty(this.events, eventId, {
             value: new Event(eventId)
@@ -89,7 +97,7 @@ function initializeCoreEvents(events) {
     }
 
     if (events) {
-        for(let i = 0; i < coreEvents.length; i++) {
+        for (let i = 0; i < coreEvents.length; i++) {
             const eventId = coreEvents[i];
             const event = events[eventId];
             if (typeof event === 'function') {
@@ -98,14 +106,16 @@ function initializeCoreEvents(events) {
         }
     }
     const requiresContextUpdate = [
-        'insertToken', 'removeToken', 'removeRange',
-        'replaceToken', 'replaceRange', 'composeRUD'
+        'insertToken',
+        'removeToken',
+        'removeRange',
+        'replaceToken',
+        'replaceRange',
+        'composeRUD'
     ];
-    for(let i = 0; i < requiresContextUpdate.length; i++) {
+    for (let i = 0; i < requiresContextUpdate.length; i++) {
         const eventId = requiresContextUpdate[i];
-        this.events[eventId].subscribe(
-            this.updateContextsRanges
-        );
+        this.events[eventId].subscribe(this.updateContextsRanges);
     }
 }
 
@@ -128,7 +138,7 @@ function Tokenizer(events) {
  * @param {string} key state item key
  * @param {any} value state item value
  */
-Token.prototype.setState = function(key, value) {
+Token.prototype.setState = function (key, value) {
     this.state[key] = value;
     this.activeState = { key, value: this.state[key] };
     return this.activeState;
@@ -142,7 +152,7 @@ Token.prototype.getState = function (stateId) {
  * Checks if an index exists in the tokens list.
  * @param {number} index token index
  */
-Tokenizer.prototype.inboundIndex = function(index) {
+Tokenizer.prototype.inboundIndex = function (index) {
     return index >= 0 && index < this.tokens.length;
 };
 
@@ -153,20 +163,19 @@ Tokenizer.prototype.inboundIndex = function(index) {
  */
 Tokenizer.prototype.composeRUD = function (RUDs) {
     const silent = true;
-    const state = RUDs.map(RUD => (
+    const state = RUDs.map((RUD) =>
         this[RUD[0]].apply(this, RUD.slice(1).concat(silent))
-    ));
-    const hasFAILObject = obj => (
-        typeof obj === 'object' &&
-        Object.prototype.hasOwnProperty.call(obj, 'FAIL')
     );
+    const hasFAILObject = (obj) =>
+        typeof obj === 'object' &&
+        Object.prototype.hasOwnProperty.call(obj, 'FAIL');
     if (state.every(hasFAILObject)) {
         return {
-            FAIL: 'composeRUD: one or more operations hasn\'t completed successfully',
+            FAIL: "composeRUD: one or more operations hasn't completed successfully",
             report: state.filter(hasFAILObject)
         };
     }
-    this.dispatch('composeRUD', [state.filter(op => !hasFAILObject(op))]);
+    this.dispatch('composeRUD', [state.filter((op) => !hasFAILObject(op))]);
 };
 
 /**
@@ -176,14 +185,21 @@ Tokenizer.prototype.composeRUD = function (RUDs) {
  * @param {token} tokens a list of tokens to replace
  * @param {boolean} silent dispatch events and update context ranges
  */
-Tokenizer.prototype.replaceRange = function (startIndex, offset, tokens, silent) {
+Tokenizer.prototype.replaceRange = function (
+    startIndex,
+    offset,
+    tokens,
+    silent
+) {
     offset = offset !== null ? offset : this.tokens.length;
-    const isTokenType = tokens.every(token => token instanceof Token);
+    const isTokenType = tokens.every((token) => token instanceof Token);
     if (!isNaN(startIndex) && this.inboundIndex(startIndex) && isTokenType) {
         const replaced = this.tokens.splice.apply(
-            this.tokens, [startIndex, offset].concat(tokens)
+            this.tokens,
+            [startIndex, offset].concat(tokens)
         );
-        if (!silent) this.dispatch('replaceToken', [startIndex, offset, tokens]);
+        if (!silent)
+            this.dispatch('replaceToken', [startIndex, offset, tokens]);
         return [replaced, tokens];
     } else {
         return { FAIL: 'replaceRange: invalid tokens or startIndex.' };
@@ -212,7 +228,7 @@ Tokenizer.prototype.replaceToken = function (index, token, silent) {
  * @param {number} offset range offset
  * @param {boolean} silent dispatch events and update context ranges
  */
-Tokenizer.prototype.removeRange = function(startIndex, offset, silent) {
+Tokenizer.prototype.removeRange = function (startIndex, offset, silent) {
     offset = !isNaN(offset) ? offset : this.tokens.length;
     const tokens = this.tokens.splice(startIndex, offset);
     if (!silent) this.dispatch('removeRange', [tokens, startIndex, offset]);
@@ -224,7 +240,7 @@ Tokenizer.prototype.removeRange = function(startIndex, offset, silent) {
  * @param {number} index token index
  * @param {boolean} silent dispatch events and update context ranges
  */
-Tokenizer.prototype.removeToken = function(index, silent) {
+Tokenizer.prototype.removeToken = function (index, silent) {
     if (!isNaN(index) && this.inboundIndex(index)) {
         const token = this.tokens.splice(index, 1);
         if (!silent) this.dispatch('removeToken', [token, index]);
@@ -241,13 +257,9 @@ Tokenizer.prototype.removeToken = function(index, silent) {
  * @param {boolean} silent dispatch events and update context ranges
  */
 Tokenizer.prototype.insertToken = function (tokens, index, silent) {
-    const tokenType = tokens.every(
-        token => token instanceof Token
-    );
+    const tokenType = tokens.every((token) => token instanceof Token);
     if (tokenType) {
-        this.tokens.splice.apply(
-            this.tokens, [index, 0].concat(tokens)
-        );
+        this.tokens.splice.apply(this.tokens, [index, 0].concat(tokens));
         if (!silent) this.dispatch('insertToken', [tokens, index]);
         return tokens;
     } else {
@@ -261,13 +273,16 @@ Tokenizer.prototype.insertToken = function (tokens, index, silent) {
  * @param {function} condition a predicate function that returns true or false
  * @param {function} modifier a function to update token state
  */
-Tokenizer.prototype.registerModifier = function(modifierId, condition, modifier) {
-    this.events.newToken.subscribe(function(token, contextParams) {
+Tokenizer.prototype.registerModifier = function (
+    modifierId,
+    condition,
+    modifier
+) {
+    this.events.newToken.subscribe(function (token, contextParams) {
         const conditionParams = [token, contextParams];
-        const canApplyModifier = (
+        const canApplyModifier =
             condition === null ||
-            condition.apply(this, conditionParams) === true
-        );
+            condition.apply(this, conditionParams) === true;
         const modifierParams = [token, contextParams];
         if (canApplyModifier) {
             let newStateValue = modifier.apply(this, modifierParams);
@@ -283,9 +298,9 @@ Tokenizer.prototype.registerModifier = function(modifierId, condition, modifier)
  */
 Event.prototype.subscribe = function (eventHandler) {
     if (typeof eventHandler === 'function') {
-        return ((this.subscribers.push(eventHandler)) - 1);
+        return this.subscribers.push(eventHandler) - 1;
     } else {
-        return { FAIL: `invalid '${this.eventId}' event handler`};
+        return { FAIL: `invalid '${this.eventId}' event handler` };
     }
 };
 
@@ -301,7 +316,7 @@ Event.prototype.unsubscribe = function (subsId) {
  * Sets context params current value index
  * @param {number} index context params current value index
  */
-ContextParams.prototype.setCurrentIndex = function(index) {
+ContextParams.prototype.setCurrentIndex = function (index) {
     this.index = index;
     this.current = this.context[index];
     this.backtrack = this.context.slice(0, index);
@@ -317,11 +332,11 @@ ContextParams.prototype.setCurrentIndex = function(index) {
  */
 ContextParams.prototype.get = function (offset) {
     switch (true) {
-        case (offset === 0):
+        case offset === 0:
             return this.current;
-        case (offset < 0 && Math.abs(offset) <= this.backtrack.length):
+        case offset < 0 && Math.abs(offset) <= this.backtrack.length:
             return this.backtrack.slice(offset)[0];
-        case (offset > 0 && offset <= this.lookahead.length):
+        case offset > 0 && offset <= this.lookahead.length:
             return this.lookahead[offset - 1];
         default:
             return null;
@@ -334,10 +349,9 @@ ContextParams.prototype.get = function (offset) {
  */
 Tokenizer.prototype.rangeToText = function (range) {
     if (range instanceof ContextRange) {
-        return (
-            this.getRangeTokens(range)
-                .map(token => token.char).join('')
-        );
+        return this.getRangeTokens(range)
+            .map((token) => token.char)
+            .join('');
     }
 };
 
@@ -345,7 +359,7 @@ Tokenizer.prototype.rangeToText = function (range) {
  * Converts all tokens into a string
  */
 Tokenizer.prototype.getText = function () {
-    return this.tokens.map(token => token.char).join('');
+    return this.tokens.map((token) => token.char).join('');
 };
 
 /**
@@ -362,7 +376,7 @@ Tokenizer.prototype.getContext = function (contextName) {
  * @param {string} eventName event name to subscribe to
  * @param {function} eventHandler a function to be invoked on event
  */
-Tokenizer.prototype.on = function(eventName, eventHandler) {
+Tokenizer.prototype.on = function (eventName, eventHandler) {
     const event = this.events[eventName];
     if (event) {
         return event.subscribe(eventHandler);
@@ -376,10 +390,10 @@ Tokenizer.prototype.on = function(eventName, eventHandler) {
  * @param {string} eventName event name
  * @param {any} args event handler arguments
  */
-Tokenizer.prototype.dispatch = function(eventName, args) {
+Tokenizer.prototype.dispatch = function (eventName, args) {
     const event = this.events[eventName];
     if (event instanceof Event) {
-        for(let i = 0; i < event.subscribers.length; i++) {
+        for (let i = 0; i < event.subscribers.length; i++) {
             const subscriber = event.subscribers[i];
             subscriber.apply(this, args || []);
         }
@@ -393,21 +407,27 @@ Tokenizer.prototype.dispatch = function(eventName, args) {
  * @param {function} contextEndCheck  a predicate function that returns true on context end
  * TODO: call tokenize on registration to update context ranges with the new context.
  */
-Tokenizer.prototype.registerContextChecker = function(contextName, contextStartCheck, contextEndCheck) {
-    if (this.getContext(contextName)) return {
-        FAIL:
-        `context name '${contextName}' is already registered.`
-    };
-    if (typeof contextStartCheck !== 'function') return {
-        FAIL:
-        'missing context start check.'
-    };
-    if (typeof contextEndCheck !== 'function') return {
-        FAIL:
-        'missing context end check.'
-    };
+Tokenizer.prototype.registerContextChecker = function (
+    contextName,
+    contextStartCheck,
+    contextEndCheck
+) {
+    if (this.getContext(contextName))
+        return {
+            FAIL: `context name '${contextName}' is already registered.`
+        };
+    if (typeof contextStartCheck !== 'function')
+        return {
+            FAIL: 'missing context start check.'
+        };
+    if (typeof contextEndCheck !== 'function')
+        return {
+            FAIL: 'missing context end check.'
+        };
     const contextCheckers = new ContextChecker(
-        contextName, contextStartCheck, contextEndCheck
+        contextName,
+        contextStartCheck,
+        contextEndCheck
     );
     this.registeredContexts[contextName] = contextCheckers;
     this.contextCheckers.push(contextCheckers);
@@ -418,19 +438,16 @@ Tokenizer.prototype.registerContextChecker = function(contextName, contextStartC
  * Gets a context range tokens
  * @param {contextRange} range a context range
  */
-Tokenizer.prototype.getRangeTokens = function(range) {
+Tokenizer.prototype.getRangeTokens = function (range) {
     const endIndex = range.startIndex + range.endOffset;
-    return [].concat(
-        this.tokens
-            .slice(range.startIndex, endIndex)
-    );
+    return [].concat(this.tokens.slice(range.startIndex, endIndex));
 };
 
 /**
  * Gets the ranges of a context
  * @param {string} contextName context name
  */
-Tokenizer.prototype.getContextRanges = function(contextName) {
+Tokenizer.prototype.getContextRanges = function (contextName) {
     const context = this.getContext(contextName);
     if (context) {
         return context.ranges;
@@ -445,7 +462,12 @@ Tokenizer.prototype.getContextRanges = function(contextName) {
 Tokenizer.prototype.resetContextsRanges = function () {
     const registeredContexts = this.registeredContexts;
     for (const contextName in registeredContexts) {
-        if (Object.prototype.hasOwnProperty.call(registeredContexts, contextName)) {
+        if (
+            Object.prototype.hasOwnProperty.call(
+                registeredContexts,
+                contextName
+            )
+        ) {
             const context = registeredContexts[contextName];
             context.ranges = [];
         }
@@ -457,7 +479,7 @@ Tokenizer.prototype.resetContextsRanges = function () {
  */
 Tokenizer.prototype.updateContextsRanges = function () {
     this.resetContextsRanges();
-    const chars = this.tokens.map(token => token.char);
+    const chars = this.tokens.map((token) => token.char);
     for (let i = 0; i < chars.length; i++) {
         const contextParams = new ContextParams(chars, i);
         this.runContextCheck(contextParams);
@@ -484,9 +506,9 @@ Tokenizer.prototype.setEndOffset = function (offset, contextName) {
  * Runs a context check on the current context
  * @param {contextParams} contextParams current context params
  */
-Tokenizer.prototype.runContextCheck = function(contextParams) {
+Tokenizer.prototype.runContextCheck = function (contextParams) {
     const index = contextParams.index;
-    for(let i = 0; i < this.contextCheckers.length; i++) {
+    for (let i = 0; i < this.contextCheckers.length; i++) {
         const contextChecker = this.contextCheckers[i];
         let contextName = contextChecker.contextName;
         let openRange = this.getContext(contextName).openRange;
@@ -496,7 +518,7 @@ Tokenizer.prototype.runContextCheck = function(contextParams) {
             this.dispatch('contextStart', [contextName, index]);
         }
         if (!!openRange && contextChecker.checkEnd(contextParams)) {
-            const offset = (index - openRange.startIndex) + 1;
+            const offset = index - openRange.startIndex + 1;
             const range = this.setEndOffset(offset, contextName);
             this.dispatch('contextEnd', [contextName, range]);
         }

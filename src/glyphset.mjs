@@ -5,7 +5,7 @@ import Glyph from './glyph.mjs';
 // Define a property on the glyph that depends on the path being loaded.
 function defineDependentProperty(glyph, externalName, internalName) {
     Object.defineProperty(glyph, externalName, {
-        get: function() {
+        get: function () {
             // Request the path property to make sure the path is loaded.
             // optimization: do it only when the internal property is undefined,
             // in order to prevent unnecessary computations, as well endless loops
@@ -13,7 +13,7 @@ function defineDependentProperty(glyph, externalName, internalName) {
             typeof this[internalName] === 'undefined' && this.path; // jshint ignore:line
             return this[internalName];
         },
-        set: function(newValue) {
+        set: function (newValue) {
             this[internalName] = newValue;
         },
         enumerable: true,
@@ -25,7 +25,7 @@ function defineDependentProperty(glyph, externalName, internalName) {
  * A GlyphSet represents all glyphs available in the font, but modelled using
  * a deferred glyph loader, for retrieving glyphs only once they are absolutely
  * necessary, to keep the memory footprint down.
- * @exports opentype.GlyphSet
+ * @exports GlyphSet
  * @class
  * @param {opentype.Font}
  * @param {Array}
@@ -44,11 +44,11 @@ function GlyphSet(font, glyphs) {
     this.length = (glyphs && glyphs.length) || 0;
 }
 
-if(typeof Symbol !== 'undefined' && Symbol.iterator) {
+if (typeof Symbol !== 'undefined' && Symbol.iterator) {
     /**
      * @return {opentype.GlyphSet[Symbol.iterator]}
      */
-    GlyphSet.prototype[Symbol.iterator] = function*() {
+    GlyphSet.prototype[Symbol.iterator] = function* () {
         for (let i = 0; i < this.length; i++) {
             yield this.get(i);
         }
@@ -59,7 +59,7 @@ if(typeof Symbol !== 'undefined' && Symbol.iterator) {
  * @param  {number} index
  * @return {opentype.Glyph | undefined}
  */
-GlyphSet.prototype.get = function(index) {
+GlyphSet.prototype.get = function (index) {
     // this.glyphs[index] is 'undefined' when low memory mode is on. glyph is pushed on request only.
     if (this.font._push && this.glyphs[index] === undefined) {
         this.font._push(index);
@@ -81,8 +81,10 @@ GlyphSet.prototype.get = function(index) {
             glyph.name = this.font.glyphNames.glyphIndexToName(index);
         }
 
-        this.glyphs[index].advanceWidth = this.font._hmtxTableData[index].advanceWidth;
-        this.glyphs[index].leftSideBearing = this.font._hmtxTableData[index].leftSideBearing;
+        this.glyphs[index].advanceWidth =
+            this.font._hmtxTableData[index].advanceWidth;
+        this.glyphs[index].leftSideBearing =
+            this.font._hmtxTableData[index].leftSideBearing;
     } else {
         if (typeof this.glyphs[index] === 'function') {
             this.glyphs[index] = this.glyphs[index]();
@@ -96,7 +98,7 @@ GlyphSet.prototype.get = function(index) {
  * @param  {number} index
  * @param  {Object}
  */
-GlyphSet.prototype.push = function(index, loader) {
+GlyphSet.prototype.push = function (index, loader) {
     this.glyphs[index] = loader;
     this.length++;
 };
@@ -108,7 +110,7 @@ GlyphSet.prototype.push = function(index, loader) {
  * @return {opentype.Glyph}
  */
 function glyphLoader(font, index) {
-    return new Glyph({index: index, font: font});
+    return new Glyph({ index: index, font: font });
 }
 
 /**
@@ -125,10 +127,10 @@ function glyphLoader(font, index) {
  * @return {opentype.Glyph}
  */
 function ttfGlyphLoader(font, index, parseGlyph, data, position, buildPath) {
-    return function() {
-        const glyph = new Glyph({index: index, font: font});
+    return function () {
+        const glyph = new Glyph({ index: index, font: font });
 
-        glyph.path = function() {
+        glyph.path = function () {
             parseGlyph(glyph, data, position);
             const path = buildPath(font.glyphs, glyph);
             path.unitsPerEm = font.unitsPerEm;
@@ -141,7 +143,7 @@ function ttfGlyphLoader(font, index, parseGlyph, data, position, buildPath) {
         defineDependentProperty(glyph, 'yMin', '_yMin');
         defineDependentProperty(glyph, 'yMax', '_yMax');
         defineDependentProperty(glyph, 'points', '_points');
-        
+
         return glyph;
     };
 }
@@ -154,10 +156,10 @@ function ttfGlyphLoader(font, index, parseGlyph, data, position, buildPath) {
  * @return {opentype.Glyph}
  */
 function cffGlyphLoader(font, index, parseCFFCharstring, charstring, version) {
-    return function() {
-        const glyph = new Glyph({index: index, font: font});
+    return function () {
+        const glyph = new Glyph({ index: index, font: font });
 
-        glyph.path = function() {
+        glyph.path = function () {
             const path = parseCFFCharstring(font, glyph, charstring, version);
             path.unitsPerEm = font.unitsPerEm;
             return path;

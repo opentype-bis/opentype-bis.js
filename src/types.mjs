@@ -7,27 +7,27 @@ const LIMIT16 = 32768; // The limit at which a 16-bit number switches signs == 2
 const LIMIT32 = 2147483648; // The limit at which a 32-bit number switches signs == 2 ^ 31
 
 const MIN_16_16 = -(1 << 15); // lower limit for floats in 16.16 representation
-const MAX_16_16 = (1 << 15) - 1 + (1 / (1 << 16)); // upper limit for floats in 16.16 representation
+const MAX_16_16 = (1 << 15) - 1 + 1 / (1 << 16); // upper limit for floats in 16.16 representation
 
 /**
- * @exports opentype.decode
+ * @exports decode
  * @class
  */
 const decode = {};
 /**
- * @exports opentype.encode
+ * @exports encode
  * @class
  */
 const encode = {};
 /**
- * @exports opentype.sizeOf
+ * @exports sizeOf
  * @class
  */
 const sizeOf = {};
 
 // Return a function that always returns the same value.
 function constant(v) {
-    return function() {
+    return function () {
         return v;
     };
 }
@@ -39,8 +39,11 @@ function constant(v) {
  * @param {number}
  * @returns {Array}
  */
-encode.BYTE = function(v) {
-    check.argument(v >= 0 && v <= 255, 'Byte value should be between 0 and 255.');
+encode.BYTE = function (v) {
+    check.argument(
+        v >= 0 && v <= 255,
+        'Byte value should be between 0 and 255.'
+    );
     return [v];
 };
 /**
@@ -54,7 +57,7 @@ sizeOf.BYTE = constant(1);
  * @param {string}
  * @returns {Array}
  */
-encode.CHAR = function(v) {
+encode.CHAR = function (v) {
     return [v.charCodeAt(0)];
 };
 
@@ -69,10 +72,12 @@ sizeOf.CHAR = constant(1);
  * @param {string}
  * @returns {Array}
  */
-encode.CHARARRAY = function(v) {
+encode.CHARARRAY = function (v) {
     if (v === null || typeof v === 'undefined') {
         v = '';
-        console.warn('CHARARRAY with undefined or null value encountered and treated as an empty string. This is probably caused by a missing glyph name.');
+        console.warn(
+            'CHARARRAY with undefined or null value encountered and treated as an empty string. This is probably caused by a missing glyph name.'
+        );
     }
     const b = [];
     for (let i = 0; i < v.length; i += 1) {
@@ -86,7 +91,7 @@ encode.CHARARRAY = function(v) {
  * @param {Array}
  * @returns {number}
  */
-sizeOf.CHARARRAY = function(v) {
+sizeOf.CHARARRAY = function (v) {
     if (typeof v === 'undefined') {
         return 0;
     }
@@ -98,8 +103,8 @@ sizeOf.CHARARRAY = function(v) {
  * @param {number}
  * @returns {Array}
  */
-encode.USHORT = function(v) {
-    return [(v >> 8) & 0xFF, v & 0xFF];
+encode.USHORT = function (v) {
+    return [(v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -113,13 +118,13 @@ sizeOf.USHORT = constant(2);
  * @param {number}
  * @returns {Array}
  */
-encode.SHORT = function(v) {
+encode.SHORT = function (v) {
     // Two's complement
     if (v >= LIMIT16) {
         v = -(2 * LIMIT16 - v);
     }
 
-    return [(v >> 8) & 0xFF, v & 0xFF];
+    return [(v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -133,8 +138,8 @@ sizeOf.SHORT = constant(2);
  * @param {number}
  * @returns {Array}
  */
-encode.UINT24 = function(v) {
-    return [(v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];
+encode.UINT24 = function (v) {
+    return [(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -148,8 +153,8 @@ sizeOf.UINT24 = constant(3);
  * @param {number}
  * @returns {Array}
  */
-encode.ULONG = function(v) {
-    return [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];
+encode.ULONG = function (v) {
+    return [(v >> 24) & 0xff, (v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -163,13 +168,13 @@ sizeOf.ULONG = constant(4);
  * @param {number}
  * @returns {Array}
  */
-encode.LONG = function(v) {
+encode.LONG = function (v) {
     // Two's complement
     if (v >= LIMIT32) {
         v = -(2 * LIMIT32 - v);
     }
 
-    return [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];
+    return [(v >> 24) & 0xff, (v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -181,9 +186,11 @@ sizeOf.LONG = constant(4);
 /**
  * Convert a 64-bit JavaScript float to a 32-bit signed fixed-point number (16.16)
  */
-encode.FLOAT = function(v) {
+encode.FLOAT = function (v) {
     if (v > MAX_16_16 || v < MIN_16_16) {
-        throw new Error(`Value ${v} is outside the range of representable values in 16.16 format`);
+        throw new Error(
+            `Value ${v} is outside the range of representable values in 16.16 format`
+        );
     }
     const fixedValue = Math.round(v * (1 << 16)) << 0; // Round to nearest multiple of 1/(1<<16)
     return encode.ULONG(fixedValue);
@@ -199,7 +206,7 @@ sizeOf.FWORD = sizeOf.SHORT;
 encode.UFWORD = encode.USHORT;
 sizeOf.UFWORD = sizeOf.USHORT;
 
-encode.F2DOT14 = function(v) {
+encode.F2DOT14 = function (v) {
     return encode.USHORT(v * 16384);
 };
 sizeOf.F2DOT14 = sizeOf.USHORT;
@@ -209,9 +216,18 @@ sizeOf.F2DOT14 = sizeOf.USHORT;
  * @param {number}
  * @returns {Array}
  */
-encode.LONGDATETIME = function(v) {
+encode.LONGDATETIME = function (v) {
     // FIXME: at some point we need to support dates >2038 using the full 64bit
-    return [0, 0, 0, 0, (v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];
+    return [
+        0,
+        0,
+        0,
+        0,
+        (v >> 24) & 0xff,
+        (v >> 16) & 0xff,
+        (v >> 8) & 0xff,
+        v & 0xff
+    ];
 };
 
 /**
@@ -225,12 +241,9 @@ sizeOf.LONGDATETIME = constant(8);
  * @param {string}
  * @returns {Array}
  */
-encode.TAG = function(v) {
+encode.TAG = function (v) {
     check.argument(v.length === 4, 'Tag should be exactly 4 ASCII characters.');
-    return [v.charCodeAt(0),
-        v.charCodeAt(1),
-        v.charCodeAt(2),
-        v.charCodeAt(3)];
+    return [v.charCodeAt(0), v.charCodeAt(1), v.charCodeAt(2), v.charCodeAt(3)];
 };
 
 /**
@@ -259,15 +272,15 @@ sizeOf.SID = sizeOf.USHORT;
  * @param {number}
  * @returns {Array}
  */
-encode.NUMBER = function(v) {
+encode.NUMBER = function (v) {
     if (v >= -107 && v <= 107) {
         return [v + 139];
     } else if (v >= 108 && v <= 1131) {
         v = v - 108;
-        return [(v >> 8) + 247, v & 0xFF];
+        return [(v >> 8) + 247, v & 0xff];
     } else if (v >= -1131 && v <= -108) {
         v = -v - 108;
-        return [(v >> 8) + 251, v & 0xFF];
+        return [(v >> 8) + 251, v & 0xff];
     } else if (v >= -32768 && v <= 32767) {
         return encode.NUMBER16(v);
     } else {
@@ -279,7 +292,7 @@ encode.NUMBER = function(v) {
  * @param {number}
  * @returns {number}
  */
-sizeOf.NUMBER = function(v) {
+sizeOf.NUMBER = function (v) {
     return encode.NUMBER(v).length;
 };
 
@@ -289,8 +302,8 @@ sizeOf.NUMBER = function(v) {
  * @param {number}
  * @returns {Array}
  */
-encode.NUMBER16 = function(v) {
-    return [28, (v >> 8) & 0xFF, v & 0xFF];
+encode.NUMBER16 = function (v) {
+    return [28, (v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -306,8 +319,8 @@ sizeOf.NUMBER16 = constant(3);
  * @param {number}
  * @returns {Array}
  */
-encode.NUMBER32 = function(v) {
-    return [29, (v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];
+encode.NUMBER32 = function (v) {
+    return [29, (v >> 24) & 0xff, (v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff];
 };
 
 /**
@@ -320,7 +333,7 @@ sizeOf.NUMBER32 = constant(5);
  * @param {number}
  * @returns {Array}
  */
-encode.REAL = function(v) {
+encode.REAL = function (v) {
     let value = v.toString();
 
     // Some numbers use an epsilon to encode the value. (e.g. JavaScript will store 0.0000001 as 1e-7)
@@ -345,7 +358,7 @@ encode.REAL = function(v) {
         }
     }
 
-    nibbles += (nibbles.length & 1) ? 'f' : 'ff';
+    nibbles += nibbles.length & 1 ? 'f' : 'ff';
     const out = [30];
     for (let i = 0, ii = nibbles.length; i < ii; i += 2) {
         out.push(parseInt(nibbles.substr(i, 2), 16));
@@ -358,7 +371,7 @@ encode.REAL = function(v) {
  * @param {number}
  * @returns {number}
  */
-sizeOf.REAL = function(v) {
+sizeOf.REAL = function (v) {
     return encode.REAL(v).length;
 };
 
@@ -374,7 +387,7 @@ sizeOf.STRING = sizeOf.CHARARRAY;
  * @param {number} numBytes
  * @returns {string}
  */
-decode.UTF8 = function(data, offset, numBytes) {
+decode.UTF8 = function (data, offset, numBytes) {
     const codePoints = [];
     const numChars = numBytes;
     for (let j = 0; j < numChars; j++, offset += 1) {
@@ -390,7 +403,7 @@ decode.UTF8 = function(data, offset, numBytes) {
  * @param {number} numBytes
  * @returns {string}
  */
-decode.UTF16 = function(data, offset, numBytes) {
+decode.UTF16 = function (data, offset, numBytes) {
     const codePoints = [];
     const numChars = numBytes / 2;
     for (let j = 0; j < numChars; j++, offset += 2) {
@@ -405,12 +418,12 @@ decode.UTF16 = function(data, offset, numBytes) {
  * @param {string}
  * @returns {Array}
  */
-encode.UTF16 = function(v) {
+encode.UTF16 = function (v) {
     const b = [];
     for (let i = 0; i < v.length; i += 1) {
         const codepoint = v.charCodeAt(i);
-        b[b.length] = (codepoint >> 8) & 0xFF;
-        b[b.length] = codepoint & 0xFF;
+        b[b.length] = (codepoint >> 8) & 0xff;
+        b[b.length] = codepoint & 0xff;
     }
 
     return b;
@@ -420,7 +433,7 @@ encode.UTF16 = function(v) {
  * @param {string}
  * @returns {number}
  */
-sizeOf.UTF16 = function(v) {
+sizeOf.UTF16 = function (v) {
     return v.length * 2;
 };
 
@@ -438,36 +451,46 @@ sizeOf.UTF16 = function(v) {
  * @private
  */
 export const eightBitMacEncodings = {
-    'x-mac-croatian':  // Python: 'mac_croatian'
-    'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®Š™´¨≠ŽØ∞±≤≥∆µ∂∑∏š∫ªºΩžø' +
-    '¿¡¬√ƒ≈Ć«Č… ÀÃÕŒœĐ—“”‘’÷◊©⁄€‹›Æ»–·‚„‰ÂćÁčÈÍÎÏÌÓÔđÒÚÛÙıˆ˜¯πË˚¸Êæˇ',
-    'x-mac-cyrillic':  // Python: 'mac_cyrillic'
-    'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ†°Ґ£§•¶І®©™Ђђ≠Ѓѓ∞±≤≥іµґЈЄєЇїЉљЊњ' +
-    'јЅ¬√ƒ≈∆«»… ЋћЌќѕ–—“”‘’÷„ЎўЏџ№Ёёяабвгдежзийклмнопрстуфхцчшщъыьэю',
-    'x-mac-gaelic': // http://unicode.org/Public/MAPPINGS/VENDORS/APPLE/GAELIC.TXT
-    'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØḂ±≤≥ḃĊċḊḋḞḟĠġṀæø' +
-    'ṁṖṗɼƒſṠ«»… ÀÃÕŒœ–—“”‘’ṡẛÿŸṪ€‹›Ŷŷṫ·Ỳỳ⁊ÂÊÁËÈÍÎÏÌÓÔ♣ÒÚÛÙıÝýŴŵẄẅẀẁẂẃ',
-    'x-mac-greek':  // Python: 'mac_greek'
-    'Ä¹²É³ÖÜ΅àâä΄¨çéèêë£™îï•½‰ôö¦€ùûü†ΓΔΘΛΞΠß®©ΣΪ§≠°·Α±≤≥¥ΒΕΖΗΙΚΜΦΫΨΩ' +
-    'άΝ¬ΟΡ≈Τ«»… ΥΧΆΈœ–―“”‘’÷ΉΊΌΎέήίόΏύαβψδεφγηιξκλμνοπώρστθωςχυζϊϋΐΰ\u00AD',
-    'x-mac-icelandic':  // Python: 'mac_iceland'
-    'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûüÝ°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø' +
-    '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€ÐðÞþý·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ',
-    'x-mac-inuit': // http://unicode.org/Public/MAPPINGS/VENDORS/APPLE/INUIT.TXT
-    'ᐃᐄᐅᐆᐊᐋᐱᐲᐳᐴᐸᐹᑉᑎᑏᑐᑑᑕᑖᑦᑭᑮᑯᑰᑲᑳᒃᒋᒌᒍᒎᒐᒑ°ᒡᒥᒦ•¶ᒧ®©™ᒨᒪᒫᒻᓂᓃᓄᓅᓇᓈᓐᓯᓰᓱᓲᓴᓵᔅᓕᓖᓗ' +
-    'ᓘᓚᓛᓪᔨᔩᔪᔫᔭ… ᔮᔾᕕᕖᕗ–—“”‘’ᕘᕙᕚᕝᕆᕇᕈᕉᕋᕌᕐᕿᖀᖁᖂᖃᖄᖅᖏᖐᖑᖒᖓᖔᖕᙱᙲᙳᙴᙵᙶᖖᖠᖡᖢᖣᖤᖥᖦᕼŁł',
-    'x-mac-ce':  // Python: 'mac_latin2'
-    'ÄĀāÉĄÖÜáąČäčĆćéŹźĎíďĒēĖóėôöõúĚěü†°Ę£§•¶ß®©™ę¨≠ģĮįĪ≤≥īĶ∂∑łĻļĽľĹĺŅ' +
-    'ņŃ¬√ńŇ∆«»… ňŐÕőŌ–—“”‘’÷◊ōŔŕŘ‹›řŖŗŠ‚„šŚśÁŤťÍŽžŪÓÔūŮÚůŰűŲųÝýķŻŁżĢˇ',
-    macintosh:  // Python: 'mac_roman'
-    'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø' +
-    '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›ﬁﬂ‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ',
-    'x-mac-romanian':  // Python: 'mac_romanian'
-    'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ĂȘ∞±≤≥¥µ∂∑∏π∫ªºΩăș' +
-    '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›Țț‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ',
-    'x-mac-turkish':  // Python: 'mac_turkish'
-    'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø' +
-    '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸĞğİıŞş‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙˆ˜¯˘˙˚¸˝˛ˇ'
+    // Python: 'mac_croatian'
+    'x-mac-croatian':
+        'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®Š™´¨≠ŽØ∞±≤≥∆µ∂∑∏š∫ªºΩžø' +
+        '¿¡¬√ƒ≈Ć«Č… ÀÃÕŒœĐ—“”‘’÷◊©⁄€‹›Æ»–·‚„‰ÂćÁčÈÍÎÏÌÓÔđÒÚÛÙıˆ˜¯πË˚¸Êæˇ',
+    // Python: 'mac_cyrillic'
+    'x-mac-cyrillic':
+        'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ†°Ґ£§•¶І®©™Ђђ≠Ѓѓ∞±≤≥іµґЈЄєЇїЉљЊњ' +
+        'јЅ¬√ƒ≈∆«»… ЋћЌќѕ–—“”‘’÷„ЎўЏџ№Ёёяабвгдежзийклмнопрстуфхцчшщъыьэю',
+    // http://unicode.org/Public/MAPPINGS/VENDORS/APPLE/GAELIC.TXT
+    'x-mac-gaelic':
+        'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØḂ±≤≥ḃĊċḊḋḞḟĠġṀæø' +
+        'ṁṖṗɼƒſṠ«»… ÀÃÕŒœ–—“”‘’ṡẛÿŸṪ€‹›Ŷŷṫ·Ỳỳ⁊ÂÊÁËÈÍÎÏÌÓÔ♣ÒÚÛÙıÝýŴŵẄẅẀẁẂẃ',
+    // Python: 'mac_greek'
+    'x-mac-greek':
+        'Ä¹²É³ÖÜ΅àâä΄¨çéèêë£™îï•½‰ôö¦€ùûü†ΓΔΘΛΞΠß®©ΣΪ§≠°·Α±≤≥¥ΒΕΖΗΙΚΜΦΫΨΩ' +
+        'άΝ¬ΟΡ≈Τ«»… ΥΧΆΈœ–―“”‘’÷ΉΊΌΎέήίόΏύαβψδεφγηιξκλμνοπώρστθωςχυζϊϋΐΰ\u00AD',
+    // Python: 'mac_iceland'
+    'x-mac-icelandic':
+        'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûüÝ°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø' +
+        '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€ÐðÞþý·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ',
+    // http://unicode.org/Public/MAPPINGS/VENDORS/APPLE/INUIT.TXT
+    'x-mac-inuit':
+        'ᐃᐄᐅᐆᐊᐋᐱᐲᐳᐴᐸᐹᑉᑎᑏᑐᑑᑕᑖᑦᑭᑮᑯᑰᑲᑳᒃᒋᒌᒍᒎᒐᒑ°ᒡᒥᒦ•¶ᒧ®©™ᒨᒪᒫᒻᓂᓃᓄᓅᓇᓈᓐᓯᓰᓱᓲᓴᓵᔅᓕᓖᓗ' +
+        'ᓘᓚᓛᓪᔨᔩᔪᔫᔭ… ᔮᔾᕕᕖᕗ–—“”‘’ᕘᕙᕚᕝᕆᕇᕈᕉᕋᕌᕐᕿᖀᖁᖂᖃᖄᖅᖏᖐᖑᖒᖓᖔᖕᙱᙲᙳᙴᙵᙶᖖᖠᖡᖢᖣᖤᖥᖦᕼŁł',
+    // Python: 'mac_latin2'
+    'x-mac-ce':
+        'ÄĀāÉĄÖÜáąČäčĆćéŹźĎíďĒēĖóėôöõúĚěü†°Ę£§•¶ß®©™ę¨≠ģĮįĪ≤≥īĶ∂∑łĻļĽľĹĺŅ' +
+        'ņŃ¬√ńŇ∆«»… ňŐÕőŌ–—“”‘’÷◊ōŔŕŘ‹›řŖŗŠ‚„šŚśÁŤťÍŽžŪÓÔūŮÚůŰűŲųÝýķŻŁżĢˇ',
+    // Python: 'mac_roman'
+    macintosh:
+        'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø' +
+        '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›ﬁﬂ‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ',
+    // Python: 'mac_romanian'
+    'x-mac-romanian':
+        'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ĂȘ∞±≤≥¥µ∂∑∏π∫ªºΩăș' +
+        '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›Țț‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ',
+    // Python: 'mac_turkish'
+    'x-mac-turkish':
+        'ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø' +
+        '¿¡¬√ƒ≈∆«»… ÀÃÕŒœ–—“”‘’÷◊ÿŸĞğİıŞş‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔÒÚÛÙˆ˜¯˘˙˚¸˝˛ˇ'
 };
 
 /**
@@ -481,7 +504,7 @@ export const eightBitMacEncodings = {
  * @param {string} encoding
  * @returns {string}
  */
-decode.MACSTRING = function(dataView, offset, dataLength, encoding) {
+decode.MACSTRING = function (dataView, offset, dataLength, encoding) {
     const table = eightBitMacEncodings[encoding];
     if (table === undefined) {
         return undefined;
@@ -492,10 +515,10 @@ decode.MACSTRING = function(dataView, offset, dataLength, encoding) {
         const c = dataView.getUint8(offset + i);
         // In all eight-bit Mac encodings, the characters 0x00..0x7F are
         // mapped to U+0000..U+007F; we only need to look up the others.
-        if (c <= 0x7F) {
+        if (c <= 0x7f) {
             result += String.fromCharCode(c);
         } else {
-            result += table[c & 0x7F];
+            result += table[c & 0x7f];
         }
     }
 
@@ -515,7 +538,7 @@ const getMacEncodingTable = function (encoding) {
     if (!macEncodingCacheKeys) {
         macEncodingCacheKeys = {};
         for (let e in eightBitMacEncodings) {
-            /*jshint -W053 */  // Suppress "Do not use String as a constructor."
+            /*jshint -W053 */ // Suppress "Do not use String as a constructor."
             macEncodingCacheKeys[e] = new String(e);
         }
     }
@@ -562,7 +585,7 @@ const getMacEncodingTable = function (encoding) {
  * @param {string} encoding
  * @returns {Array}
  */
-encode.MACSTRING = function(str, encoding) {
+encode.MACSTRING = function (str, encoding) {
     const table = getMacEncodingTable(encoding);
     if (table === undefined) {
         return undefined;
@@ -594,7 +617,7 @@ encode.MACSTRING = function(str, encoding) {
  * @param {string} encoding
  * @returns {number}
  */
-sizeOf.MACSTRING = function(str, encoding) {
+sizeOf.MACSTRING = function (str, encoding) {
     const b = encode.MACSTRING(str, encoding);
     if (b !== undefined) {
         return b.length;
@@ -676,7 +699,11 @@ function encodeVarDeltaRunAsWords(deltas, offset, result) {
         // [0x6666, 2, 0x7777] becomes 7 bytes when storing the value
         // literally (42 66 66 00 02 77 77), but 8 bytes when starting
         // a new run (40 66 66 00 02 40 77 77).
-        if (isByteEncodable(value) && pos + 1 < numDeltas && isByteEncodable(deltas[pos + 1])) {
+        if (
+            isByteEncodable(value) &&
+            pos + 1 < numDeltas &&
+            isByteEncodable(deltas[pos + 1])
+        ) {
             break;
         }
 
@@ -703,7 +730,7 @@ function encodeVarDeltaRunAsWords(deltas, offset, result) {
  * @param {Array}
  * @return {Array}
  */
-encode.VARDELTAS = function(deltas) {
+encode.VARDELTAS = function (deltas) {
     let pos = 0;
     const result = [];
     while (pos < deltas.length) {
@@ -725,7 +752,7 @@ encode.VARDELTAS = function(deltas) {
  * @param {Array} l
  * @returns {Array}
  */
-encode.INDEX = function(l) {
+encode.INDEX = function (l) {
     //var offset, offsets, offsetEncoder, encodedOffsets, encodedOffset, data,
     //    i, v;
     // Because we have to know which data type to use to encode the offsets,
@@ -747,23 +774,31 @@ encode.INDEX = function(l) {
 
     const encodedOffsets = [];
     const offSize = (1 + Math.floor(Math.log(offset) / Math.log(2)) / 8) | 0;
-    const offsetEncoder = [undefined, encode.BYTE, encode.USHORT, encode.UINT24, encode.ULONG][offSize];
+    const offsetEncoder = [
+        undefined,
+        encode.BYTE,
+        encode.USHORT,
+        encode.UINT24,
+        encode.ULONG
+    ][offSize];
     for (let i = 0; i < offsets.length; i += 1) {
         const encodedOffset = offsetEncoder(offsets[i]);
         Array.prototype.push.apply(encodedOffsets, encodedOffset);
     }
 
-    return Array.prototype.concat(encode.Card16(l.length),
+    return Array.prototype.concat(
+        encode.Card16(l.length),
         encode.OffSize(offSize),
         encodedOffsets,
-        data);
+        data
+    );
 };
 
 /**
  * @param {Array}
  * @returns {number}
  */
-sizeOf.INDEX = function(v) {
+sizeOf.INDEX = function (v) {
     return encode.INDEX(v).length;
 };
 
@@ -774,7 +809,7 @@ sizeOf.INDEX = function(v) {
  * @param {Object} m
  * @returns {Array}
  */
-encode.DICT = function(m) {
+encode.DICT = function (m) {
     let d = [];
     const keys = Object.keys(m);
     const length = keys.length;
@@ -801,7 +836,7 @@ encode.DICT = function(m) {
  * @param {Object}
  * @returns {number}
  */
-sizeOf.DICT = function(m) {
+sizeOf.DICT = function (m) {
     return encode.DICT(m).length;
 };
 
@@ -809,7 +844,7 @@ sizeOf.DICT = function(m) {
  * @param {number}
  * @returns {Array}
  */
-encode.OPERATOR = function(v) {
+encode.OPERATOR = function (v) {
     if (v < 1200) {
         return [v];
     } else {
@@ -822,11 +857,14 @@ encode.OPERATOR = function(v) {
  * @param {string}
  * @returns {Array}
  */
-encode.OPERAND = function(v, type) {
+encode.OPERAND = function (v, type) {
     let d = [];
     if (Array.isArray(type)) {
         for (let i = 0; i < type.length; i += 1) {
-            check.argument(v.length === type.length, 'Not enough arguments given for type' + type);
+            check.argument(
+                v.length === type.length,
+                'Not enough arguments given for type' + type
+            );
             const enc1 = encode.OPERAND(v[i], type[i]);
             for (let j = 0; j < enc1.length; j++) {
                 d.push(enc1[j]);
@@ -875,7 +913,7 @@ const wmm = typeof WeakMap === 'function' && new WeakMap();
  * @param {Array}
  * @returns {Array}
  */
-encode.CHARSTRING = function(ops) {
+encode.CHARSTRING = function (ops) {
     // See encode.MACSTRING for why we don't do "if (wmm && wmm.has(ops))".
     if (wmm) {
         const cachedValue = wmm.get(ops);
@@ -906,7 +944,7 @@ encode.CHARSTRING = function(ops) {
  * @param {Array}
  * @returns {number}
  */
-sizeOf.CHARSTRING = function(ops) {
+sizeOf.CHARSTRING = function (ops) {
     return encode.CHARSTRING(ops).length;
 };
 
@@ -917,9 +955,12 @@ sizeOf.CHARSTRING = function(ops) {
  * @param {Object}
  * @returns {Array}
  */
-encode.OBJECT = function(v) {
+encode.OBJECT = function (v) {
     const encodingFunction = encode[v.type];
-    check.argument(encodingFunction !== undefined, 'No encoding function for type ' + v.type);
+    check.argument(
+        encodingFunction !== undefined,
+        'No encoding function for type ' + v.type
+    );
     return encodingFunction(v.value);
 };
 
@@ -927,9 +968,12 @@ encode.OBJECT = function(v) {
  * @param {Object}
  * @returns {number}
  */
-sizeOf.OBJECT = function(v) {
+sizeOf.OBJECT = function (v) {
     const sizeOfFunction = sizeOf[v.type];
-    check.argument(sizeOfFunction !== undefined, 'No sizeOf function for type ' + v.type);
+    check.argument(
+        sizeOfFunction !== undefined,
+        'No sizeOf function for type ' + v.type
+    );
     return sizeOfFunction(v.value);
 };
 
@@ -940,7 +984,7 @@ sizeOf.OBJECT = function(v) {
  * @param {opentype.Table}
  * @returns {Array}
  */
-encode.TABLE = function(table) {
+encode.TABLE = function (table) {
     let d = [];
     const length = (table.fields || []).length;
     const subtables = [];
@@ -949,7 +993,14 @@ encode.TABLE = function(table) {
     for (let i = 0; i < length; i += 1) {
         const field = table.fields[i];
         const encodingFunction = encode[field.type];
-        check.argument(encodingFunction !== undefined, 'No encoding function for field type ' + field.type + ' (' + field.name + ')');
+        check.argument(
+            encodingFunction !== undefined,
+            'No encoding function for field type ' +
+                field.type +
+                ' (' +
+                field.name +
+                ')'
+        );
         let value = table[field.name];
         if (value === undefined) {
             value = field.value;
@@ -976,7 +1027,10 @@ encode.TABLE = function(table) {
     for (let i = 0; i < subtables.length; i += 1) {
         const o = subtableOffsets[i];
         const offset = d.length;
-        check.argument(offset < 65536, 'Table ' + table.tableName + ' too big.');
+        check.argument(
+            offset < 65536,
+            'Table ' + table.tableName + ' too big.'
+        );
         d[o] = offset >> 8;
         d[o + 1] = offset & 0xff;
         for (let j = 0; j < subtables[i].length; j++) {
@@ -991,14 +1045,21 @@ encode.TABLE = function(table) {
  * @param {opentype.Table}
  * @returns {number}
  */
-sizeOf.TABLE = function(table) {
+sizeOf.TABLE = function (table) {
     let numBytes = 0;
     const length = (table.fields || []).length;
 
     for (let i = 0; i < length; i += 1) {
         const field = table.fields[i];
         const sizeOfFunction = sizeOf[field.type];
-        check.argument(sizeOfFunction !== undefined, 'No sizeOf function for field type ' + field.type + ' (' + field.name + ')');
+        check.argument(
+            sizeOfFunction !== undefined,
+            'No sizeOf function for field type ' +
+                field.type +
+                ' (' +
+                field.name +
+                ')'
+        );
         let value = table[field.name];
         if (value === undefined) {
             value = field.value;
@@ -1019,11 +1080,11 @@ encode.RECORD = encode.TABLE;
 sizeOf.RECORD = sizeOf.TABLE;
 
 // Merge in a list of bytes.
-encode.LITERAL = function(v) {
+encode.LITERAL = function (v) {
     return v;
 };
 
-sizeOf.LITERAL = function(v) {
+sizeOf.LITERAL = function (v) {
     return v.length;
 };
 

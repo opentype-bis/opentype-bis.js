@@ -9,9 +9,11 @@ function parseMvarTable(data, start) {
     const p = new parse.Parser(data, start);
     const majorVersion = p.parseUShort();
     const minorVersion = p.parseUShort();
-    check.argument(majorVersion === 1 && minorVersion === 0,
-        `Unsupported MVAR table version ${majorVersion}.${minorVersion}`);
-    p.parseUShort();  // reserved
+    check.argument(
+        majorVersion === 1 && minorVersion === 0,
+        `Unsupported MVAR table version ${majorVersion}.${minorVersion}`
+    );
+    p.parseUShort(); // reserved
     const valueRecordSize = p.parseUShort();
     const valueRecordCount = p.parseUShort();
     const varStoreOffset = p.parseOffset16();

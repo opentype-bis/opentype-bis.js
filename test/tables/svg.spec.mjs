@@ -1,7 +1,7 @@
 import assert from 'assert';
 import svg from '../../src/tables/svg.mjs';
 import { readFileSync } from 'fs';
-import { parse } from '../../src/opentype.mjs';
+import { parse } from '../../src/opentype-bis.mjs';
 import { decodeSvgDocument } from '../../src/svgimages.mjs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 

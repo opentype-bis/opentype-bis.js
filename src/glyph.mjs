@@ -7,16 +7,16 @@ import { getPaletteColor, formatColor } from './tables/cpal.mjs';
 // import glyf from './tables/glyf' Can't be imported here, because it's a circular dependency
 
 /**
- * Creates an object property definition for a memoized Path value. 
+ * Creates an object property definition for a memoized Path value.
  * @param {Function} path generation function, e.g. Glyph.prototype.getPath
- * @returns 
+ * @returns
  */
 function getPathDefinition(path) {
     let _path = path || new Path();
     return {
         configurable: true,
 
-        get: function() {
+        get: function () {
             if (typeof _path === 'function') {
                 _path = _path();
             }
@@ -24,7 +24,7 @@ function getPathDefinition(path) {
             return _path;
         },
 
-        set: function(p) {
+        set: function (p) {
             _path = p;
         }
     };
@@ -51,7 +51,7 @@ function getPathDefinition(path) {
 //
 // The `Glyph` class contains utility methods for drawing the path and its points.
 /**
- * @exports opentype.Glyph
+ * @exports Glyph
  * @class
  * @param {GlyphOptions}
  * @constructor
@@ -65,7 +65,7 @@ function Glyph(options) {
 /**
  * @param  {GlyphOptions}
  */
-Glyph.prototype.bindConstructorValues = function(options) {
+Glyph.prototype.bindConstructorValues = function (options) {
     this.index = options.index || 0;
 
     if (options.name === '.notdef') {
@@ -75,13 +75,17 @@ Glyph.prototype.bindConstructorValues = function(options) {
     }
 
     if (options.unicode === 0 && options.name !== '.null') {
-        throw new Error('The unicode value "0" is reserved for the glyph name ".null" and cannot be used by any other glyph.');
+        throw new Error(
+            'The unicode value "0" is reserved for the glyph name ".null" and cannot be used by any other glyph.'
+        );
     }
 
     // These three values cannot be deferred for memory optimization:
     this.name = options.name || null;
     this.unicode = options.unicode;
-    this.unicodes = options.unicodes || (options.unicode !== undefined ? [options.unicode] : []);
+    this.unicodes =
+        options.unicodes ||
+        (options.unicode !== undefined ? [options.unicode] : []);
 
     // But by binding these values only when necessary, we reduce can
     // the memory requirements by almost 3% for larger fonts.
@@ -134,25 +138,28 @@ Glyph.prototype.bindConstructorValues = function(options) {
 /**
  * Returns a copy of this Glyph overlaid with the specified partial set of fields.
  * Note that this will trigger the property accessors defined by the Glyph.
- * 
- * @param {object} partial 
+ *
+ * @param {object} partial
  * @returns {opentype.Glyph}
  */
-Glyph.prototype.clone = function(partial) {
-    const clone = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
+Glyph.prototype.clone = function (partial) {
+    const clone = Object.create(
+        Object.getPrototypeOf(this),
+        Object.getOwnPropertyDescriptors(this)
+    );
     //Object.assign(clone, this);
     if (partial) {
-        const {path, ...rest} = partial;
+        const { path, ...rest } = partial;
         Object.assign(clone, rest);
         if (path) Object.defineProperty(clone, 'path', getPathDefinition(path));
     }
     return clone;
-}
+};
 
 /**
  * @param {number}
  */
-Glyph.prototype.addUnicode = function(unicode) {
+Glyph.prototype.addUnicode = function (unicode) {
     if (this.unicodes.length === 0) {
         this.unicode = unicode;
     }
@@ -164,7 +171,7 @@ Glyph.prototype.addUnicode = function(unicode) {
  * Calculate the minimum bounding box for this glyph.
  * @return {opentype.BoundingBox}
  */
-Glyph.prototype.getBoundingBox = function() {
+Glyph.prototype.getBoundingBox = function () {
     return this.path.getBoundingBox();
 };
 
@@ -177,7 +184,7 @@ Glyph.prototype.getBoundingBox = function() {
  * @param  {opentype.Font} font if hinting is to be used, or CPAL/COLR needs to be rendered, the font
  * @return {opentype.Path}
  */
-Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
+Glyph.prototype.getPath = function (x, y, fontSize, options, font) {
     x = x !== undefined ? x : 0;
     y = y !== undefined ? y : 0;
     fontSize = fontSize !== undefined ? fontSize : 72;
@@ -186,8 +193,8 @@ Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
     let hPoints;
     let xScale = options.xScale;
     let yScale = options.yScale;
-    const scale = 1 / (this.path.unitsPerEm || 1000) * fontSize;
-    
+    const scale = (1 / (this.path.unitsPerEm || 1000)) * fontSize;
+
     if (options.hinting && font && font.hinting) {
         // in case of hinting, the hinting engine takes care
         // of scaling the points (not the path) before hinting.
@@ -208,38 +215,51 @@ Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
         if (xScale === undefined) xScale = scale;
         if (yScale === undefined) yScale = scale;
     }
-    
+
     const p = new Path();
-    if ( options.drawSVG ) {
+    if (options.drawSVG) {
         const svgImage = this.getSvgImage(font);
-        if ( svgImage ) {
+        if (svgImage) {
             const layer = new Path();
             layer._image = {
                 image: svgImage.image,
                 x: x + svgImage.leftSideBearing * scale,
                 y: y - svgImage.baseline * scale,
                 width: svgImage.image.width * scale,
-                height: svgImage.image.height * scale,
+                height: svgImage.image.height * scale
             };
             p._layers = [layer];
             return p;
         }
     }
-    if ( options.drawLayers ) {
+    if (options.drawLayers) {
         const layers = this.getLayers(font);
-        if ( layers && layers.length ) {
+        if (layers && layers.length) {
             p._layers = [];
-            for ( let i = 0; i < layers.length; i += 1 ) {
+            for (let i = 0; i < layers.length; i += 1) {
                 const layer = layers[i];
-                let color = getPaletteColor(font, layer.paletteIndex, options.usePalette);
-                
-                if ( color === 'currentColor' ) {
-                    color = options.fill || 'black'; 
+                let color = getPaletteColor(
+                    font,
+                    layer.paletteIndex,
+                    options.usePalette
+                );
+
+                if (color === 'currentColor') {
+                    color = options.fill || 'black';
                 } else {
                     color = formatColor(color, options.colorFormat || 'rgba');
                 }
-                options = Object.assign({}, options, {fill: color});
-                p._layers.push(this.getPath.call(layer.glyph, x, y, fontSize, options, font));
+                options = Object.assign({}, options, { fill: color });
+                p._layers.push(
+                    this.getPath.call(
+                        layer.glyph,
+                        x,
+                        y,
+                        fontSize,
+                        options,
+                        font
+                    )
+                );
             }
             return p;
         }
@@ -251,16 +271,25 @@ Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
     for (let i = 0; i < commands.length; i += 1) {
         const cmd = commands[i];
         if (cmd.type === 'M') {
-            p.moveTo(x + (cmd.x * xScale), y + (-cmd.y * yScale));
+            p.moveTo(x + cmd.x * xScale, y + -cmd.y * yScale);
         } else if (cmd.type === 'L') {
-            p.lineTo(x + (cmd.x * xScale), y + (-cmd.y * yScale));
+            p.lineTo(x + cmd.x * xScale, y + -cmd.y * yScale);
         } else if (cmd.type === 'Q') {
-            p.quadraticCurveTo(x + (cmd.x1 * xScale), y + (-cmd.y1 * yScale),
-                x + (cmd.x * xScale), y + (-cmd.y * yScale));
+            p.quadraticCurveTo(
+                x + cmd.x1 * xScale,
+                y + -cmd.y1 * yScale,
+                x + cmd.x * xScale,
+                y + -cmd.y * yScale
+            );
         } else if (cmd.type === 'C') {
-            p.curveTo(x + (cmd.x1 * xScale), y + (-cmd.y1 * yScale),
-                x + (cmd.x2 * xScale), y + (-cmd.y2 * yScale),
-                x + (cmd.x * xScale), y + (-cmd.y * yScale));
+            p.curveTo(
+                x + cmd.x1 * xScale,
+                y + -cmd.y1 * yScale,
+                x + cmd.x2 * xScale,
+                y + -cmd.y2 * yScale,
+                x + cmd.x * xScale,
+                y + -cmd.y * yScale
+            );
         } else if (cmd.type === 'Z' && p.stroke && p.strokeWidth) {
             p.closePath();
         }
@@ -270,13 +299,15 @@ Glyph.prototype.getPath = function(x, y, fontSize, options, font) {
 };
 
 /**
- * 
- * @param {opentype.Font} font 
+ *
+ * @param {opentype.Font} font
  * @returns {Array}
  */
-Glyph.prototype.getLayers = function(font) {
-    if(!font) {
-        throw new Error('The font object is required to read the colr/cpal tables in order to get the layers.');
+Glyph.prototype.getLayers = function (font) {
+    if (!font) {
+        throw new Error(
+            'The font object is required to read the colr/cpal tables in order to get the layers.'
+        );
     }
     return font.layers.get(this.index); // TODO: What does this mean?
 };
@@ -285,9 +316,11 @@ Glyph.prototype.getLayers = function(font) {
  * @param {opentype.Font} font
  * @returns {import('./svgimages.mjs').SVGImage | undefined}
  */
-Glyph.prototype.getSvgImage = function(font) {
-    if(!font) {
-        throw new Error('The font object is required to read the svg table in order to get the image.');
+Glyph.prototype.getSvgImage = function (font) {
+    if (!font) {
+        throw new Error(
+            'The font object is required to read the svg table in order to get the image.'
+        );
     }
     return font.svgImages.get(this.index); // Or this?
 };
@@ -298,7 +331,7 @@ Glyph.prototype.getSvgImage = function(font) {
  * provide raw access to the TrueType glyph outlines.
  * @return {Array}
  */
-Glyph.prototype.getContours = function() {
+Glyph.prototype.getContours = function () {
     if (this.points === undefined) {
         return [];
     }
@@ -315,7 +348,10 @@ Glyph.prototype.getContours = function() {
         }
     }
 
-    check.argument(currentContour.length === 0, 'There are still points left in the current contour.');
+    check.argument(
+        currentContour.length === 0,
+        'There are still points left in the current contour.'
+    );
     return contours;
 };
 
@@ -323,7 +359,7 @@ Glyph.prototype.getContours = function() {
  * Calculate the xMin/yMin/xMax/yMax/lsb/rsb for a Glyph.
  * @return {Object}
  */
-Glyph.prototype.getMetrics = function() {
+Glyph.prototype.getMetrics = function () {
     const commands = this.path.commands;
     const xCoords = [];
     const yCoords = [];
@@ -369,7 +405,10 @@ Glyph.prototype.getMetrics = function() {
         metrics.yMax = 0;
     }
 
-    metrics.rightSideBearing = this.advanceWidth - metrics.leftSideBearing - (metrics.xMax - metrics.xMin);
+    metrics.rightSideBearing =
+        this.advanceWidth -
+        metrics.leftSideBearing -
+        (metrics.xMax - metrics.xMin);
     return metrics;
 };
 
@@ -382,7 +421,7 @@ Glyph.prototype.getMetrics = function() {
  * @param  {Object=} options - xScale, yScale to stretch the glyph.
  * @param  {opentype.Font} font - if hinting is to be used, or CPAL/COLR / variation needs to be rendered, the font
  */
-Glyph.prototype.draw = function(ctx, x, y, fontSize, options, font) {
+Glyph.prototype.draw = function (ctx, x, y, fontSize, options, font) {
     options = Object.assign({}, font && font.defaultRenderOptions, options);
     const path = this.getPath(x, y, fontSize, options, font);
     path.draw(ctx);
@@ -398,14 +437,14 @@ Glyph.prototype.draw = function(ctx, x, y, fontSize, options, font) {
  * @param  {GlyphRenderOptions=} options
  * @param  {opentype.Font} font - used to get the default render options, may be needed for variable fonts in the future
  */
-Glyph.prototype.drawPoints = function(ctx, x, y, fontSize, options, font) {
+Glyph.prototype.drawPoints = function (ctx, x, y, fontSize, options, font) {
     options = Object.assign({}, options);
-    if ( options.drawLayers ) {
+    if (options.drawLayers) {
         const layers = this.getLayers(font);
-        if ( layers && layers.length ) {
-            for ( let l = 0; l < layers.length; l += 1 ) {
+        if (layers && layers.length) {
+            for (let l = 0; l < layers.length; l += 1) {
                 // prevent endless loop: ignore layers with own glyph id
-                if(layers[l].glyph.index !== this.index) {
+                if (layers[l].glyph.index !== this.index) {
                     this.drawPoints.call(layers[l].glyph, ctx, x, y, fontSize);
                 }
             }
@@ -416,8 +455,15 @@ Glyph.prototype.drawPoints = function(ctx, x, y, fontSize, options, font) {
     function drawCircles(l, x, y, scale) {
         ctx.beginPath();
         for (let j = 0; j < l.length; j += 1) {
-            ctx.moveTo(x + (l[j].x * scale), y + (l[j].y * scale));
-            ctx.arc(x + (l[j].x * scale), y + (l[j].y * scale), 2, 0, Math.PI * 2, false);
+            ctx.moveTo(x + l[j].x * scale, y + l[j].y * scale);
+            ctx.arc(
+                x + l[j].x * scale,
+                y + l[j].y * scale,
+                2,
+                0,
+                Math.PI * 2,
+                false
+            );
         }
         ctx.fill();
     }
@@ -425,25 +471,25 @@ Glyph.prototype.drawPoints = function(ctx, x, y, fontSize, options, font) {
     x = x !== undefined ? x : 0;
     y = y !== undefined ? y : 0;
     fontSize = fontSize !== undefined ? fontSize : 24;
-    const scale = 1 / this.path.unitsPerEm * fontSize;
+    const scale = (1 / this.path.unitsPerEm) * fontSize;
 
     const blueCircles = [];
     const redCircles = [];
     const path = this.path;
     let commands = path.commands;
-    
+
     for (let i = 0; i < commands.length; i += 1) {
         const cmd = commands[i];
         if (cmd.x !== undefined) {
-            blueCircles.push({x: cmd.x, y: -cmd.y});
+            blueCircles.push({ x: cmd.x, y: -cmd.y });
         }
 
         if (cmd.x1 !== undefined) {
-            redCircles.push({x: cmd.x1, y: -cmd.y1});
+            redCircles.push({ x: cmd.x1, y: -cmd.y1 });
         }
 
         if (cmd.x2 !== undefined) {
-            redCircles.push({x: cmd.x2, y: -cmd.y2});
+            redCircles.push({ x: cmd.x2, y: -cmd.y2 });
         }
     }
 
@@ -463,12 +509,12 @@ Glyph.prototype.drawPoints = function(ctx, x, y, fontSize, options, font) {
  * @param  {number} [y=0] - Vertical position of the *baseline* of the text.
  * @param  {number} [fontSize=72] - Font size in pixels. We scale the glyph units by `1 / unitsPerEm * fontSize`.
  */
-Glyph.prototype.drawMetrics = function(ctx, x, y, fontSize) {
+Glyph.prototype.drawMetrics = function (ctx, x, y, fontSize) {
     let scale;
     x = x !== undefined ? x : 0;
     y = y !== undefined ? y : 0;
     fontSize = fontSize !== undefined ? fontSize : 24;
-    scale = 1 / this.path.unitsPerEm * fontSize;
+    scale = (1 / this.path.unitsPerEm) * fontSize;
     ctx.lineWidth = 1;
 
     // Draw the origin
@@ -486,14 +532,20 @@ Glyph.prototype.drawMetrics = function(ctx, x, y, fontSize) {
 
     // Draw the glyph box
     ctx.strokeStyle = 'blue';
-    draw.line(ctx, x + (xMin * scale), -10000, x + (xMin * scale), 10000);
-    draw.line(ctx, x + (xMax * scale), -10000, x + (xMax * scale), 10000);
-    draw.line(ctx, -10000, y + (-yMin * scale), 10000, y + (-yMin * scale));
-    draw.line(ctx, -10000, y + (-yMax * scale), 10000, y + (-yMax * scale));
+    draw.line(ctx, x + xMin * scale, -10000, x + xMin * scale, 10000);
+    draw.line(ctx, x + xMax * scale, -10000, x + xMax * scale, 10000);
+    draw.line(ctx, -10000, y + -yMin * scale, 10000, y + -yMin * scale);
+    draw.line(ctx, -10000, y + -yMax * scale, 10000, y + -yMax * scale);
 
     // Draw the advance width
     ctx.strokeStyle = 'green';
-    draw.line(ctx, x + (advanceWidth * scale), -10000, x + (advanceWidth * scale), 10000);
+    draw.line(
+        ctx,
+        x + advanceWidth * scale,
+        -10000,
+        x + advanceWidth * scale,
+        10000
+    );
 };
 
 /**
@@ -502,10 +554,13 @@ Glyph.prototype.drawMetrics = function(ctx, x, y, fontSize) {
  * @return {string}
  * @see Path.toPathData
  */
-Glyph.prototype.toPathData = function(options) {
+Glyph.prototype.toPathData = function (options) {
     options = Object.assign({}, options);
-    let usePath = this.points && options.pointsTransform ? options.pointsTransform(this.points) : this.path;
-    if(options.pathTransform) {
+    let usePath =
+        this.points && options.pointsTransform
+            ? options.pointsTransform(this.points)
+            : this.path;
+    if (options.pathTransform) {
         usePath = options.pathTransform(usePath);
     }
 
@@ -517,7 +572,7 @@ Glyph.prototype.toPathData = function(options) {
  * @param  {string|SVGPathElement}
  * @param  {object}
  */
-Glyph.prototype.fromSVG = function(pathData, options = {}) {
+Glyph.prototype.fromSVG = function (pathData, options = {}) {
     return this.path.fromSVG(pathData, options);
 };
 
@@ -526,7 +581,7 @@ Glyph.prototype.fromSVG = function(pathData, options = {}) {
  * @param  {object|number} [options={decimalPlaces:2, optimize:true}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
  * @return {string}
  */
-Glyph.prototype.toSVG = function(options) {
+Glyph.prototype.toSVG = function (options) {
     const pathData = this.toPathData.apply(this, [options]);
     return this.path.toSVG(options, pathData);
 };
@@ -536,7 +591,7 @@ Glyph.prototype.toSVG = function(options) {
  * @param  {object|number} [options={decimalPlaces:2, optimize:true}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
  * @return {SVGPathElement}
  */
-Glyph.prototype.toDOMElement = function(options) {
+Glyph.prototype.toDOMElement = function (options) {
     return this.path.toDOMElement(options);
 };
 

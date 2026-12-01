@@ -17,21 +17,27 @@ import { applyPaintType } from './tables/cff.mjs';
 function createDefaultNamesInfo(options) {
     // OS X will complain if the names are empty, so we put a single space everywhere by default.
     return {
-        fontFamily: {en: options.familyName || ' '},
-        fontSubfamily: {en: options.styleName || ' '},
-        fullName: {en: options.fullName || options.familyName + ' ' + options.styleName},
+        fontFamily: { en: options.familyName || ' ' },
+        fontSubfamily: { en: options.styleName || ' ' },
+        fullName: {
+            en: options.fullName || options.familyName + ' ' + options.styleName
+        },
         // postScriptName may not contain any whitespace
-        postScriptName: {en: options.postScriptName || (options.familyName + options.styleName).replace(/\s/g, '')},
-        designer: {en: options.designer || ' '},
-        designerURL: {en: options.designerURL || ' '},
-        manufacturer: {en: options.manufacturer || ' '},
-        manufacturerURL: {en: options.manufacturerURL || ' '},
-        license: {en: options.license || ' '},
-        licenseURL: {en: options.licenseURL || ' '},
-        version: {en: options.version || 'Version 0.1'},
-        description: {en: options.description || ' '},
-        copyright: {en: options.copyright || ' '},
-        trademark: {en: options.trademark || ' '}
+        postScriptName: {
+            en:
+                options.postScriptName ||
+                (options.familyName + options.styleName).replace(/\s/g, '')
+        },
+        designer: { en: options.designer || ' ' },
+        designerURL: { en: options.designerURL || ' ' },
+        manufacturer: { en: options.manufacturer || ' ' },
+        manufacturerURL: { en: options.manufacturerURL || ' ' },
+        license: { en: options.license || ' ' },
+        licenseURL: { en: options.licenseURL || ' ' },
+        version: { en: options.version || 'Version 0.1' },
+        description: { en: options.description || ' ' },
+        copyright: { en: options.copyright || ' ' },
+        trademark: { en: options.trademark || ' ' }
     };
 }
 
@@ -79,11 +85,26 @@ function Font(options) {
 
     if (!options.empty) {
         // Check that we've provided the minimum set of names.
-        if (!options.familyName) throw new Error('When creating a new Font object, familyName is required.');
-        if (!options.styleName) throw new Error('When creating a new Font object, styleName is required.');
-        if (!options.unitsPerEm) throw new Error('When creating a new Font object, unitsPerEm is required.');
-        if (!options.ascender) throw new Error('When creating a new Font object, ascender is required.');
-        if (options.descender > 0) throw new Error('When creating a new Font object, negative descender value is required.');
+        if (!options.familyName)
+            throw new Error(
+                'When creating a new Font object, familyName is required.'
+            );
+        if (!options.styleName)
+            throw new Error(
+                'When creating a new Font object, styleName is required.'
+            );
+        if (!options.unitsPerEm)
+            throw new Error(
+                'When creating a new Font object, unitsPerEm is required.'
+            );
+        if (!options.ascender)
+            throw new Error(
+                'When creating a new Font object, ascender is required.'
+            );
+        if (options.descender > 0)
+            throw new Error(
+                'When creating a new Font object, negative descender value is required.'
+            );
 
         this.names = {};
         this.names.unicode = createDefaultNamesInfo(options);
@@ -119,21 +140,26 @@ function Font(options) {
         }
 
         this.tables = Object.assign(options.tables, {
-            os2: Object.assign({
-                usWeightClass: options.weightClass || this.usWeightClasses.MEDIUM,
-                usWidthClass: options.widthClass || this.usWidthClasses.MEDIUM,
-                bFamilyType: options.panose[0] || 0,
-                bSerifStyle: options.panose[1] || 0,
-                bWeight: options.panose[2] || 0,
-                bProportion: options.panose[3] || 0,
-                bContrast: options.panose[4] || 0,
-                bStrokeVariation: options.panose[5] || 0,
-                bArmStyle: options.panose[6] || 0,
-                bLetterform: options.panose[7] || 0,
-                bMidline: options.panose[8] || 0,
-                bXHeight: options.panose[9] || 0,
-                fsSelection: selection,
-            }, options.tables.os2)
+            os2: Object.assign(
+                {
+                    usWeightClass:
+                        options.weightClass || this.usWeightClasses.MEDIUM,
+                    usWidthClass:
+                        options.widthClass || this.usWidthClasses.MEDIUM,
+                    bFamilyType: options.panose[0] || 0,
+                    bSerifStyle: options.panose[1] || 0,
+                    bWeight: options.panose[2] || 0,
+                    bProportion: options.panose[3] || 0,
+                    bContrast: options.panose[4] || 0,
+                    bStrokeVariation: options.panose[5] || 0,
+                    bArmStyle: options.panose[6] || 0,
+                    bLetterform: options.panose[7] || 0,
+                    bMidline: options.panose[8] || 0,
+                    bXHeight: options.panose[9] || 0,
+                    fsSelection: selection
+                },
+                options.tables.os2
+            )
         });
     }
 
@@ -154,7 +180,7 @@ function Font(options) {
     this._hmtxTableData = {};
 
     Object.defineProperty(this, 'hinting', {
-        get: function() {
+        get: function () {
             if (this._hinting) return this._hinting;
             if (this.outlinesFormat === 'truetype') {
                 return (this._hinting = new HintingTrueType(this));
@@ -169,7 +195,7 @@ function Font(options) {
  * @param  {string}
  * @return {Boolean}
  */
-Font.prototype.hasChar = function(c) {
+Font.prototype.hasChar = function (c) {
     return this.encoding.charToGlyphIndex(c) > 0;
 };
 
@@ -180,7 +206,7 @@ Font.prototype.hasChar = function(c) {
  * @param  {string}
  * @return {Number}
  */
-Font.prototype.charToGlyphIndex = function(s) {
+Font.prototype.charToGlyphIndex = function (s) {
     return this.encoding.charToGlyphIndex(s);
 };
 
@@ -191,10 +217,10 @@ Font.prototype.charToGlyphIndex = function(s) {
  * default transformation coordinates set on font.variation. If the font
  * is not variable or the coordinates are set to the default value, then
  * the base glyph defined by the font will be returned.
- * 
+ *
  * This method caches transformed Glyphs on the font object so that repeated
  * lookups with the same coordinates do not incur any computational effort.
- * 
+ *
  * @param {number} glyphIndex the index of the glyph to return
  * @param  {GlyphRenderOptions=} options
  * @returns opentype.Glyph
@@ -206,10 +232,13 @@ Font.prototype.glyphByIndex = function (glyphIndex, options) {
         // .notdef
         return this.glyphs.get(0);
     }
-    const transformedGlyph = this.variation.getTransform(glyph, options.variation);
+    const transformedGlyph = this.variation.getTransform(
+        glyph,
+        options.variation
+    );
     if (transformedGlyph !== glyph) this._glyphs[glyphIndex] = transformedGlyph;
     return transformedGlyph;
-}
+};
 
 /**
  * Convert the given character to a single Glyph object.
@@ -218,7 +247,7 @@ Font.prototype.glyphByIndex = function (glyphIndex, options) {
  * @param  {string}
  * @return {opentype.Glyph}
  */
-Font.prototype.charToGlyph = function(c) {
+Font.prototype.charToGlyph = function (c) {
     return this.glyphByIndex(this.charToGlyphIndex(c));
 };
 
@@ -227,14 +256,14 @@ Font.prototype.charToGlyph = function(c) {
  * @param {any} options features options
  */
 Font.prototype.updateFeatures = function (options) {
-    return this.defaultRenderOptions.features.map(feature => {
+    return this.defaultRenderOptions.features.map((feature) => {
         // Predefined tags that are not explicitly enabled or disabled.
-        const predefined = feature.tags.filter(tag => options[tag] === undefined);
+        const predefined = feature.tags.filter(
+            (tag) => options[tag] === undefined
+        );
         // Any additional tags the caller enabled that aren't in the predefined list
         // (e.g. smcp, onum, c2sc). These are off by default — the user must opt in.
-        const extra = Object.keys(options).filter(
-            tag => options[tag]
-        );
+        const extra = Object.keys(options).filter((tag) => options[tag]);
         return { script: feature.script, tags: predefined.concat(extra) };
     });
 };
@@ -249,10 +278,15 @@ Font.prototype.updateFeatures = function (options) {
  * @param {string} [language='dflt'] - Language system tag.
  * @returns {boolean}
  */
-Font.prototype.supportsFeature = function(tag, script, language) {
+Font.prototype.supportsFeature = function (tag, script, language) {
     if (!this.tables.gsub) return false;
-    const scriptTag = script || this.substitution.getDefaultScriptName() || 'DFLT';
-    return !!this.substitution.getFeatureTable(scriptTag, language || 'dflt', tag);
+    const scriptTag =
+        script || this.substitution.getDefaultScriptName() || 'DFLT';
+    return !!this.substitution.getFeatureTable(
+        scriptTag,
+        language || 'dflt',
+        tag
+    );
 };
 
 /**
@@ -264,17 +298,17 @@ Font.prototype.supportsFeature = function(tag, script, language) {
  * @param  {GlyphRenderOptions} [options]
  * @return {number[]}
  */
-Font.prototype.stringToGlyphIndexes = function(s, options) {
+Font.prototype.stringToGlyphIndexes = function (s, options) {
     const bidi = new Bidi();
 
     // Create and register 'glyphIndex' state modifier
-    const charToGlyphIndexMod = token => this.charToGlyphIndex(token.char);
+    const charToGlyphIndexMod = (token) => this.charToGlyphIndex(token.char);
     bidi.registerModifier('glyphIndex', null, charToGlyphIndexMod);
 
     // roll-back to default features
-    let features = options ?
-        this.updateFeatures(options.features) :
-        this.defaultRenderOptions.features;
+    let features = options
+        ? this.updateFeatures(options.features)
+        : this.defaultRenderOptions.features;
 
     bidi.applyFeatures(this, features);
 
@@ -290,7 +324,7 @@ Font.prototype.stringToGlyphIndexes = function(s, options) {
  * @param  {GlyphRenderOptions} [options]
  * @return {opentype.Glyph[]}
  */
-Font.prototype.stringToGlyphs = function(s, options) {
+Font.prototype.stringToGlyphs = function (s, options) {
     const indexes = this.stringToGlyphIndexes(s, options);
 
     let length = indexes.length;
@@ -307,7 +341,7 @@ Font.prototype.stringToGlyphs = function(s, options) {
  * @param  {string}
  * @return {Number}
  */
-Font.prototype.nameToGlyphIndex = function(name) {
+Font.prototype.nameToGlyphIndex = function (name) {
     return this.glyphNames.nameToGlyphIndex(name);
 };
 
@@ -315,7 +349,7 @@ Font.prototype.nameToGlyphIndex = function(name) {
  * @param  {string}
  * @return {opentype.Glyph}
  */
-Font.prototype.nameToGlyph = function(name) {
+Font.prototype.nameToGlyph = function (name) {
     return this.glyphByIndex(this.nameToGlyphIndex(name));
 };
 
@@ -323,7 +357,7 @@ Font.prototype.nameToGlyph = function(name) {
  * @param  {Number}
  * @return {String}
  */
-Font.prototype.glyphIndexToName = function(gid) {
+Font.prototype.glyphIndexToName = function (gid) {
     if (!this.glyphNames.glyphIndexToName) {
         return '';
     }
@@ -342,12 +376,16 @@ Font.prototype.glyphIndexToName = function(gid) {
  * @param  {opentype.Glyph} rightGlyph
  * @return {Number}
  */
-Font.prototype.getKerningValue = function(leftGlyph, rightGlyph) {
+Font.prototype.getKerningValue = function (leftGlyph, rightGlyph) {
     leftGlyph = leftGlyph.index || leftGlyph;
     rightGlyph = rightGlyph.index || rightGlyph;
     const gposKerning = this.position.defaultKerningTables;
     if (gposKerning) {
-        return this.position.getKerningValue(gposKerning, leftGlyph, rightGlyph);
+        return this.position.getKerningValue(
+            gposKerning,
+            leftGlyph,
+            rightGlyph
+        );
     }
     // "kern" table
     return this.kerningPairs[leftGlyph + ',' + rightGlyph] || 0;
@@ -384,13 +422,16 @@ Font.prototype.defaultRenderOptions = {
          * and shouldn't be turned off when rendering arabic text.
          */
         { script: 'arab', tags: ['init', 'medi', 'fina', 'rlig'] },
-        { script: 'latn', tags: [...REQUIRED_FEATURES, ...DEFAULT_FEATURES, 'frac'] },
-        { script: 'thai', tags: [...REQUIRED_FEATURES, ...DEFAULT_FEATURES]}
+        {
+            script: 'latn',
+            tags: [...REQUIRED_FEATURES, ...DEFAULT_FEATURES, 'frac']
+        },
+        { script: 'thai', tags: [...REQUIRED_FEATURES, ...DEFAULT_FEATURES] }
     ],
     hinting: false,
     usePalette: 0,
     drawLayers: true,
-    drawSVG: true,
+    drawSVG: true
 };
 
 /**
@@ -414,10 +455,14 @@ function getGlyphBBox(glyph) {
  */
 function isCombiningByUnicode(glyph) {
     if (!glyph || !glyph.unicodes || !glyph.unicodes.length) return false;
-    return glyph.unicodes.some((u) =>
-        (u >= 0x0300 && u <= 0x036F) || (u >= 0x1AB0 && u <= 0x1AFF) ||
-        (u >= 0x1DC0 && u <= 0x1DFF) || (u >= 0x20D0 && u <= 0x20FF) ||
-        (u >= 0xFE20 && u <= 0xFE2F));
+    return glyph.unicodes.some(
+        (u) =>
+            (u >= 0x0300 && u <= 0x036f) ||
+            (u >= 0x1ab0 && u <= 0x1aff) ||
+            (u >= 0x1dc0 && u <= 0x1dff) ||
+            (u >= 0x20d0 && u <= 0x20ff) ||
+            (u >= 0xfe20 && u <= 0xfe2f)
+    );
 }
 
 /**
@@ -431,16 +476,24 @@ function isAttachedByUnicode(glyph) {
     if (!glyph || !glyph.unicodes || !glyph.unicodes.length) return false;
 
     // Canonical Combining Class 204, Attached above
-    if (glyph.unicodes.some((u) => u === 0x036A /* ◌ͪ COMBINING LATIN SMALL LETTER O */))
+    if (
+        glyph.unicodes.some(
+            (u) => u === 0x036a /* ◌ͪ COMBINING LATIN SMALL LETTER O */
+        )
+    )
         return true;
 
     // Canonical Combining Class 202, Attached below
-    if (glyph.unicodes.some((u) =>
-        u == 0x0327 /* Cedilla (◌̧) */ ||
-        u === 0x0328 /* Ogonek (◌̨)*/||
-        u === 0x0321 /* Palatalized Hook Below (◌̡)*/||
-        u === 0x0322 /* Retroflex Hook Below (◌̢)*/||
-        u === 0x0489/* Cyrillic Ten Thousands Sign (◌҉)*/))
+    if (
+        glyph.unicodes.some(
+            (u) =>
+                u == 0x0327 /* Cedilla (◌̧) */ ||
+                u === 0x0328 /* Ogonek (◌̨)*/ ||
+                u === 0x0321 /* Palatalized Hook Below (◌̡)*/ ||
+                u === 0x0322 /* Retroflex Hook Below (◌̢)*/ ||
+                u === 0x0489 /* Cyrillic Ten Thousands Sign (◌҉)*/
+        )
+    )
         return true;
 
     return false;
@@ -461,14 +514,26 @@ function isAttachedByUnicode(glyph) {
  * @param {opentype.Glyph} baseGlyph
  * @returns {{ gX: number, gY: number }}
  */
-function heuristicMarkPosition(font, gX, gY, baseAdvance, markGlyph, scale, baseGlyph) {
+function heuristicMarkPosition(
+    font,
+    gX,
+    gY,
+    baseAdvance,
+    markGlyph,
+    scale,
+    baseGlyph
+) {
     const s = scale;
     // UTN #2: "Most combining marks are centered horizontally with respect to the character they are
     // placed upon." Use the base's bbox center when available so asymmetric glyphs (e.g. "s") center
     // correctly; otherwise fall back to advance width / 2.
     let baseCenterX = baseAdvance / 2;
     const baseBbox = getGlyphBBox(baseGlyph);
-    if (baseBbox && Number.isFinite(baseBbox.x1) && Number.isFinite(baseBbox.x2)) {
+    if (
+        baseBbox &&
+        Number.isFinite(baseBbox.x1) &&
+        Number.isFinite(baseBbox.x2)
+    ) {
         baseCenterX = (baseBbox.x1 + baseBbox.x2) / 2;
     }
     // The mark bounding box reflects the full visual extent including composite component offsets,
@@ -476,7 +541,11 @@ function heuristicMarkPosition(font, gX, gY, baseAdvance, markGlyph, scale, base
     const markBbox = getGlyphBBox(markGlyph);
     // UTN #2 horizontal: center the mark's bounding box over the base's bounding box center.
     let markBboxCenterX = 0;
-    if (markBbox && Number.isFinite(markBbox.x1) && Number.isFinite(markBbox.x2)) {
+    if (
+        markBbox &&
+        Number.isFinite(markBbox.x1) &&
+        Number.isFinite(markBbox.x2)
+    ) {
         markBboxCenterX = (markBbox.x1 + markBbox.x2) / 2;
     } else if (markGlyph && markGlyph.advanceWidth > 0) {
         markBboxCenterX = markGlyph.advanceWidth / 2;
@@ -485,22 +554,39 @@ function heuristicMarkPosition(font, gX, gY, baseAdvance, markGlyph, scale, base
     // UTN #2 vertical: place above or below base based on the mark's vertical center in font units
     // (positive y = up from baseline). Above marks (e.g. diaeresis) have center ≥ 0; below (e.g. cedilla) < 0.
     let yOffset = 0;
-    const isAboveMark = markBbox && Number.isFinite(markBbox.y1) && Number.isFinite(markBbox.y2)
-        ? (markBbox.y1 + markBbox.y2) / 2 >= 0
-        : null;
-    if (baseBbox && markBbox && Number.isFinite(baseBbox.y1) && Number.isFinite(baseBbox.y2) &&
-        Number.isFinite(markBbox.y1) && Number.isFinite(markBbox.y2) && isAboveMark !== null) {
+    const isAboveMark =
+        markBbox && Number.isFinite(markBbox.y1) && Number.isFinite(markBbox.y2)
+            ? (markBbox.y1 + markBbox.y2) / 2 >= 0
+            : null;
+    if (
+        baseBbox &&
+        markBbox &&
+        Number.isFinite(baseBbox.y1) &&
+        Number.isFinite(baseBbox.y2) &&
+        Number.isFinite(markBbox.y1) &&
+        Number.isFinite(markBbox.y2) &&
+        isAboveMark !== null
+    ) {
         // The gap is a heuristic measurement following the suggestion of 1/8 cap height from
         // UTN #2, but only applied if the mark has a Canonical Combining Class that indicates
         // that it is detached from the base glyph.
-        const capHeightBase = (font.tables.os2 && font.tables.os2.sCapHeight)
-            ? font.tables.os2.sCapHeight
-            : (font.unitsPerEm || 1000) * 0.7;
+        const capHeightBase =
+            font.tables.os2 && font.tables.os2.sCapHeight
+                ? font.tables.os2.sCapHeight
+                : (font.unitsPerEm || 1000) * 0.7;
         const mvar = font.tables && font.tables.mvar;
         const cphtRecord = mvar && mvar.valueRecords['cpht'];
-        const cphtDelta = cphtRecord && font.variation && font.variation.process
-            ? Math.round(font.variation.process.getDelta(mvar.itemVariationStore, cphtRecord.outer, cphtRecord.inner, font.variation.get()))
-            : 0;
+        const cphtDelta =
+            cphtRecord && font.variation && font.variation.process
+                ? Math.round(
+                      font.variation.process.getDelta(
+                          mvar.itemVariationStore,
+                          cphtRecord.outer,
+                          cphtRecord.inner,
+                          font.variation.get()
+                      )
+                  )
+                : 0;
         const capHeight = capHeightBase + cphtDelta;
         const gapPx = isAttachedByUnicode(markGlyph) ? 0 : (capHeight / 8) * s;
 
@@ -538,25 +624,69 @@ function heuristicMarkPosition(font, gX, gY, baseAdvance, markGlyph, scale, base
  * @param {string} language - OpenType language tag.
  * @returns {{ gX: number, gY: number }}
  */
-function positionMarkGlyph(font, glyph, prevGlyph, gX, gY, applyMarkPositioning, classDef, fontScale, fontSize, script, language) {
-    const baseAdvance = prevGlyph.advanceWidth !== undefined ? prevGlyph.advanceWidth : 0;
+function positionMarkGlyph(
+    font,
+    glyph,
+    prevGlyph,
+    gX,
+    gY,
+    applyMarkPositioning,
+    classDef,
+    fontScale,
+    fontSize,
+    script,
+    language
+) {
+    const baseAdvance =
+        prevGlyph.advanceWidth !== undefined ? prevGlyph.advanceWidth : 0;
     if (applyMarkPositioning) {
         const markClass = font.position.getGlyphClass(classDef, glyph.index);
-        const baseClass = font.position.getGlyphClass(classDef, prevGlyph.index);
+        const baseClass = font.position.getGlyphClass(
+            classDef,
+            prevGlyph.index
+        );
         // GPOS class 3 = mark. Only handle mark-to-base (base class != 3) here.
         // TODO: implement mark-to-mark (GPOS type 6) for stacked marks (e.g. base + mark1 + mark2),
         // which requires looking back past preceding marks to find the actual base glyph.
         if (markClass === 3 && baseClass !== 3) {
-            const offset = font.position.getMarkToBaseOffset(glyph.index, prevGlyph.index, baseAdvance, script, language);
+            const offset = font.position.getMarkToBaseOffset(
+                glyph.index,
+                prevGlyph.index,
+                baseAdvance,
+                script,
+                language
+            );
             if (offset) {
                 // GPOS offsets are in font units; positive Y = up (font space), so subtract for canvas (Y-down).
                 const fontScaleForOffset = fontSize / font.unitsPerEm;
-                return { gX: gX + offset.xOffset * fontScaleForOffset, gY: gY - offset.yOffset * fontScaleForOffset };
+                return {
+                    gX: gX + offset.xOffset * fontScaleForOffset,
+                    gY: gY - offset.yOffset * fontScaleForOffset
+                };
             }
-            return heuristicMarkPosition(font, gX, gY, baseAdvance, glyph, fontScale, prevGlyph);
+            return heuristicMarkPosition(
+                font,
+                gX,
+                gY,
+                baseAdvance,
+                glyph,
+                fontScale,
+                prevGlyph
+            );
         }
-    } else if (isCombiningByUnicode(glyph) && !isCombiningByUnicode(prevGlyph)) {
-        return heuristicMarkPosition(font, gX, gY, baseAdvance, glyph, fontScale, prevGlyph);
+    } else if (
+        isCombiningByUnicode(glyph) &&
+        !isCombiningByUnicode(prevGlyph)
+    ) {
+        return heuristicMarkPosition(
+            font,
+            gX,
+            gY,
+            baseAdvance,
+            glyph,
+            fontScale,
+            prevGlyph
+        );
     }
     return { gX, gY };
 }
@@ -571,12 +701,19 @@ function positionMarkGlyph(font, glyph, prevGlyph, gX, gY, applyMarkPositioning,
  * @param  {GlyphRenderOptions=} options
  * @param  {Function} callback
  */
-Font.prototype.forEachGlyph = function(text, x, y, fontSize, options, callback) {
+Font.prototype.forEachGlyph = function (
+    text,
+    x,
+    y,
+    fontSize,
+    options,
+    callback
+) {
     x = x !== undefined ? x : 0;
     y = y !== undefined ? y : 0;
     fontSize = fontSize !== undefined ? fontSize : 72;
     options = Object.assign({}, this.defaultRenderOptions, options);
-    const fontScale = 1 / this.unitsPerEm * fontSize;
+    const fontScale = (1 / this.unitsPerEm) * fontSize;
     const glyphs = this.stringToGlyphs(text, options);
     let kerningLookups;
     let script;
@@ -595,9 +732,22 @@ Font.prototype.forEachGlyph = function(text, x, y, fontSize, options, callback) 
     }
     for (let i = 0; i < glyphs.length; i += 1) {
         const glyph = glyphs[i];
-        const { gX, gY } = i > 0
-            ? positionMarkGlyph(this, glyph, glyphs[i - 1], x, y, applyMarkPositioning, classDef, fontScale, fontSize, script, language)
-            : { gX: x, gY: y };
+        const { gX, gY } =
+            i > 0
+                ? positionMarkGlyph(
+                      this,
+                      glyph,
+                      glyphs[i - 1],
+                      x,
+                      y,
+                      applyMarkPositioning,
+                      classDef,
+                      fontScale,
+                      fontSize,
+                      script,
+                      language
+                  )
+                : { gX: x, gY: y };
         callback.call(this, glyph, gX, gY, fontSize, options);
         if (glyph.advanceWidth) {
             x += glyph.advanceWidth * fontScale;
@@ -606,9 +756,13 @@ Font.prototype.forEachGlyph = function(text, x, y, fontSize, options, callback) 
         if (options.kerning && i < glyphs.length - 1) {
             // We should apply position adjustment lookups in a more generic way.
             // Here we only use the xAdvance value.
-            const kerningValue = kerningLookups ?
-                this.position.getKerningValue(kerningLookups, glyph.index, glyphs[i + 1].index) :
-                this.getKerningValue(glyph, glyphs[i + 1]);
+            const kerningValue = kerningLookups
+                ? this.position.getKerningValue(
+                      kerningLookups,
+                      glyph.index,
+                      glyphs[i + 1].index
+                  )
+                : this.getKerningValue(glyph, glyphs[i + 1]);
             x += kerningValue * fontScale;
         }
 
@@ -630,29 +784,36 @@ Font.prototype.forEachGlyph = function(text, x, y, fontSize, options, callback) 
  * @param  {GlyphRenderOptions=} options
  * @return {opentype.Path}
  */
-Font.prototype.getPath = function(text, x, y, fontSize, options) {
+Font.prototype.getPath = function (text, x, y, fontSize, options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
     const fullPath = new Path();
     fullPath._layers = [];
     applyPaintType(this, fullPath, fontSize);
     if (fullPath.stroke) {
-        const scale = 1 / (fullPath.unitsPerEm || 1000) * fontSize;
+        const scale = (1 / (fullPath.unitsPerEm || 1000)) * fontSize;
         fullPath.strokeWidth *= scale;
     }
-    this.forEachGlyph(text, x, y, fontSize, options, (glyph, gX, gY, gFontSize) => {
-        const glyphPath = glyph.getPath(gX, gY, gFontSize, options, this);
-        if ( options.drawSVG || options.drawLayers ) {
-            const layers = glyphPath._layers;
-            if ( layers && layers.length ) {
-                for(let l = 0; l < layers.length; l++) {
-                    const layer = layers[l];
-                    fullPath._layers.push(layer);
+    this.forEachGlyph(
+        text,
+        x,
+        y,
+        fontSize,
+        options,
+        (glyph, gX, gY, gFontSize) => {
+            const glyphPath = glyph.getPath(gX, gY, gFontSize, options, this);
+            if (options.drawSVG || options.drawLayers) {
+                const layers = glyphPath._layers;
+                if (layers && layers.length) {
+                    for (let l = 0; l < layers.length; l++) {
+                        const layer = layers[l];
+                        fullPath._layers.push(layer);
+                    }
+                    return;
                 }
-                return;
             }
+            fullPath.extend(glyphPath);
         }
-        fullPath.extend(glyphPath);
-    });
+    );
     return fullPath;
 };
 
@@ -665,13 +826,20 @@ Font.prototype.getPath = function(text, x, y, fontSize, options) {
  * @param  {GlyphRenderOptions=} options
  * @return {opentype.Path[]}
  */
-Font.prototype.getPaths = function(text, x, y, fontSize, options) {
+Font.prototype.getPaths = function (text, x, y, fontSize, options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
     const glyphPaths = [];
-    this.forEachGlyph(text, x, y, fontSize, options, function(glyph, gX, gY, gFontSize) {
-        const glyphPath = glyph.getPath(gX, gY, gFontSize, options, this);
-        glyphPaths.push(glyphPath);
-    });
+    this.forEachGlyph(
+        text,
+        x,
+        y,
+        fontSize,
+        options,
+        function (glyph, gX, gY, gFontSize) {
+            const glyphPath = glyph.getPath(gX, gY, gFontSize, options, this);
+            glyphPaths.push(glyphPath);
+        }
+    );
 
     return glyphPaths;
 };
@@ -691,9 +859,9 @@ Font.prototype.getPaths = function(text, x, y, fontSize, options) {
  * @param  {GlyphRenderOptions=} options
  * @return advance width
  */
-Font.prototype.getAdvanceWidth = function(text, fontSize, options) {
+Font.prototype.getAdvanceWidth = function (text, fontSize, options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
-    return this.forEachGlyph(text, 0, 0, fontSize, options, function() {});
+    return this.forEachGlyph(text, 0, 0, fontSize, options, function () {});
 };
 
 /**
@@ -705,7 +873,7 @@ Font.prototype.getAdvanceWidth = function(text, fontSize, options) {
  * @param  {number} [fontSize=72] - Font size in pixels. We scale the glyph units by `1 / unitsPerEm * fontSize`.
  * @param  {GlyphRenderOptions=} options
  */
-Font.prototype.draw = function(ctx, text, x, y, fontSize, options) {
+Font.prototype.draw = function (ctx, text, x, y, fontSize, options) {
     const path = this.getPath(text, x, y, fontSize, options);
     path.draw(ctx);
 };
@@ -720,11 +888,18 @@ Font.prototype.draw = function(ctx, text, x, y, fontSize, options) {
  * @param {number} [fontSize=72] - Font size in pixels. We scale the glyph units by `1 / unitsPerEm * fontSize`.
  * @param {GlyphRenderOptions=} options
  */
-Font.prototype.drawPoints = function(ctx, text, x, y, fontSize, options) {
+Font.prototype.drawPoints = function (ctx, text, x, y, fontSize, options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
-    this.forEachGlyph(text, x, y, fontSize, options, function(glyph, gX, gY, gFontSize) {
-        glyph.drawPoints(ctx, gX, gY, gFontSize, options, this);
-    });
+    this.forEachGlyph(
+        text,
+        x,
+        y,
+        fontSize,
+        options,
+        function (glyph, gX, gY, gFontSize) {
+            glyph.drawPoints(ctx, gX, gY, gFontSize, options, this);
+        }
+    );
 };
 
 /**
@@ -739,19 +914,28 @@ Font.prototype.drawPoints = function(ctx, text, x, y, fontSize, options) {
  * @param {number} [fontSize=72] - Font size in pixels. We scale the glyph units by `1 / unitsPerEm * fontSize`.
  * @param {GlyphRenderOptions=} options
  */
-Font.prototype.drawMetrics = function(ctx, text, x, y, fontSize, options) {
+Font.prototype.drawMetrics = function (ctx, text, x, y, fontSize, options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
-    this.forEachGlyph(text, x, y, fontSize, options, function(glyph, gX, gY, gFontSize) {
-        glyph.drawMetrics(ctx, gX, gY, gFontSize);
-    });
+    this.forEachGlyph(
+        text,
+        x,
+        y,
+        fontSize,
+        options,
+        function (glyph, gX, gY, gFontSize) {
+            glyph.drawMetrics(ctx, gX, gY, gFontSize);
+        }
+    );
 };
 
 /**
  * @param  {string}
  * @return {string}
  */
-Font.prototype.getEnglishName = function(name) {
-    const translations = (this.names.unicode || this.names.macintosh || this.names.windows)[name];
+Font.prototype.getEnglishName = function (name) {
+    const translations = (this.names.unicode ||
+        this.names.macintosh ||
+        this.names.windows)[name];
     if (translations) {
         return translations.en;
     }
@@ -760,21 +944,23 @@ Font.prototype.getEnglishName = function(name) {
 /**
  * Validate
  */
-Font.prototype.validate = function() {
+Font.prototype.validate = function () {
     const warnings = [];
     const _this = this;
 
     function assert(predicate, message) {
         if (!predicate) {
-            console.warn(`[opentype.js] ${message}`);
+            console.warn(`[opentype-bis.js] ${message}`);
             warnings.push(message);
         }
     }
 
     function assertNamePresent(name) {
         const englishName = _this.getEnglishName(name);
-        assert(englishName && englishName.trim().length > 0,
-            'No English ' + name + ' specified.');
+        assert(
+            englishName && englishName.trim().length > 0,
+            'No English ' + name + ' specified.'
+        );
     }
 
     // Identification information
@@ -790,9 +976,12 @@ Font.prototype.validate = function() {
     if (this.tables.colr) {
         const baseGlyphs = this.tables.colr.baseGlyphRecords;
         let previousID = -1;
-        for(let b = 0; b < baseGlyphs.length; b++) {
+        for (let b = 0; b < baseGlyphs.length; b++) {
             const currentGlyphID = baseGlyphs[b].glyphID;
-            assert(previousID < baseGlyphs[b].glyphID, `baseGlyphs must be sorted by GlyphID in ascending order, but glyphID ${currentGlyphID} comes after ${previousID}`);
+            assert(
+                previousID < baseGlyphs[b].glyphID,
+                `baseGlyphs must be sorted by GlyphID in ascending order, but glyphID ${currentGlyphID} comes after ${previousID}`
+            );
             if (previousID > baseGlyphs[b].glyphID) {
                 break;
             }
@@ -808,21 +997,23 @@ Font.prototype.validate = function() {
  * This structure contains all the necessary tables and metadata to create a binary OTF file.
  * @return {opentype.Table}
  */
-Font.prototype.toTables = function() {
+Font.prototype.toTables = function () {
     return sfnt.fontToTable(this);
 };
 /**
  * @deprecated Font.toBuffer is deprecated. Use Font.toArrayBuffer instead.
  */
-Font.prototype.toBuffer = function() {
-    console.warn('Font.toBuffer is deprecated. Use Font.toArrayBuffer instead.');
+Font.prototype.toBuffer = function () {
+    console.warn(
+        'Font.toBuffer is deprecated. Use Font.toArrayBuffer instead.'
+    );
     return this.toArrayBuffer();
 };
 /**
  * Converts a `opentype.Font` into an `ArrayBuffer`
  * @return {ArrayBuffer}
  */
-Font.prototype.toArrayBuffer = function() {
+Font.prototype.toArrayBuffer = function () {
     const sfntTable = this.toTables();
     const bytes = sfntTable.encode();
     const buffer = new ArrayBuffer(bytes.length);
@@ -838,37 +1029,39 @@ Font.prototype.toArrayBuffer = function() {
  * Initiate a download of the OpenType font.
  * @deprecated
  */
-Font.prototype.download = function() {
-    console.error('DEPRECATED: platform-specific actions are to be implemented on user-side');
+Font.prototype.download = function () {
+    console.error(
+        'DEPRECATED: platform-specific actions are to be implemented on user-side'
+    );
 };
 
 /**
  * @private
  */
 Font.prototype.fsSelectionValues = {
-    ITALIC:              0x001, //1
-    UNDERSCORE:          0x002, //2
-    NEGATIVE:            0x004, //4
-    OUTLINED:            0x008, //8
-    STRIKEOUT:           0x010, //16
-    BOLD:                0x020, //32
-    REGULAR:             0x040, //64
-    USER_TYPO_METRICS:   0x080, //128
-    WWS:                 0x100, //256
-    OBLIQUE:             0x200  //512
+    ITALIC: 0x001, //1
+    UNDERSCORE: 0x002, //2
+    NEGATIVE: 0x004, //4
+    OUTLINED: 0x008, //8
+    STRIKEOUT: 0x010, //16
+    BOLD: 0x020, //32
+    REGULAR: 0x040, //64
+    USER_TYPO_METRICS: 0x080, //128
+    WWS: 0x100, //256
+    OBLIQUE: 0x200 //512
 };
 
 /**
  * @private
  */
 Font.prototype.macStyleValues = {
-    BOLD:       0x001, //1
-    ITALIC:     0x002, //2
-    UNDERLINE:  0x004, //4
-    OUTLINED:   0x008, //8
-    SHADOW:     0x010, //16
-    CONDENSED:  0x020, //32
-    EXTENDED:   0x040, //64
+    BOLD: 0x001, //1
+    ITALIC: 0x002, //2
+    UNDERLINE: 0x004, //4
+    OUTLINED: 0x008, //8
+    SHADOW: 0x010, //16
+    CONDENSED: 0x020, //32
+    EXTENDED: 0x040 //64
 };
 
 /**
@@ -898,21 +1091,22 @@ Font.prototype.usWeightClasses = {
     SEMI_BOLD: 600,
     BOLD: 700,
     EXTRA_BOLD: 800,
-    BLACK:    900
+    BLACK: 900
 };
 
 /**
  * Updates the font's default variation coordinates. This is meant
  * to be used by the Variation Manager to store variation changes on
  * the font.
- * 
+ *
  * @param variationData Variable font axis values (coords)
  * @private
  */
-Font.prototype._updateVariation = function(variationData) {
-    this.defaultRenderOptions =
-        Object.assign({}, this.defaultRenderOptions, {variation: variationData});
-}
+Font.prototype._updateVariation = function (variationData) {
+    this.defaultRenderOptions = Object.assign({}, this.defaultRenderOptions, {
+        variation: variationData
+    });
+};
 
 /**
  * @typedef FontMetrics
@@ -933,20 +1127,28 @@ Font.prototype._updateVariation = function(variationData) {
  * font in font units, suitable for computing the baseline position when rendering
  * text. See https://googlefonts.github.io/gf-guide/metrics.html for advice on some
  * of these values.
- * 
+ *
  * @param  {GlyphRenderOptions=} options
  * @returns {FontMetrics}
  */
-Font.prototype.getMetrics = function(options) {
+Font.prototype.getMetrics = function (options) {
     options = Object.assign({}, this.defaultRenderOptions, options);
 
     const os2 = this.tables.os2;
     const hhea = this.tables.hhea;
     const mvar = this.tables.mvar;
     const post = this.tables.post;
-    const useTypo = os2 && os2.version >= 4 && (os2.fsSelection & 0x80 /* USE_TYPO_METRICS flag */);
+    const useTypo =
+        os2 &&
+        os2.version >= 4 &&
+        os2.fsSelection & 0x80; /* USE_TYPO_METRICS flag */
 
-    let xHeight, capHeight, underlinePosition, underlineThickness, yStrikeoutPosition, yStrikeoutSize;
+    let xHeight,
+        capHeight,
+        underlinePosition,
+        underlineThickness,
+        yStrikeoutPosition,
+        yStrikeoutSize;
 
     if (os2) {
         if (os2.version >= 2) {
@@ -956,7 +1158,7 @@ Font.prototype.getMetrics = function(options) {
         yStrikeoutSize = os2.yStrikeoutSize;
         yStrikeoutPosition = os2.yStrikeoutPosition;
     }
- 
+
     if (post) {
         underlinePosition = post.underlinePosition;
         underlineThickness = post.underlineThickness;
@@ -984,8 +1186,17 @@ Font.prototype.getMetrics = function(options) {
     if (!coordsEmpty(coords) && mvar) {
         const applyDelta = (tag, base) => {
             const rec = mvar.valueRecords[tag];
-            return rec ? base + Math.round(this.variation.process.getDelta(
-                mvar.itemVariationStore, rec.outer, rec.inner, coords)) : base;
+            return rec
+                ? base +
+                      Math.round(
+                          this.variation.process.getDelta(
+                              mvar.itemVariationStore,
+                              rec.outer,
+                              rec.inner,
+                              coords
+                          )
+                      )
+                : base;
         };
 
         // Best practice font design is to avoid varying vertical metrics to keep
@@ -993,28 +1204,28 @@ Font.prototype.getMetrics = function(options) {
         // normally expect to find any ascender/descender MVAR deltas, but we will
         // apply them if they are defined.
         if (useTypo) {
-            ascender  = applyDelta('hasc', ascender);
+            ascender = applyDelta('hasc', ascender);
             descender = applyDelta('hdsc', descender);
-            lineGap   = applyDelta('hlgp', lineGap);
+            lineGap = applyDelta('hlgp', lineGap);
         }
 
         if (underlinePosition !== undefined) {
-            underlinePosition =  applyDelta('undo', underlinePosition);
+            underlinePosition = applyDelta('undo', underlinePosition);
         }
         if (underlineThickness !== undefined) {
-            underlineThickness =  applyDelta('unds', underlineThickness);
+            underlineThickness = applyDelta('unds', underlineThickness);
         }
         if (yStrikeoutPosition !== undefined) {
-            yStrikeoutPosition =  applyDelta('stro', yStrikeoutPosition);
+            yStrikeoutPosition = applyDelta('stro', yStrikeoutPosition);
         }
         if (yStrikeoutSize !== undefined) {
-            yStrikeoutSize =  applyDelta('strs', yStrikeoutSize);
+            yStrikeoutSize = applyDelta('strs', yStrikeoutSize);
         }
         if (xHeight !== undefined) {
-            xHeight =  applyDelta('xhgt', xHeight);
+            xHeight = applyDelta('xhgt', xHeight);
         }
         if (capHeight !== undefined) {
-            capHeight =  applyDelta('cpht', capHeight);
+            capHeight = applyDelta('cpht', capHeight);
         }
     }
 

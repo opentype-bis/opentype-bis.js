@@ -65,9 +65,18 @@ function parseCmapTableFormat4(cmap, p, data, start, offset) {
     // The "unrolled" mapping from character codes to glyph indices.
     cmap.glyphIndexMap = {};
     const endCountParser = new parse.Parser(data, start + offset + 14);
-    const startCountParser = new parse.Parser(data, start + offset + 16 + segCount * 2);
-    const idDeltaParser = new parse.Parser(data, start + offset + 16 + segCount * 4);
-    const idRangeOffsetParser = new parse.Parser(data, start + offset + 16 + segCount * 6);
+    const startCountParser = new parse.Parser(
+        data,
+        start + offset + 16 + segCount * 2
+    );
+    const idDeltaParser = new parse.Parser(
+        data,
+        start + offset + 16 + segCount * 4
+    );
+    const idRangeOffsetParser = new parse.Parser(
+        data,
+        start + offset + 16 + segCount * 6
+    );
     let glyphIndexOffset = start + offset + 16 + segCount * 8;
     for (let i = 0; i < segCount - 1; i += 1) {
         let glyphIndex;
@@ -79,7 +88,10 @@ function parseCmapTableFormat4(cmap, p, data, start, offset) {
             if (idRangeOffset !== 0) {
                 // The idRangeOffset is relative to the current position in the idRangeOffset array.
                 // Take the current offset in the idRangeOffset array.
-                glyphIndexOffset = (idRangeOffsetParser.offset + idRangeOffsetParser.relativeOffset - 2);
+                glyphIndexOffset =
+                    idRangeOffsetParser.offset +
+                    idRangeOffsetParser.relativeOffset -
+                    2;
 
                 // Add the value of the idRangeOffset, which will move us into the glyphIndex array.
                 glyphIndexOffset += idRangeOffset;
@@ -88,10 +100,10 @@ function parseCmapTableFormat4(cmap, p, data, start, offset) {
                 glyphIndexOffset += (c - startCount) * 2;
                 glyphIndex = parse.getUShort(data, glyphIndexOffset);
                 if (glyphIndex !== 0) {
-                    glyphIndex = (glyphIndex + idDelta) & 0xFFFF;
+                    glyphIndex = (glyphIndex + idDelta) & 0xffff;
                 }
             } else {
-                glyphIndex = (c + idDelta) & 0xFFFF;
+                glyphIndex = (c + idDelta) & 0xffff;
             }
 
             cmap.glyphIndexMap[c] = glyphIndex;
@@ -106,7 +118,7 @@ function parseCmapTableFormat14(cmap, p) {
 
     const numVarSelectorRecords = p.parseULong();
 
-    for(let i = 0; i < numVarSelectorRecords; i += 1) {
+    for (let i = 0; i < numVarSelectorRecords; i += 1) {
         const varSelector = p.parseUInt24();
         const varSelectorRecord = {
             varSelector
@@ -114,13 +126,13 @@ function parseCmapTableFormat14(cmap, p) {
 
         const defaultUVSOffset = p.parseOffset32();
         const nonDefaultUVSOffset = p.parseOffset32();
-        
+
         const currentOffset = p.relativeOffset;
 
-        if ( defaultUVSOffset ) {
+        if (defaultUVSOffset) {
             p.relativeOffset = defaultUVSOffset;
             varSelectorRecord.defaultUVS = p.parseStruct({
-                ranges: function() {
+                ranges: function () {
                     return p.parseRecordList32({
                         startUnicodeValue: p.parseUInt24,
                         additionalCount: p.parseByte
@@ -129,17 +141,17 @@ function parseCmapTableFormat14(cmap, p) {
             });
         }
 
-        if ( nonDefaultUVSOffset ) {
+        if (nonDefaultUVSOffset) {
             p.relativeOffset = nonDefaultUVSOffset;
             varSelectorRecord.nonDefaultUVS = p.parseStruct({
-                uvsMappings: function() {
+                uvsMappings: function () {
                     const map = {};
                     const list = p.parseRecordList32({
                         unicodeValue: p.parseUInt24,
                         glyphID: p.parseUShort
                     });
-                    
-                    for(let i = 0; i < list.length; i += 1) {
+
+                    for (let i = 0; i < list.length; i += 1) {
                         map[list[i].unicodeValue] = list[i];
                     }
 
@@ -166,31 +178,32 @@ function parseCmapTable(data, start) {
 
     // The cmap table can contain many sub-tables, each with their own format.
     // We're only interested in a "platform 0" (Unicode format) and "platform 3" (Windows format) table,
-    // 
+    //
     cmap.numTables = parse.getUShort(data, start + 2);
     let format14Parser = null;
     let format14offset = -1;
     let offset = -1;
     let platformId = null;
     let encodingId = null;
-    const platform0Encodings = [0,1,2,3,4,6];
-    const platform3Encodings = [0,1,10];
+    const platform0Encodings = [0, 1, 2, 3, 4, 6];
+    const platform3Encodings = [0, 1, 10];
     for (let i = cmap.numTables - 1; i >= 0; i -= 1) {
-        platformId = parse.getUShort(data, start + 4 + (i * 8));
-        encodingId = parse.getUShort(data, start + 4 + (i * 8) + 2);
-        if ((platformId === 3 && platform3Encodings.includes(encodingId)) ||
+        platformId = parse.getUShort(data, start + 4 + i * 8);
+        encodingId = parse.getUShort(data, start + 4 + i * 8 + 2);
+        if (
+            (platformId === 3 && platform3Encodings.includes(encodingId)) ||
             (platformId === 0 && platform0Encodings.includes(encodingId)) ||
             (platformId === 1 && encodingId === 0) // MacOS <= 9
         ) {
             // only use the first supported table
             if (offset > 0) continue;
-            offset = parse.getULong(data, start + 4 + (i * 8) + 4);
+            offset = parse.getULong(data, start + 4 + i * 8 + 4);
             // allow for early break
             if (format14Parser) {
                 break;
             }
         } else if (platformId === 0 && encodingId === 5) {
-            format14offset = parse.getULong(data, start + 4 + (i * 8) + 4);
+            format14offset = parse.getULong(data, start + 4 + i * 8 + 4);
             format14Parser = new parse.Parser(data, start + format14offset);
             if (format14Parser.parseUShort() !== 14) {
                 format14offset = -1;
@@ -219,7 +232,13 @@ function parseCmapTable(data, start) {
     } else {
         throw new Error(
             'Only format 0 (platformId 1, encodingId 0), 4, 12 and 14 cmap tables are supported ' +
-            '(found format ' + cmap.format + ', platformId ' + platformId + ', encodingId ' + encodingId + ').'
+                '(found format ' +
+                cmap.format +
+                ', platformId ' +
+                platformId +
+                ', encodingId ' +
+                encodingId +
+                ').'
         );
     }
 
@@ -243,8 +262,8 @@ function addSegment(segments, code, glyphIndex) {
 
 function addTerminatorSegment(t) {
     t.segments.push({
-        end: 0xFFFF,
-        start: 0xFFFF,
+        end: 0xffff,
+        start: 0xffff,
         delta: 1,
         offset: 0
     });
@@ -259,7 +278,7 @@ function mergeSegments(segments) {
         if (
             prev.end + 1 === curr.start &&
             prev.delta === curr.delta &&
-            curr.end !== 0xFFFF
+            curr.end !== 0xffff
         ) {
             prev.end = curr.end;
         } else {
@@ -292,13 +311,13 @@ function makeCmapTable(glyphs) {
 
     // Create the CMAP table with some values that still need calculation missing.
     let cmapTable = [
-        {name: 'version', type: 'USHORT', value: 0},
-        {name: 'numTables', type: 'USHORT', value: null},
+        { name: 'version', type: 'USHORT', value: 0 },
+        { name: 'numTables', type: 'USHORT', value: null },
 
         // CMAP 4 header
-        {name: 'platformID', type: 'USHORT', value: 3},
-        {name: 'encodingID', type: 'USHORT', value: 1},
-        {name: 'offset', type: 'ULONG', value: null}
+        { name: 'platformID', type: 'USHORT', value: 3 },
+        { name: 'encodingID', type: 'USHORT', value: 1 },
+        { name: 'offset', type: 'ULONG', value: null }
     ];
 
     // Build and merge segments up front so we can measure the true segment count
@@ -310,7 +329,9 @@ function makeCmapTable(glyphs) {
             addSegment(allSegments, glyph.unicodes[j], i);
         }
     }
-    allSegments.sort(function(a, b) { return a.start - b.start; });
+    allSegments.sort(function (a, b) {
+        return a.start - b.start;
+    });
     const mergedSegments = mergeSegments(allSegments);
 
     // Count BMP segments (those that fit in Format 4).  If after merging the
@@ -320,8 +341,7 @@ function makeCmapTable(glyphs) {
     // subtable (terminator only) for parsers that require its presence.
     let bmpSegmentCount = 0;
     for (let i = 0; i < mergedSegments.length; i++)
-        if(mergedSegments[i].start <= 0xFFFF)
-            bmpSegmentCount++;
+        if (mergedSegments[i].start <= 0xffff) bmpSegmentCount++;
     const cmap4Overflows = bmpSegmentCount > CMAP4_MAX_SEGMENTS;
     isPlan0Only = isPlan0Only && !cmap4Overflows;
 
@@ -330,23 +350,27 @@ function makeCmapTable(glyphs) {
     cmapTable[4].value = isPlan0Only ? 12 : 20;
 
     if (!isPlan0Only)
-        cmapTable.push(...[
-            // CMAP 12 header
-            {name: 'cmap12PlatformID', type: 'USHORT', value: 3}, // We encode only for PlatformID = 3 (Windows) because it is supported everywhere
-            {name: 'cmap12EncodingID', type: 'USHORT', value: 10},
-            {name: 'cmap12Offset', type: 'ULONG', value: 0}
-        ]);
+        cmapTable.push(
+            ...[
+                // CMAP 12 header
+                { name: 'cmap12PlatformID', type: 'USHORT', value: 3 }, // We encode only for PlatformID = 3 (Windows) because it is supported everywhere
+                { name: 'cmap12EncodingID', type: 'USHORT', value: 10 },
+                { name: 'cmap12Offset', type: 'ULONG', value: 0 }
+            ]
+        );
 
-    cmapTable.push(...[
-        // CMAP 4 Subtable
-        {name: 'format', type: 'USHORT', value: 4},
-        {name: 'cmap4Length', type: 'USHORT', value: 0},
-        {name: 'language', type: 'USHORT', value: 0},
-        {name: 'segCountX2', type: 'USHORT', value: 0},
-        {name: 'searchRange', type: 'USHORT', value: 0},
-        {name: 'entrySelector', type: 'USHORT', value: 0},
-        {name: 'rangeShift', type: 'USHORT', value: 0}
-    ]);
+    cmapTable.push(
+        ...[
+            // CMAP 4 Subtable
+            { name: 'format', type: 'USHORT', value: 4 },
+            { name: 'cmap4Length', type: 'USHORT', value: 0 },
+            { name: 'language', type: 'USHORT', value: 0 },
+            { name: 'segCountX2', type: 'USHORT', value: 0 },
+            { name: 'searchRange', type: 'USHORT', value: 0 },
+            { name: 'entrySelector', type: 'USHORT', value: 0 },
+            { name: 'rangeShift', type: 'USHORT', value: 0 }
+        ]
+    );
 
     const t = new table.Table('cmap', cmapTable);
 
@@ -374,14 +398,40 @@ function makeCmapTable(glyphs) {
         // CMAP 4: when the table would overflow, emit only the terminator segment
         // so that Format 4 remains structurally valid. All actual mappings are
         // carried by the Format 12 subtable in that case.
-        if (segment.end <= 65535 && segment.start <= 65535 && !cmap4Overflows ||
-            (cmap4Overflows && segment.end === 0xFFFF && segment.start === 0xFFFF)) {
-            endCounts.push({name: 'end_' + i, type: 'USHORT', value: segment.end});
-            startCounts.push({name: 'start_' + i, type: 'USHORT', value: segment.start});
-            idDeltas.push({name: 'idDelta_' + i, type: 'SHORT', value: segment.delta});
-            idRangeOffsets.push({name: 'idRangeOffset_' + i, type: 'USHORT', value: segment.offset});
+        if (
+            (segment.end <= 65535 &&
+                segment.start <= 65535 &&
+                !cmap4Overflows) ||
+            (cmap4Overflows &&
+                segment.end === 0xffff &&
+                segment.start === 0xffff)
+        ) {
+            endCounts.push({
+                name: 'end_' + i,
+                type: 'USHORT',
+                value: segment.end
+            });
+            startCounts.push({
+                name: 'start_' + i,
+                type: 'USHORT',
+                value: segment.start
+            });
+            idDeltas.push({
+                name: 'idDelta_' + i,
+                type: 'SHORT',
+                value: segment.delta
+            });
+            idRangeOffsets.push({
+                name: 'idRangeOffset_' + i,
+                type: 'USHORT',
+                value: segment.offset
+            });
             if (segment.glyphId !== undefined) {
-                glyphIds.push({name: 'glyph_' + i, type: 'USHORT', value: segment.glyphId});
+                glyphIds.push({
+                    name: 'glyph_' + i,
+                    type: 'USHORT',
+                    value: segment.glyphId
+                });
             }
         } else {
             // Skip Unicode > 65535 (16bit unsigned max) for CMAP 4, will be added in CMAP 12
@@ -391,22 +441,38 @@ function makeCmapTable(glyphs) {
         // CMAP 12
         // Skip Terminator Segment
         if (!isPlan0Only && segment.glyphIndex !== undefined) {
-            cmap12Groups.push({name: 'cmap12Start_' + i, type: 'ULONG', value: segment.start});
-            cmap12Groups.push({name: 'cmap12End_' + i, type: 'ULONG', value: segment.end});
-            cmap12Groups.push({name: 'cmap12Glyph_' + i, type: 'ULONG', value: segment.glyphIndex});
+            cmap12Groups.push({
+                name: 'cmap12Start_' + i,
+                type: 'ULONG',
+                value: segment.start
+            });
+            cmap12Groups.push({
+                name: 'cmap12End_' + i,
+                type: 'ULONG',
+                value: segment.end
+            });
+            cmap12Groups.push({
+                name: 'cmap12Glyph_' + i,
+                type: 'ULONG',
+                value: segment.glyphIndex
+            });
         }
     }
 
     // CMAP 4 Subtable
     t.segCountX2 = (segCount - segCountToRemove) * 2;
-    t.searchRange = Math.pow(2, Math.floor(Math.log((segCount - segCountToRemove)) / Math.log(2))) * 2;
+    t.searchRange =
+        Math.pow(
+            2,
+            Math.floor(Math.log(segCount - segCountToRemove) / Math.log(2))
+        ) * 2;
     t.entrySelector = Math.log(t.searchRange / 2) / Math.log(2);
     t.rangeShift = t.segCountX2 - t.searchRange;
 
     for (let i = 0; i < endCounts.length; i++) {
         t.fields.push(endCounts[i]);
     }
-    t.fields.push({name: 'reservedPad', type: 'USHORT', value: 0});
+    t.fields.push({ name: 'reservedPad', type: 'USHORT', value: 0 });
     for (let i = 0; i < startCounts.length; i++) {
         t.fields.push(startCounts[i]);
     }
@@ -420,7 +486,8 @@ function makeCmapTable(glyphs) {
         t.fields.push(glyphIds[i]);
     }
 
-    t.cmap4Length = 14 + // Subtable header
+    t.cmap4Length =
+        14 + // Subtable header
         endCounts.length * 2 +
         2 + // reservedPad
         startCounts.length * 2 +
@@ -430,22 +497,28 @@ function makeCmapTable(glyphs) {
 
     if (!isPlan0Only) {
         // CMAP 12 Subtable
-        const cmap12Length = 16 + // Subtable header
+        const cmap12Length =
+            16 + // Subtable header
             cmap12Groups.length * 4;
 
-        t.cmap12Offset = 12 + (2 * 2) + 4 + t.cmap4Length;
-        t.fields.push(...[
-            {name: 'cmap12Format', type: 'USHORT', value: 12},
-            {name: 'cmap12Reserved', type: 'USHORT', value: 0},
-            {name: 'cmap12Length', type: 'ULONG', value: cmap12Length},
-            {name: 'cmap12Language', type: 'ULONG', value: 0},
-            {name: 'cmap12nGroups', type: 'ULONG', value: cmap12Groups.length / 3}
-        ]);
+        t.cmap12Offset = 12 + 2 * 2 + 4 + t.cmap4Length;
+        t.fields.push(
+            ...[
+                { name: 'cmap12Format', type: 'USHORT', value: 12 },
+                { name: 'cmap12Reserved', type: 'USHORT', value: 0 },
+                { name: 'cmap12Length', type: 'ULONG', value: cmap12Length },
+                { name: 'cmap12Language', type: 'ULONG', value: 0 },
+                {
+                    name: 'cmap12nGroups',
+                    type: 'ULONG',
+                    value: cmap12Groups.length / 3
+                }
+            ]
+        );
 
         for (let i = 0; i < cmap12Groups.length; i++) {
             t.fields.push(cmap12Groups[i]);
         }
-        
     }
 
     return t;

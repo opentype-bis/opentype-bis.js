@@ -5,7 +5,7 @@ import BoundingBox from './bbox.mjs';
 /**
  * A bézier path containing a set of path commands similar to a SVG path.
  * Paths can be drawn on a context using `draw`.
- * @exports opentype.Path
+ * @exports Path
  * @class
  * @constructor
  */
@@ -37,8 +37,11 @@ function roundDecimal(float, places) {
         const roundedDecimalPart = decimalRoundingCache[places][decimalPart];
         return integerPart + roundedDecimalPart;
     }
-    
-    const roundedDecimalPart = decimalShift(Math.round(decimalShift(decimalPart, places)), -places);
+
+    const roundedDecimalPart = decimalShift(
+        Math.round(decimalShift(decimalPart, places)),
+        -places
+    );
     decimalRoundingCache[places][decimalPart] = roundedDecimalPart;
 
     return integerPart + roundedDecimalPart;
@@ -57,15 +60,25 @@ function optimizeCommands(commands) {
         const previousCommand = subpath[subpath.length - 1];
         const nextCommand = commands[i + 1];
         subpath.push(cmd);
-        
+
         if (cmd.type === 'M') {
             startX = cmd.x;
             startY = cmd.y;
-        } else if (cmd.type === 'L' && (!nextCommand || nextCommand.type === 'Z')) {
-            if(!(Math.abs(cmd.x - startX) > 1 || Math.abs(cmd.y - startY) > 1)) {
+        } else if (
+            cmd.type === 'L' &&
+            (!nextCommand || nextCommand.type === 'Z')
+        ) {
+            if (!(
+                Math.abs(cmd.x - startX) > 1 || Math.abs(cmd.y - startY) > 1
+            )) {
                 subpath.pop();
             }
-        } else if (cmd.type === 'L' && previousCommand && previousCommand.x === cmd.x && previousCommand.y === cmd.y) {
+        } else if (
+            cmd.type === 'L' &&
+            previousCommand &&
+            previousCommand.x === cmd.x &&
+            previousCommand.y === cmd.y
+        ) {
             subpath.pop();
         } else if (cmd.type === 'Z') {
             // When closing at the same position as the path started,
@@ -136,8 +149,11 @@ function createSVGOutputOptions(options) {
  * @param  {string|SVGPathElement}
  * @param  {object}
  */
-Path.prototype.fromSVG = function(pathData, options = {}) {
-    if (typeof SVGPathElement !== 'undefined' && pathData instanceof SVGPathElement) {
+Path.prototype.fromSVG = function (pathData, options = {}) {
+    if (
+        typeof SVGPathElement !== 'undefined' &&
+        pathData instanceof SVGPathElement
+    ) {
         pathData = pathData.getAttribute('d');
     }
 
@@ -159,13 +175,15 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
     let isUnexpected = false;
 
     function parseBuffer(buffer) {
-        return buffer.filter(b => b.length).map(b => {
-            let float = parseFloat(b);
-            if (options.decimalPlaces || options.decimalPlaces === 0) {
-                float = roundDecimal(float, options.decimalPlaces);
-            }
-            return float;
-        });
+        return buffer
+            .filter((b) => b.length)
+            .map((b) => {
+                let float = parseFloat(b);
+                if (options.decimalPlaces || options.decimalPlaces === 0) {
+                    float = roundDecimal(float, options.decimalPlaces);
+                }
+                return float;
+            });
     }
 
     function makeRelative(buffer) {
@@ -185,7 +203,8 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
             return;
         }
         const commandType = command.type.toUpperCase();
-        const relative = commandType !== 'Z' && command.type.toUpperCase() !== command.type;
+        const relative =
+            commandType !== 'Z' && command.type.toUpperCase() !== command.type;
         let parsedBuffer = parseBuffer(buffer);
         buffer = [''];
         if (!parsedBuffer.length && commandType !== 'Z') {
@@ -195,8 +214,12 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
             parsedBuffer = makeRelative.apply(this, [parsedBuffer]);
         }
 
-        const currentX = this.commands.length ? this.commands[this.commands.length - 1].x || 0 : 0;
-        const currentY = this.commands.length ? this.commands[this.commands.length - 1].y || 0 : 0;
+        const currentX = this.commands.length
+            ? this.commands[this.commands.length - 1].x || 0
+            : 0;
+        const currentY = this.commands.length
+            ? this.commands[this.commands.length - 1].y || 0
+            : 0;
 
         switch (commandType) {
             case 'M':
@@ -210,7 +233,9 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
                 for (let i = 0; i < parsedBuffer.length; i++) {
                     let offset = 0;
                     if (relative) {
-                        offset = this.commands.length ? (this.commands[this.commands.length - 1].y || 0) : 0;
+                        offset = this.commands.length
+                            ? this.commands[this.commands.length - 1].y || 0
+                            : 0;
                     }
                     this.lineTo(currentX, parsedBuffer[i] + offset);
                 }
@@ -220,7 +245,9 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
                 for (let i = 0; i < parsedBuffer.length; i++) {
                     let offset = 0;
                     if (relative) {
-                        offset = this.commands.length ? (this.commands[this.commands.length - 1].x || 0) : 0;
+                        offset = this.commands.length
+                            ? this.commands[this.commands.length - 1].x || 0
+                            : 0;
                     }
                     this.lineTo(parsedBuffer[i] + offset, currentY);
                 }
@@ -232,7 +259,10 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
                 this.quadraticCurveTo(...parsedBuffer);
                 break;
             case 'Z':
-                if (this.commands.length < 1 || this.commands[this.commands.length - 1].type !== 'Z') {
+                if (
+                    this.commands.length < 1 ||
+                    this.commands[this.commands.length - 1].type !== 'Z'
+                ) {
                     this.close();
                 }
                 break;
@@ -240,7 +270,9 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
 
         if (this.commands.length) {
             for (const prop in this.commands[this.commands.length - 1]) {
-                if (this.commands[this.commands.length - 1][prop] === undefined) {
+                if (
+                    this.commands[this.commands.length - 1][prop] === undefined
+                ) {
                     this.commands[this.commands.length - 1][prop] = 0;
                 }
             }
@@ -281,7 +313,13 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
             }
         } else if (unsupportedCommands.indexOf(token) > -1) {
             // TODO: try to interpolate commands not directly supported?
-            throw new Error('Unsupported path command: ' + token + '. Currently supported commands are ' + supportedCommands.split('').join(', ') + '.');
+            throw new Error(
+                'Unsupported path command: ' +
+                    token +
+                    '. Currently supported commands are ' +
+                    supportedCommands.split('').join(', ') +
+                    '.'
+            );
         } else if (' ,\t\n\r\f\v'.indexOf(token) > -1) {
             buffer.push('');
         } else if (token === '.') {
@@ -295,7 +333,9 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
         }
 
         if (isUnexpected) {
-            throw new Error('Unexpected character: ' + token + ' at offset ' + i);
+            throw new Error(
+                'Unexpected character: ' + token + ' at offset ' + i
+            );
         }
     }
     applyCommand.apply(this);
@@ -317,7 +357,9 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
             if (['x', 'x1', 'x2'].includes(prop)) {
                 this.commands[i][prop] = options.x + cmd[prop] * options.scale;
             } else if (['y', 'y1', 'y2'].includes(prop)) {
-                this.commands[i][prop] = options.y + (flipY ? flipYBase - cmd[prop] : cmd[prop]) * options.scale;
+                this.commands[i][prop] =
+                    options.y +
+                    (flipY ? flipYBase - cmd[prop] : cmd[prop]) * options.scale;
             }
         }
     }
@@ -330,7 +372,7 @@ Path.prototype.fromSVG = function(pathData, options = {}) {
  * @param  {string|SVGPathElement}
  * @param  {object}
  */
-Path.fromSVG = function(path, options) {
+Path.fromSVG = function (path, options) {
     const newPath = new Path();
     return newPath.fromSVG(path, options);
 };
@@ -339,7 +381,7 @@ Path.fromSVG = function(path, options) {
  * @param  {number} x
  * @param  {number} y
  */
-Path.prototype.moveTo = function(x, y) {
+Path.prototype.moveTo = function (x, y) {
     this.commands.push({
         type: 'M',
         x: x,
@@ -351,7 +393,7 @@ Path.prototype.moveTo = function(x, y) {
  * @param  {number} x
  * @param  {number} y
  */
-Path.prototype.lineTo = function(x, y) {
+Path.prototype.lineTo = function (x, y) {
     this.commands.push({
         type: 'L',
         x: x,
@@ -385,7 +427,14 @@ Path.prototype.lineTo = function(x, y) {
  * @param  {number} y - y of path point
  * @see curveTo
  */
-Path.prototype.curveTo = Path.prototype.bezierCurveTo = function(x1, y1, x2, y2, x, y) {
+Path.prototype.curveTo = Path.prototype.bezierCurveTo = function (
+    x1,
+    y1,
+    x2,
+    y2,
+    x,
+    y
+) {
     this.commands.push({
         type: 'C',
         x1: x1,
@@ -418,7 +467,12 @@ Path.prototype.curveTo = Path.prototype.bezierCurveTo = function(x1, y1, x2, y2,
  * @param  {number} x - x of path point
  * @param  {number} y - y of path point
  */
-Path.prototype.quadTo = Path.prototype.quadraticCurveTo = function(x1, y1, x, y) {
+Path.prototype.quadTo = Path.prototype.quadraticCurveTo = function (
+    x1,
+    y1,
+    x,
+    y
+) {
     this.commands.push({
         type: 'Q',
         x1: x1,
@@ -439,7 +493,7 @@ Path.prototype.quadTo = Path.prototype.quadraticCurveTo = function(x1, y1, x, y)
  * @function close
  * @memberof opentype.Path.prototype
  */
-Path.prototype.close = Path.prototype.closePath = function() {
+Path.prototype.close = Path.prototype.closePath = function () {
     this.commands.push({
         type: 'Z'
     });
@@ -449,7 +503,7 @@ Path.prototype.close = Path.prototype.closePath = function() {
  * Add the given path or list of commands to the commands of this path.
  * @param  {Array} pathOrCommands - another opentype.Path, an opentype.BoundingBox, or an array of commands.
  */
-Path.prototype.extend = function(pathOrCommands) {
+Path.prototype.extend = function (pathOrCommands) {
     if (pathOrCommands.commands) {
         pathOrCommands = pathOrCommands.commands;
     } else if (pathOrCommands instanceof BoundingBox) {
@@ -469,7 +523,7 @@ Path.prototype.extend = function(pathOrCommands) {
  * Calculate the bounding box of the path.
  * @returns {opentype.BoundingBox}
  */
-Path.prototype.getBoundingBox = function() {
+Path.prototype.getBoundingBox = function () {
     const box = new BoundingBox();
 
     let startX = 0;
@@ -495,7 +549,16 @@ Path.prototype.getBoundingBox = function() {
                 prevY = cmd.y;
                 break;
             case 'C':
-                box.addBezier(prevX, prevY, cmd.x1, cmd.y1, cmd.x2, cmd.y2, cmd.x, cmd.y);
+                box.addBezier(
+                    prevX,
+                    prevY,
+                    cmd.x1,
+                    cmd.y1,
+                    cmd.x2,
+                    cmd.y2,
+                    cmd.x,
+                    cmd.y
+                );
                 prevX = cmd.x;
                 prevY = cmd.y;
                 break;
@@ -517,17 +580,17 @@ Path.prototype.getBoundingBox = function() {
  * Draw the path to a 2D context.
  * @param {CanvasRenderingContext2D} ctx - A 2D drawing context.
  */
-Path.prototype.draw = function(ctx) {
+Path.prototype.draw = function (ctx) {
     const layers = this._layers;
-    if ( layers && layers.length ) {
-        for ( let l = 0; l < layers.length; l++ ) {
+    if (layers && layers.length) {
+        for (let l = 0; l < layers.length; l++) {
             this.draw.call(layers[l], ctx);
         }
         return;
     }
 
     const image = this._image;
-    if ( image ) {
+    if (image) {
         ctx.drawImage(image.image, image.x, image.y, image.width, image.height);
         return;
     }
@@ -566,7 +629,7 @@ Path.prototype.draw = function(ctx) {
  * @param  {object|number} [options={decimalPlaces:2, optimize:true}] - Options object (or amount of decimal places for floating-point values for backwards compatibility)
  * @return {string}
  */
-Path.prototype.toPathData = function(options) {
+Path.prototype.toPathData = function (options) {
     // set/merge default options
     options = createSVGOutputOptions(options);
 
@@ -612,31 +675,29 @@ Path.prototype.toPathData = function(options) {
     for (let i = 0; i < commandsCopy.length; i += 1) {
         const cmd = commandsCopy[i];
         if (cmd.type === 'M') {
-            d += 'M' + packValues(
-                cmd.x,
-                flipY ? flipYBase - cmd.y : cmd.y
-            );
+            d += 'M' + packValues(cmd.x, flipY ? flipYBase - cmd.y : cmd.y);
         } else if (cmd.type === 'L') {
-            d += 'L' + packValues(
-                cmd.x,
-                flipY ? flipYBase - cmd.y : cmd.y
-            );
+            d += 'L' + packValues(cmd.x, flipY ? flipYBase - cmd.y : cmd.y);
         } else if (cmd.type === 'C') {
-            d += 'C' + packValues(
-                cmd.x1,
-                flipY ? flipYBase - cmd.y1 : cmd.y1,
-                cmd.x2,
-                flipY ? flipYBase - cmd.y2 : cmd.y2,
-                cmd.x,
-                flipY ? flipYBase - cmd.y : cmd.y
-            );
+            d +=
+                'C' +
+                packValues(
+                    cmd.x1,
+                    flipY ? flipYBase - cmd.y1 : cmd.y1,
+                    cmd.x2,
+                    flipY ? flipYBase - cmd.y2 : cmd.y2,
+                    cmd.x,
+                    flipY ? flipYBase - cmd.y : cmd.y
+                );
         } else if (cmd.type === 'Q') {
-            d += 'Q' + packValues(
-                cmd.x1,
-                flipY ? flipYBase - cmd.y1 : cmd.y1,
-                cmd.x,
-                flipY ? flipYBase - cmd.y : cmd.y
-            );
+            d +=
+                'Q' +
+                packValues(
+                    cmd.x1,
+                    flipY ? flipYBase - cmd.y1 : cmd.y1,
+                    cmd.x,
+                    flipY ? flipYBase - cmd.y : cmd.y
+                );
         } else if (cmd.type === 'Z') {
             d += 'Z';
         }
@@ -651,12 +712,12 @@ Path.prototype.toPathData = function(options) {
  * @param  {string} - will be calculated automatically, but can be provided from Glyph's wrapper function
  * @return {string}
  */
-Path.prototype.toSVG = function(options, pathData) {
+Path.prototype.toSVG = function (options, pathData) {
     if (this._layers && this._layers.length) {
         /** @TODO: implement SVG output for colr fonts
          * Is there a standardized way?
          * @see https://github.com/unicode-org/text-rendering-tests/issues/95
-        */
+         */
         console.warn('toSVG() does not support colr font layers yet');
     }
     if (this._image) {
@@ -682,7 +743,12 @@ Path.prototype.toSVG = function(options, pathData) {
     }
 
     if (this.stroke) {
-        svg += ' stroke="' + this.stroke + '" stroke-width="' + this.strokeWidth + '"';
+        svg +=
+            ' stroke="' +
+            this.stroke +
+            '" stroke-width="' +
+            this.strokeWidth +
+            '"';
     }
 
     svg += '/>';
@@ -695,18 +761,21 @@ Path.prototype.toSVG = function(options, pathData) {
  * @param  {string} [pathData] - will be calculated automatically, but can be provided from Glyph's wrapper functions
  * @return {SVGPathElement}
  */
-Path.prototype.toDOMElement = function(options, pathData) {
-    if(this._layers && this._layers.length) {
+Path.prototype.toDOMElement = function (options, pathData) {
+    if (this._layers && this._layers.length) {
         /** @TODO: implement SVG output for colr fonts
          * Is there a standardized way?
          * @see https://github.com/unicode-org/text-rendering-tests/issues/95
-        */
+         */
         console.warn('toDOMElement() does not support colr font layers yet');
     }
     if (!pathData) {
         pathData = this.toPathData(options);
     }
-    const newPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const newPath = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'path'
+    );
 
     newPath.setAttribute('d', pathData);
 
@@ -717,7 +786,7 @@ Path.prototype.toDOMElement = function(options, pathData) {
             newPath.setAttribute('fill', this.fill);
         }
     }
-    
+
     if (this.stroke) {
         newPath.setAttribute('stroke', this.stroke);
         newPath.setAttribute('stroke-width', this.strokeWidth);

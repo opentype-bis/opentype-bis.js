@@ -1,9 +1,9 @@
 
-import opentype from '../../dist/opentype.mjs'
+import opentype from '../../dist/opentype-bis.mjs'
 console.log(opentype)
 // or
-import { load } from '../../dist/opentype.mjs'
+import { load } from '../../dist/opentype-bis.mjs'
 console.log(load)
 // or
-import * as mySpecialOpentype from '../../dist/opentype.mjs'
+import * as mySpecialOpentype from '../../dist/opentype-bis.mjs'
 console.log(mySpecialOpentype)

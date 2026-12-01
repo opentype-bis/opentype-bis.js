@@ -38,10 +38,10 @@
     const el = (tag, props = {}, ch = []) => ch.reduce((e, c) => (e.appendChild(c), e), Object.assign(document.createElement(tag), props));
     const form = document.forms.demo;
     const fontFileName = 'fonts/FiraSansMedium.woff';
-    const npm = await fetch('https://api.cdnjs.com/libraries/opentype.js').then(r => r.json());
-    const git_option = el('option', { innerText: 'local', value: '/dist/opentype.js' });
-    const local_option = el('option', { innerText: 'master', value: 'https://opentype-bis.js.org/dist/opentype.js' });
-    const cdn_options = npm.versions.map(v => el('option', { innerText: v, value: `https://unpkg.com/opentype-bis@${v}/dist/opentype.js` })).reverse();
+    const npm = await fetch('https://api.cdnjs.com/libraries/opentype-bis.js').then(r => r.json());
+    const git_option = el('option', { innerText: 'local', value: '/dist/opentype-bis.min.js' });
+    const local_option = el('option', { innerText: 'main', value: 'https://opentype-bis.js.org/dist/opentype-bis.min.js' });
+    const cdn_options = npm.versions.map(v => el('option', { innerText: v, value: `https://unpkg.com/opentype-bis@${v}/dist/opentype-bis.min.js` })).reverse();
     form.base.replaceChildren(git_option, ...cdn_options);
     form.diff.replaceChildren(local_option, ...cdn_options.map(node => node.cloneNode(true)));
     form.diff.onchange = form.base.onchange = async function ({ target }) {

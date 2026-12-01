@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { parse } from '../../src/opentype.mjs';
+import { parse } from '../../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 
@@ -115,7 +115,6 @@ describe('tables/gvar.mjs', function() {
                 402,-10,289,42,339,42,399,93,425,194,425,269,425,344,398,443,338,493,288,493,238,493,
                 178,443,152,344,152,269,152,194,179,93,239,42
             ];
-            const transformedPoints = [];
             assert.deepEqual(font.glyphs.get(4).points.map(p => [p.x, p.y]).flat(), untransformedPoints);
         });
     });
