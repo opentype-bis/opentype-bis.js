@@ -11,7 +11,7 @@
 
 import { writeFileSync } from 'fs';
 import {
-    u8, u16, u32, i16, tag,
+    u8, u16, u32, tag,
     makeHead, makeHhea, makeMaxp, makeOS2, makeName, makeHmtx, makeCmap, makePost,
     assembleFont,
 } from './font-generation-helpers.mjs';

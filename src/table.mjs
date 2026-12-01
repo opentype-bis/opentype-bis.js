@@ -4,7 +4,7 @@ import check from './check.mjs';
 import { encode, sizeOf } from './types.mjs';
 
 /**
- * @exports opentype.Table
+ * @exports Table
  * @class
  * @param {string} tableName
  * @param {Array} fields
@@ -37,7 +37,7 @@ function Table(tableName, fields, options) {
  * Encodes the table and returns an array of bytes
  * @return {Array}
  */
-Table.prototype.encode = function() {
+Table.prototype.encode = function () {
     return encode.TABLE(this);
 };
 
@@ -45,7 +45,7 @@ Table.prototype.encode = function() {
  * Get the size of the table.
  * @return {number}
  */
-Table.prototype.sizeOf = function() {
+Table.prototype.sizeOf = function () {
     return sizeOf.TABLE(this);
 };
 
@@ -57,9 +57,9 @@ function ushortList(itemName, list, count) {
         count = list.length;
     }
     const fields = new Array(list.length + 1);
-    fields[0] = {name: itemName + 'Count', type: 'USHORT', value: count};
+    fields[0] = { name: itemName + 'Count', type: 'USHORT', value: count };
     for (let i = 0; i < list.length; i++) {
-        fields[i + 1] = {name: itemName + i, type: 'USHORT', value: list[i]};
+        fields[i + 1] = { name: itemName + i, type: 'USHORT', value: list[i] };
     }
     return fields;
 }
@@ -70,9 +70,13 @@ function ushortList(itemName, list, count) {
 function tableList(itemName, records, itemCallback) {
     const count = records.length;
     const fields = new Array(count + 1);
-    fields[0] = {name: itemName + 'Count', type: 'USHORT', value: count};
+    fields[0] = { name: itemName + 'Count', type: 'USHORT', value: count };
     for (let i = 0; i < count; i++) {
-        fields[i + 1] = {name: itemName + i, type: 'TABLE', value: itemCallback(records[i], i)};
+        fields[i + 1] = {
+            name: itemName + i,
+            type: 'TABLE',
+            value: itemCallback(records[i], i)
+        };
     }
     return fields;
 }
@@ -83,7 +87,7 @@ function tableList(itemName, records, itemCallback) {
 function recordList(itemName, records, itemCallback) {
     const count = records.length;
     let fields = [];
-    fields[0] = {name: itemName + 'Count', type: 'USHORT', value: count};
+    fields[0] = { name: itemName + 'Count', type: 'USHORT', value: count };
     for (let i = 0; i < count; i++) {
         fields = fields.concat(itemCallback(records[i], i));
     }
@@ -93,7 +97,7 @@ function recordList(itemName, records, itemCallback) {
 // Common Layout Tables
 
 /**
- * @exports opentype.Coverage
+ * @exports Coverage
  * @class
  * @param {opentype.Table}
  * @constructor
@@ -101,20 +105,42 @@ function recordList(itemName, records, itemCallback) {
  */
 function Coverage(coverageTable) {
     if (coverageTable.format === 1) {
-        Table.call(this, 'coverageTable',
-            [{name: 'coverageFormat', type: 'USHORT', value: 1}]
-                .concat(ushortList('glyph', coverageTable.glyphs))
+        Table.call(
+            this,
+            'coverageTable',
+            [{ name: 'coverageFormat', type: 'USHORT', value: 1 }].concat(
+                ushortList('glyph', coverageTable.glyphs)
+            )
         );
     } else if (coverageTable.format === 2) {
-        Table.call(this, 'coverageTable',
-            [{name: 'coverageFormat', type: 'USHORT', value: 2}]
-                .concat(recordList('rangeRecord', coverageTable.ranges, function(RangeRecord, i) {
-                    return [
-                        {name: 'startGlyphID' + i, type: 'USHORT', value: RangeRecord.start},
-                        {name: 'endGlyphID' + i, type: 'USHORT', value: RangeRecord.end},
-                        {name: 'startCoverageIndex' + i, type: 'USHORT', value: RangeRecord.index},
-                    ];
-                }))
+        Table.call(
+            this,
+            'coverageTable',
+            [{ name: 'coverageFormat', type: 'USHORT', value: 2 }].concat(
+                recordList(
+                    'rangeRecord',
+                    coverageTable.ranges,
+                    function (RangeRecord, i) {
+                        return [
+                            {
+                                name: 'startGlyphID' + i,
+                                type: 'USHORT',
+                                value: RangeRecord.start
+                            },
+                            {
+                                name: 'endGlyphID' + i,
+                                type: 'USHORT',
+                                value: RangeRecord.end
+                            },
+                            {
+                                name: 'startCoverageIndex' + i,
+                                type: 'USHORT',
+                                value: RangeRecord.index
+                            }
+                        ];
+                    }
+                )
+            )
         );
     } else {
         check.assert(false, 'Coverage format must be 1 or 2.');
@@ -124,28 +150,92 @@ Coverage.prototype = Object.create(Table.prototype);
 Coverage.prototype.constructor = Coverage;
 
 function ScriptList(scriptListTable) {
-    Table.call(this, 'scriptListTable',
-        recordList('scriptRecord', scriptListTable, function(scriptRecord, i) {
+    Table.call(
+        this,
+        'scriptListTable',
+        recordList('scriptRecord', scriptListTable, function (scriptRecord, i) {
             const script = scriptRecord.script;
             let defaultLangSys = script.defaultLangSys;
-            check.assert(!!defaultLangSys, 'Unable to write GSUB: script ' + scriptRecord.tag + ' has no default language system.');
+            check.assert(
+                !!defaultLangSys,
+                'Unable to write GSUB: script ' +
+                    scriptRecord.tag +
+                    ' has no default language system.'
+            );
             return [
-                {name: 'scriptTag' + i, type: 'TAG', value: scriptRecord.tag},
-                {name: 'script' + i, type: 'TABLE', value: new Table('scriptTable', [
-                    {name: 'defaultLangSys', type: 'TABLE', value: new Table('defaultLangSys', [
-                        {name: 'lookupOrder', type: 'USHORT', value: 0},
-                        {name: 'reqFeatureIndex', type: 'USHORT', value: defaultLangSys.reqFeatureIndex}]
-                        .concat(ushortList('featureIndex', defaultLangSys.featureIndexes)))}
-                ].concat(recordList('langSys', script.langSysRecords, function(langSysRecord, i) {
-                    const langSys = langSysRecord.langSys;
-                    return [
-                        {name: 'langSysTag' + i, type: 'TAG', value: langSysRecord.tag},
-                        {name: 'langSys' + i, type: 'TABLE', value: new Table('langSys', [
-                            {name: 'lookupOrder', type: 'USHORT', value: 0},
-                            {name: 'reqFeatureIndex', type: 'USHORT', value: langSys.reqFeatureIndex}
-                        ].concat(ushortList('featureIndex', langSys.featureIndexes)))}
-                    ];
-                })))}
+                { name: 'scriptTag' + i, type: 'TAG', value: scriptRecord.tag },
+                {
+                    name: 'script' + i,
+                    type: 'TABLE',
+                    value: new Table(
+                        'scriptTable',
+                        [
+                            {
+                                name: 'defaultLangSys',
+                                type: 'TABLE',
+                                value: new Table(
+                                    'defaultLangSys',
+                                    [
+                                        {
+                                            name: 'lookupOrder',
+                                            type: 'USHORT',
+                                            value: 0
+                                        },
+                                        {
+                                            name: 'reqFeatureIndex',
+                                            type: 'USHORT',
+                                            value: defaultLangSys.reqFeatureIndex
+                                        }
+                                    ].concat(
+                                        ushortList(
+                                            'featureIndex',
+                                            defaultLangSys.featureIndexes
+                                        )
+                                    )
+                                )
+                            }
+                        ].concat(
+                            recordList(
+                                'langSys',
+                                script.langSysRecords,
+                                function (langSysRecord, i) {
+                                    const langSys = langSysRecord.langSys;
+                                    return [
+                                        {
+                                            name: 'langSysTag' + i,
+                                            type: 'TAG',
+                                            value: langSysRecord.tag
+                                        },
+                                        {
+                                            name: 'langSys' + i,
+                                            type: 'TABLE',
+                                            value: new Table(
+                                                'langSys',
+                                                [
+                                                    {
+                                                        name: 'lookupOrder',
+                                                        type: 'USHORT',
+                                                        value: 0
+                                                    },
+                                                    {
+                                                        name: 'reqFeatureIndex',
+                                                        type: 'USHORT',
+                                                        value: langSys.reqFeatureIndex
+                                                    }
+                                                ].concat(
+                                                    ushortList(
+                                                        'featureIndex',
+                                                        langSys.featureIndexes
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    ];
+                                }
+                            )
+                        )
+                    )
+                }
             ];
         })
     );
@@ -154,30 +244,56 @@ ScriptList.prototype = Object.create(Table.prototype);
 ScriptList.prototype.constructor = ScriptList;
 
 /**
- * @exports opentype.FeatureList
+ * @exports FeatureList
  * @class
  * @param {opentype.Table}
  * @constructor
  * @extends opentype.Table
  */
 function FeatureList(featureListTable) {
-    Table.call(this, 'featureListTable',
-        recordList('featureRecord', featureListTable, function(featureRecord, i) {
-            const feature = featureRecord.feature;
-            return [
-                {name: 'featureTag' + i, type: 'TAG', value: featureRecord.tag},
-                {name: 'feature' + i, type: 'TABLE', value: new Table('featureTable', [
-                    {name: 'featureParams', type: 'USHORT', value: feature.featureParams},
-                ].concat(ushortList('lookupListIndex', feature.lookupListIndexes)))}
-            ];
-        })
+    Table.call(
+        this,
+        'featureListTable',
+        recordList(
+            'featureRecord',
+            featureListTable,
+            function (featureRecord, i) {
+                const feature = featureRecord.feature;
+                return [
+                    {
+                        name: 'featureTag' + i,
+                        type: 'TAG',
+                        value: featureRecord.tag
+                    },
+                    {
+                        name: 'feature' + i,
+                        type: 'TABLE',
+                        value: new Table(
+                            'featureTable',
+                            [
+                                {
+                                    name: 'featureParams',
+                                    type: 'USHORT',
+                                    value: feature.featureParams
+                                }
+                            ].concat(
+                                ushortList(
+                                    'lookupListIndex',
+                                    feature.lookupListIndexes
+                                )
+                            )
+                        )
+                    }
+                ];
+            }
+        )
     );
 }
 FeatureList.prototype = Object.create(Table.prototype);
 FeatureList.prototype.constructor = FeatureList;
 
 /**
- * @exports opentype.LookupList
+ * @exports LookupList
  * @class
  * @param {opentype.Table}
  * @param {Object}
@@ -185,20 +301,46 @@ FeatureList.prototype.constructor = FeatureList;
  * @extends opentype.Table
  */
 function LookupList(lookupListTable, subtableMakers) {
-    Table.call(this, 'lookupListTable', tableList('lookup', lookupListTable, function(lookupTable) {
-        let subtableCallback = subtableMakers[lookupTable.lookupType];
-        check.assert(!!subtableCallback, 'Unable to write GSUB lookup type ' + lookupTable.lookupType + ' tables.');
-        return new Table('lookupTable', [
-            {name: 'lookupType', type: 'USHORT', value: lookupTable.lookupType},
-            {name: 'lookupFlag', type: 'USHORT', value: lookupTable.lookupFlag}
-        ].concat(tableList('subtable', lookupTable.subtables, subtableCallback)));
-    }));
+    Table.call(
+        this,
+        'lookupListTable',
+        tableList('lookup', lookupListTable, function (lookupTable) {
+            let subtableCallback = subtableMakers[lookupTable.lookupType];
+            check.assert(
+                !!subtableCallback,
+                'Unable to write GSUB lookup type ' +
+                    lookupTable.lookupType +
+                    ' tables.'
+            );
+            return new Table(
+                'lookupTable',
+                [
+                    {
+                        name: 'lookupType',
+                        type: 'USHORT',
+                        value: lookupTable.lookupType
+                    },
+                    {
+                        name: 'lookupFlag',
+                        type: 'USHORT',
+                        value: lookupTable.lookupFlag
+                    }
+                ].concat(
+                    tableList(
+                        'subtable',
+                        lookupTable.subtables,
+                        subtableCallback
+                    )
+                )
+            );
+        })
+    );
 }
 LookupList.prototype = Object.create(Table.prototype);
 LookupList.prototype.constructor = LookupList;
 
 /**
- * @exports opentype.ClassDef
+ * @exports ClassDef
  * @class
  * @param {opentype.Table}
  * @param {Object}
@@ -209,23 +351,47 @@ LookupList.prototype.constructor = LookupList;
  */
 function ClassDef(classDefTable) {
     if (classDefTable.format === 1) {
-        Table.call(this, 'classDefTable',
+        Table.call(
+            this,
+            'classDefTable',
             [
-                {name: 'classFormat', type: 'USHORT', value: 1},
-                {name: 'startGlyphID', type: 'USHORT', value: classDefTable.startGlyph}
-            ]
-                .concat(ushortList('glyph', classDefTable.classes))
+                { name: 'classFormat', type: 'USHORT', value: 1 },
+                {
+                    name: 'startGlyphID',
+                    type: 'USHORT',
+                    value: classDefTable.startGlyph
+                }
+            ].concat(ushortList('glyph', classDefTable.classes))
         );
     } else if (classDefTable.format === 2) {
-        Table.call(this, 'classDefTable',
-            [{name: 'classFormat', type: 'USHORT', value: 2}]
-                .concat(recordList('rangeRecord', classDefTable.ranges, function(RangeRecord, i) {
-                    return [
-                        {name: 'startGlyphID' + i, type: 'USHORT', value: RangeRecord.start},
-                        {name: 'endGlyphID' + i, type: 'USHORT', value: RangeRecord.end},
-                        {name: 'class' + i, type: 'USHORT', value: RangeRecord.classId},
-                    ];
-                }))
+        Table.call(
+            this,
+            'classDefTable',
+            [{ name: 'classFormat', type: 'USHORT', value: 2 }].concat(
+                recordList(
+                    'rangeRecord',
+                    classDefTable.ranges,
+                    function (RangeRecord, i) {
+                        return [
+                            {
+                                name: 'startGlyphID' + i,
+                                type: 'USHORT',
+                                value: RangeRecord.start
+                            },
+                            {
+                                name: 'endGlyphID' + i,
+                                type: 'USHORT',
+                                value: RangeRecord.end
+                            },
+                            {
+                                name: 'class' + i,
+                                type: 'USHORT',
+                                value: RangeRecord.classId
+                            }
+                        ];
+                    }
+                )
+            )
         );
     } else {
         check.assert(false, 'Class format must be 1 or 2.');
@@ -246,5 +412,5 @@ export default {
     LookupList,
     ushortList,
     tableList,
-    recordList,
+    recordList
 };

@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { Font, Glyph, Path, parse } from '../src/opentype.mjs';
+import { Font, Glyph, Path, parse } from '../src/opentype-bis.mjs';
 import glyphset from '../src/glyphset.mjs';
 import { readFileSync } from 'fs';
 import { createMockObject } from './testutil.mjs';

@@ -21,8 +21,7 @@ function parseMetaTable(data, start) {
         const tag = p.parseTag();
         const dataOffset = p.parseULong();
         const dataLength = p.parseULong();
-        if (tag === 'appl' || tag === 'bild')
-            continue;
+        if (tag === 'appl' || tag === 'bild') continue;
         const text = decode.UTF8(data, start + dataOffset, dataLength);
 
         tags[tag] = text;
@@ -36,22 +35,34 @@ function makeMetaTable(tags) {
     const stringPoolOffset = 16 + numTags * 12;
 
     const result = new table.Table('meta', [
-        {name: 'version', type: 'ULONG', value: 1},
-        {name: 'flags', type: 'ULONG', value: 0},
-        {name: 'offset', type: 'ULONG', value: stringPoolOffset},
-        {name: 'numTags', type: 'ULONG', value: numTags}
+        { name: 'version', type: 'ULONG', value: 1 },
+        { name: 'flags', type: 'ULONG', value: 0 },
+        { name: 'offset', type: 'ULONG', value: stringPoolOffset },
+        { name: 'numTags', type: 'ULONG', value: numTags }
     ]);
 
     for (let tag in tags) {
         const pos = stringPool.length;
         stringPool += tags[tag];
 
-        result.fields.push({name: 'tag ' + tag, type: 'TAG', value: tag});
-        result.fields.push({name: 'offset ' + tag, type: 'ULONG', value: stringPoolOffset + pos});
-        result.fields.push({name: 'length ' + tag, type: 'ULONG', value: tags[tag].length});
+        result.fields.push({ name: 'tag ' + tag, type: 'TAG', value: tag });
+        result.fields.push({
+            name: 'offset ' + tag,
+            type: 'ULONG',
+            value: stringPoolOffset + pos
+        });
+        result.fields.push({
+            name: 'length ' + tag,
+            type: 'ULONG',
+            value: tags[tag].length
+        });
     }
 
-    result.fields.push({name: 'stringPool', type: 'CHARARRAY', value: stringPool});
+    result.fields.push({
+        name: 'stringPool',
+        type: 'CHARARRAY',
+        value: stringPool
+    });
 
     return result;
 }

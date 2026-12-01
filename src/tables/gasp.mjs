@@ -21,26 +21,32 @@ function parseGaspTable(data, start) {
     for (let i = 0; i < gasp.numRanges; i++) {
         gasp.gaspRanges[i] = {
             rangeMaxPPEM: p.parseUShort(),
-            rangeGaspBehavior: p.parseUShort(),
+            rangeGaspBehavior: p.parseUShort()
         };
     }
     return gasp;
 }
 
-
 function makeGaspTable(gasp) {
     const result = new table.Table('gasp', [
-        {name: 'version', type: 'USHORT', value: 0x0001},
-        {name: 'numRanges', type: 'USHORT', value: gasp.numRanges},
+        { name: 'version', type: 'USHORT', value: 0x0001 },
+        { name: 'numRanges', type: 'USHORT', value: gasp.numRanges }
     ]);
 
     for (let i in gasp.gaspRanges) {
-        result.fields.push({name: 'rangeMaxPPEM', type: 'USHORT', value: gasp.gaspRanges[i].rangeMaxPPEM});
-        result.fields.push({name: 'rangeGaspBehavior', type: 'USHORT', value: gasp.gaspRanges[i].rangeGaspBehavior});
+        result.fields.push({
+            name: 'rangeMaxPPEM',
+            type: 'USHORT',
+            value: gasp.gaspRanges[i].rangeMaxPPEM
+        });
+        result.fields.push({
+            name: 'rangeGaspBehavior',
+            type: 'USHORT',
+            value: gasp.gaspRanges[i].rangeGaspBehavior
+        });
     }
 
     return result;
 }
 
 export default { parse: parseGaspTable, make: makeGaspTable };
-

@@ -46,8 +46,7 @@ function parseHmtxTableOnLowMemory(font, data, start, numMetrics, numGlyphs) {
 function parseHmtxTable(font, data, start, numMetrics, numGlyphs, glyphs, opt) {
     if (opt.lowMemory)
         parseHmtxTableOnLowMemory(font, data, start, numMetrics, numGlyphs);
-    else
-        parseHmtxTableAll(data, start, numMetrics, numGlyphs, glyphs);
+    else parseHmtxTableAll(data, start, numMetrics, numGlyphs, glyphs);
 }
 
 function makeHmtxTable(glyphs) {
@@ -56,8 +55,16 @@ function makeHmtxTable(glyphs) {
         const glyph = glyphs.get(i);
         const advanceWidth = glyph.advanceWidth || 0;
         const leftSideBearing = glyph.leftSideBearing || 0;
-        t.fields.push({name: 'advanceWidth_' + i, type: 'USHORT', value: advanceWidth});
-        t.fields.push({name: 'leftSideBearing_' + i, type: 'SHORT', value: leftSideBearing});
+        t.fields.push({
+            name: 'advanceWidth_' + i,
+            type: 'USHORT',
+            value: advanceWidth
+        });
+        t.fields.push({
+            name: 'leftSideBearing_' + i,
+            type: 'SHORT',
+            value: leftSideBearing
+        });
     }
 
     return t;

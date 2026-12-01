@@ -14,12 +14,14 @@ function parseCvarTable(data, start, fvar, cvt) {
     const tableVersionMajor = p.parseUShort();
     const tableVersionMinor = p.parseUShort();
     if (tableVersionMajor !== 1) {
-        console.warn(`Unsupported cvar table version ${tableVersionMajor}.${tableVersionMinor}`);
+        console.warn(
+            `Unsupported cvar table version ${tableVersionMajor}.${tableVersionMinor}`
+        );
     }
 
     return {
         version: [tableVersionMajor, tableVersionMinor],
-        ...cvtVariations,
+        ...cvtVariations
     };
 }
 

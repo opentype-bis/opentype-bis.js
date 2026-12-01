@@ -1,11 +1,12 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
+import globals from "globals";
 
 export default [
   js.configs.recommended,
   {
     languageOptions: {
-      ecmaVersion: 2018,
+      ecmaVersion: 2022,
       sourceType: "module",
       globals: {
         console: "readonly",
@@ -54,6 +55,19 @@ export default [
         { "name": "screen", "message": "Not available in Node.js — feature-detect before use." }
       ]
     }
+  },
+  // Mocha test files: declare the BDD globals (and Node globals) mocha injects.
+  {
+    files: ["test/**/*.mjs", "test/**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      globals: { ...globals.mocha, ...globals.node },
+    },
+    rules: {
+      // The for()-over-forEach consistency rule targets library code in src;
+      // relaxed for tests for now.
+      "no-restricted-syntax": "off",
+    },
   },
   // Must come last: turns off ESLint formatting rules in favour of Prettier.
   prettier,

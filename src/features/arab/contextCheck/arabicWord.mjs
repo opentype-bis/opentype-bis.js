@@ -19,9 +19,9 @@ function arabicWordEndCheck(contextParams) {
     const nextChar = contextParams.get(1);
     return (
         // ? last arabic char
-        (nextChar === null) ||
+        nextChar === null ||
         // ? next char is not arabic
-        (!isArabicChar(nextChar))
+        !isArabicChar(nextChar)
     );
 }
 

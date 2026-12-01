@@ -1,11 +1,10 @@
 import assert from 'assert';
 import { readFileSync } from 'fs';
-import { parse } from '../src/opentype.mjs';
+import { parse } from '../src/opentype-bis.mjs';
 
 function loadFont(path) {
     return parse(readFileSync(path).buffer);
 }
-
 
 describe('Position.getMarkToBaseTables / getMarkToBaseOffset (Jomhuria)', function () {
     let font;

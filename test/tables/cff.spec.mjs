@@ -4,7 +4,7 @@ import Glyph from '../../src/glyph.mjs';
 import glyphset from '../../src/glyphset.mjs';
 import Path from '../../src/path.mjs';
 import cff from '../../src/tables/cff.mjs';
-import { parse } from '../../src/opentype.mjs';
+import { parse } from '../../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 

@@ -44,7 +44,6 @@ axisValueParsers[3] = function axisValueParser3() {
         value: this.parseFixed(),
         linkedValue: this.parseFixed()
     };
-
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-4
@@ -53,7 +52,7 @@ axisValueParsers[4] = function axisValueParser4() {
     return {
         flags: this.parseUShort(),
         valueNameID: this.parseUShort(),
-        axisValues: this.parseList(axisCount, function() {
+        axisValues: this.parseList(axisCount, function () {
             return {
                 axisIndex: this.parseUShort(),
                 value: this.parseFixed()
@@ -72,7 +71,10 @@ function parseSTATAxisValue() {
         console.warn(`Unknown axis value table format ${valueTableFormat}`);
         return formatStub;
     }
-    return Object.assign(formatStub, this.parseStruct(axisValueParser.bind(this)));
+    return Object.assign(
+        formatStub,
+        this.parseStruct(axisValueParser.bind(this))
+    );
 }
 
 function parseSTATTable(data, start, fvar) {
@@ -85,25 +87,34 @@ function parseSTATTable(data, start, fvar) {
     const tableVersionMinor = p.parseUShort();
 
     if (tableVersionMajor !== 1) {
-        console.warn(`Unsupported STAT table version ${tableVersionMajor}.${tableVersionMinor}`);
+        console.warn(
+            `Unsupported STAT table version ${tableVersionMajor}.${tableVersionMinor}`
+        );
     }
-    const version = [
-        tableVersionMajor, tableVersionMinor
-    ];
+    const version = [tableVersionMajor, tableVersionMinor];
 
     const designAxisSize = p.parseUShort();
     const designAxisCount = p.parseUShort();
     const designAxesOffset = p.parseOffset32();
     const axisValueCount = p.parseUShort();
     const offsetToAxisValueOffsets = p.parseOffset32();
-    const elidedFallbackNameID = (tableVersionMajor > 1 || tableVersionMinor > 0) ? p.parseUShort() : undefined;
+    const elidedFallbackNameID =
+        tableVersionMajor > 1 || tableVersionMinor > 0
+            ? p.parseUShort()
+            : undefined;
 
     if (fvar !== undefined) {
-        check.argument(designAxisCount >= fvar.axes.length, 'STAT axis count must be greater than or equal to fvar axis count');
+        check.argument(
+            designAxisCount >= fvar.axes.length,
+            'STAT axis count must be greater than or equal to fvar axis count'
+        );
     }
 
     if (axisValueCount > 0) {
-        check.argument(designAxisCount >= 0, 'STAT axis count must be greater than 0 if STAT axis value count is greater than 0');
+        check.argument(
+            designAxisCount >= 0,
+            'STAT axis count must be greater than 0 if STAT axis value count is greater than 0'
+        );
     }
 
     const axes = [];
@@ -137,52 +148,68 @@ const axisValueMakers = new Array(5);
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-1
 axisValueMakers[1] = function axisValueMaker1(n, table) {
     return [
-        {name: `format${n}`, type: 'USHORT', value: 1},
-        {name: `axisIndex${n}`, type: 'USHORT', value: table.axisIndex},
-        {name: `flags${n}`, type: 'USHORT', value: table.flags},
-        {name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID},
-        {name: `value${n}`, type: 'FLOAT', value: table.value}
+        { name: `format${n}`, type: 'USHORT', value: 1 },
+        { name: `axisIndex${n}`, type: 'USHORT', value: table.axisIndex },
+        { name: `flags${n}`, type: 'USHORT', value: table.flags },
+        { name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID },
+        { name: `value${n}`, type: 'FLOAT', value: table.value }
     ];
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-2
 axisValueMakers[2] = function axisValueMaker2(n, table) {
     return [
-        {name: `format${n}`, type: 'USHORT', value: 2},
-        {name: `axisIndex${n}`, type: 'USHORT', value: table.axisIndex},
-        {name: `flags${n}`, type: 'USHORT', value: table.flags},
-        {name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID},
-        {name: `nominalValue${n}`, type: 'FLOAT', value: table.nominalValue},
-        {name: `rangeMinValue${n}`, type: 'FLOAT', value: table.rangeMinValue},
-        {name: `rangeMaxValue${n}`, type: 'FLOAT', value: table.rangeMaxValue}
+        { name: `format${n}`, type: 'USHORT', value: 2 },
+        { name: `axisIndex${n}`, type: 'USHORT', value: table.axisIndex },
+        { name: `flags${n}`, type: 'USHORT', value: table.flags },
+        { name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID },
+        { name: `nominalValue${n}`, type: 'FLOAT', value: table.nominalValue },
+        {
+            name: `rangeMinValue${n}`,
+            type: 'FLOAT',
+            value: table.rangeMinValue
+        },
+        { name: `rangeMaxValue${n}`, type: 'FLOAT', value: table.rangeMaxValue }
     ];
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-3
 axisValueMakers[3] = function axisValueMaker3(n, table) {
     return [
-        {name: `format${n}`, type: 'USHORT', value: 3},
-        {name: `axisIndex${n}`, type: 'USHORT', value: table.axisIndex},
-        {name: `flags${n}`, type: 'USHORT', value: table.flags},
-        {name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID},
-        {name: `value${n}`, type: 'FLOAT', value: table.value},
-        {name: `linkedValue${n}`, type: 'FLOAT', value: table.linkedValue}
+        { name: `format${n}`, type: 'USHORT', value: 3 },
+        { name: `axisIndex${n}`, type: 'USHORT', value: table.axisIndex },
+        { name: `flags${n}`, type: 'USHORT', value: table.flags },
+        { name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID },
+        { name: `value${n}`, type: 'FLOAT', value: table.value },
+        { name: `linkedValue${n}`, type: 'FLOAT', value: table.linkedValue }
     ];
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-4
 axisValueMakers[4] = function axisValueMaker4(n, table) {
     let returnFields = [
-        {name: `format${n}`, type: 'USHORT', value: 4},
-        {name: `axisCount${n}`, type: 'USHORT', value: table.axisValues.length},
-        {name: `flags${n}`, type: 'USHORT', value: table.flags},
-        {name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID}
+        { name: `format${n}`, type: 'USHORT', value: 4 },
+        {
+            name: `axisCount${n}`,
+            type: 'USHORT',
+            value: table.axisValues.length
+        },
+        { name: `flags${n}`, type: 'USHORT', value: table.flags },
+        { name: `valueNameID${n}`, type: 'USHORT', value: table.valueNameID }
     ];
 
     for (let i = 0; i < table.axisValues.length; i++) {
         returnFields = returnFields.concat([
-            {name: `format${n}axisIndex${i}`, type: 'USHORT', value: table.axisValues[i].axisIndex},
-            {name: `format${n}value${i}`, type: 'FLOAT', value: table.axisValues[i].value},
+            {
+                name: `format${n}axisIndex${i}`,
+                type: 'USHORT',
+                value: table.axisValues[i].axisIndex
+            },
+            {
+                name: `format${n}value${i}`,
+                type: 'FLOAT',
+                value: table.axisValues[i].value
+            }
         ]);
     }
 
@@ -191,30 +218,37 @@ axisValueMakers[4] = function axisValueMaker4(n, table) {
 
 function makeSTATAxisRecord(n, axis) {
     return new table.Record('axisRecord_' + n, [
-        {name: 'axisTag_' + n, type: 'TAG', value: axis.tag},
-        {name: 'axisNameID_' + n, type: 'USHORT', value: axis.nameID},
-        {name: 'axisOrdering_' + n, type: 'USHORT', value: axis.ordering}
+        { name: 'axisTag_' + n, type: 'TAG', value: axis.tag },
+        { name: 'axisNameID_' + n, type: 'USHORT', value: axis.nameID },
+        { name: 'axisOrdering_' + n, type: 'USHORT', value: axis.ordering }
     ]);
 }
 
 function makeSTATValueTable(n, tableData) {
     const valueTableFormat = tableData.format;
     const axisValueMaker = axisValueMakers[valueTableFormat];
-    check.argument(axisValueMaker !== undefined, `Unknown axis value table format ${valueTableFormat}`);
+    check.argument(
+        axisValueMaker !== undefined,
+        `Unknown axis value table format ${valueTableFormat}`
+    );
     const fields = axisValueMaker(n, tableData);
     return new table.Table('axisValueTable_' + n, fields);
 }
 
 function makeSTATTable(STAT) {
     const result = new table.Table('STAT', [
-        {name: 'majorVersion', type: 'USHORT', value: 1},
-        {name: 'minorVersion', type: 'USHORT', value: 2},
-        {name: 'designAxisSize', type: 'USHORT', value: 8},
-        {name: 'designAxisCount', type: 'USHORT', value: STAT.axes.length},
-        {name: 'designAxesOffset', type: 'ULONG', value: 0},
-        {name: 'axisValueCount', type: 'USHORT', value: STAT.values.length},
-        {name: 'offsetToAxisValueOffsets', type: 'ULONG', value: 0},
-        {name: 'elidedFallbackNameID', type: 'USHORT', value: STAT.elidedFallbackNameID},
+        { name: 'majorVersion', type: 'USHORT', value: 1 },
+        { name: 'minorVersion', type: 'USHORT', value: 2 },
+        { name: 'designAxisSize', type: 'USHORT', value: 8 },
+        { name: 'designAxisCount', type: 'USHORT', value: STAT.axes.length },
+        { name: 'designAxesOffset', type: 'ULONG', value: 0 },
+        { name: 'axisValueCount', type: 'USHORT', value: STAT.values.length },
+        { name: 'offsetToAxisValueOffsets', type: 'ULONG', value: 0 },
+        {
+            name: 'elidedFallbackNameID',
+            type: 'USHORT',
+            value: STAT.elidedFallbackNameID
+        }
     ]);
 
     result.designAxesOffset = result.offsetToAxisValueOffsets = result.sizeOf();

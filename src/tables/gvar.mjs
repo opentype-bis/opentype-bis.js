@@ -8,19 +8,27 @@ function parseGvarTable(data, start, fvar, glyphs) {
     const tableVersionMajor = p.parseUShort();
     const tableVersionMinor = p.parseUShort();
     if (tableVersionMajor !== 1) {
-        console.warn(`Unsupported gvar table version ${tableVersionMajor}.${tableVersionMinor}`);
+        console.warn(
+            `Unsupported gvar table version ${tableVersionMajor}.${tableVersionMinor}`
+        );
     }
     const axisCount = p.parseUShort();
-    if(axisCount !== fvar.axes.length) {
-        console.warn(`axisCount ${axisCount} in gvar table does not match the number of axes ${fvar.axes.length} in the fvar table!`);
+    if (axisCount !== fvar.axes.length) {
+        console.warn(
+            `axisCount ${axisCount} in gvar table does not match the number of axes ${fvar.axes.length} in the fvar table!`
+        );
     }
     const sharedTupleCount = p.parseUShort();
 
-    const sharedTuples = p.parsePointer32(function() {
+    const sharedTuples = p.parsePointer32(function () {
         return this.parseTupleRecords(sharedTupleCount, axisCount);
     });
 
-    const glyphVariations = p.parseTupleVariationStoreList(axisCount, 'gvar', glyphs);
+    const glyphVariations = p.parseTupleVariationStoreList(
+        axisCount,
+        'gvar',
+        glyphs
+    );
 
     return {
         version: [tableVersionMajor, tableVersionMinor],

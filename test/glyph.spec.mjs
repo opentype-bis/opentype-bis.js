@@ -1,5 +1,5 @@
 import assert  from 'assert';
-import { parse, Glyph, Path } from '../src/opentype.mjs';
+import { parse, Glyph, Path } from '../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 import { createMockObject } from './testutil.mjs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);

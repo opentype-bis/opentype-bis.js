@@ -2,7 +2,11 @@
  * Arabic sentence context checkers
  */
 
-import { isArabicChar, isWhiteSpace, isTashkeelArabicChar } from '../../../char.mjs';
+import {
+    isArabicChar,
+    isWhiteSpace,
+    isTashkeelArabicChar
+} from '../../../char.mjs';
 
 function arabicSentenceStartCheck(contextParams) {
     const char = contextParams.current;
@@ -19,15 +23,13 @@ function arabicSentenceEndCheck(contextParams) {
     switch (true) {
         case nextChar === null:
             return true;
-        case (!isArabicChar(nextChar) && !isTashkeelArabicChar(nextChar)): {
+        case !isArabicChar(nextChar) && !isTashkeelArabicChar(nextChar): {
             const nextIsWhitespace = isWhiteSpace(nextChar);
             if (!nextIsWhitespace) return true;
             if (nextIsWhitespace) {
                 let arabicCharAhead = false;
-                arabicCharAhead = (
-                    contextParams.lookahead.some(
-                        c => isArabicChar(c) || isTashkeelArabicChar(c)
-                    )
+                arabicCharAhead = contextParams.lookahead.some(
+                    (c) => isArabicChar(c) || isTashkeelArabicChar(c)
                 );
                 if (!arabicCharAhead) return true;
             }

@@ -2,8 +2,8 @@
   <h1>opentype-bis</h1>
   <a href="https://www.npmjs.com/package/opentype-bis"><img alt="Latest version on npm" src="https://img.shields.io/npm/v/opentype-bis.svg?style=flat" /></a>
   <a href="https://www.npmjs.com/package/opentype-bis"><img alt="npm downloads, yearly" src="https://img.shields.io/npm/dy/opentype-bis.svg?style=flat" /></a>
-  <a href="https://github.com/opentype-bis/opentype-bis.js/blob/master/LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/opentype-bis/opentype-bis.js" /></a>
-  <a href="https://github.com/opentype-bis/opentype-bis.js/actions/workflows/ci.yml?query=branch%3Amaster"><img alt="GitHub Workflow Status (with event)" src="https://img.shields.io/github/actions/workflow/status/opentype-bis/opentype-bis.js/ci.yml"></a>
+  <a href="https://github.com/opentype-bis/opentype-bis.js/blob/main/LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/opentype-bis/opentype-bis.js" /></a>
+  <a href="https://github.com/opentype-bis/opentype-bis.js/actions/workflows/ci.yml?query=branch%3Amain"><img alt="GitHub Workflow Status (with event)" src="https://img.shields.io/github/actions/workflow/status/opentype-bis/opentype-bis.js/ci.yml"></a>
   <br /><br />
 </div>
 
@@ -61,7 +61,7 @@ If you plan on improving or debugging opentype-bis, you can:
 - install needed dependencies with `npm install`
 - make your changes
     - **option A:** for a simple build, use `npm run build`
-    - **option B:** for a development server, use `npm run start` and navigate to the `/docs` folder
+    - **option B:** for a development server, use `npm run dev` and navigate to the `/docs` folder
 - check if all still works fine with `npm run test`
 - commit and open a Pull Request with your changes. Thank you!
 
@@ -78,7 +78,7 @@ This is done in two steps: first, we load the font file into an `ArrayBuffer` ..
 // either from an URL
 const buffer = fetch('/fonts/my.woff').then(res => res.arrayBuffer());
 // ... or from filesystem (node)
-const buffer = require('fs').promises.readFile('./my.woff');
+const buffer = (await import('node:fs/promises')).readFile('./my.woff');
 // ... or from an <input type=file id=myfile> (browser)
 const buffer = document.getElementById('myfile').files[0].arrayBuffer();
 ```
@@ -560,4 +560,4 @@ We would like to acknowledge the work of others without which opentype-bis would
 * [tiny-inflate](https://github.com/foliojs/tiny-inflate): for WOFF decompression.
 * [Microsoft Typography](https://docs.microsoft.com/en-us/typography/opentype/spec/otff): the go-to reference for all things OpenType.
 * [Adobe Compact Font Format spec](http://download.microsoft.com/download/8/0/1/801a191c-029d-4af3-9642-555f6fe514ee/cff.pdf) and the [Adobe Type 2 Charstring spec](http://download.microsoft.com/download/8/0/1/801a191c-029d-4af3-9642-555f6fe514ee/type2.pdf): explains the data structures and commands for the CFF glyph format.
-* All [opentype-bis contributors](https://github.com/opentype-bis/opentype-bis.js/graphs/contributors) and the [original opentype.js contributors](https://github.com/opentypejs/opentype.js/graphs/contributors).
+* All [opentype contributors](https://github.com/opentype-bis/opentype-bis.js/graphs/contributors) and the [original opentype.js contributors](https://github.com/opentypejs/opentype.js/graphs/contributors).

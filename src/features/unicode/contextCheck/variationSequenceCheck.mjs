@@ -7,11 +7,11 @@ function isVariationSequenceSelector(char) {
     const charCode = char.codePointAt(0);
     return (
         // Mongolian Variation Selectors
-        (charCode >= 0x180B && charCode <= 0x180D) ||
+        (charCode >= 0x180b && charCode <= 0x180d) ||
         // Generic Variation Selectors
-        (charCode >= 0xFE00 && charCode <= 0xFE0F) ||
+        (charCode >= 0xfe00 && charCode <= 0xfe0f) ||
         // Ideographic Variation Sequences
-        (charCode >= 0xE0100 && charCode <= 0xE01EF)
+        (charCode >= 0xe0100 && charCode <= 0xe01ef)
     );
 }
 
@@ -20,16 +20,13 @@ function unicodeVariationSequenceStartCheck(contextParams) {
     const nextChar = contextParams.get(1);
     return (
         (nextChar === null && isVariationSequenceSelector(char)) ||
-        (isVariationSequenceSelector(nextChar))
+        isVariationSequenceSelector(nextChar)
     );
 }
 
 function unicodeVariationSequenceEndCheck(contextParams) {
     const nextChar = contextParams.get(1);
-    return (
-        (nextChar === null) ||
-        (!isVariationSequenceSelector(nextChar))
-    );
+    return nextChar === null || !isVariationSequenceSelector(nextChar);
 }
 
 export default {

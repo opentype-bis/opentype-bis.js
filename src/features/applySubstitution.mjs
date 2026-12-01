@@ -37,11 +37,11 @@ function multipleSubstitutionFormat1(action, tokens, index) {
  * @param {number} index token index
  */
 function chainingSubstitutionFormat3(action, tokens, index) {
-    for(let i = 0; i < action.substitution.length; i++) {
+    for (let i = 0; i < action.substitution.length; i++) {
         const subst = action.substitution[i];
         const token = tokens[index + i];
         if (Array.isArray(subst)) {
-            if (subst.length){
+            if (subst.length) {
                 // Store the full multi-glyph sequence on the token so all
                 // fragment glyphs reach the output stream via getTextGlyphs.
                 token.setState(action.tag, subst);

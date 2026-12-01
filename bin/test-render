@@ -24,7 +24,8 @@
 //
 // When viewing the SVG, it will be upside-down (since glyphs are designed Y-up).
 
-var opentype = require('../dist/opentype.js');
+import * as opentype from '../dist/opentype-bis.mjs';
+import { readFileSync } from 'fs';
 
 const SVG_FOOTER = `</svg>`;
 
@@ -126,7 +127,8 @@ function getPath(points) {
 }
 
 function renderSVG() {
-    var font = opentype.loadSync(filename);
+    const loadSync = (url, opt) => opentype.parse(readFileSync(url), opt);
+    var font = loadSync(filename);
 
     let svgSymbols = [];
     let svgBody = [];

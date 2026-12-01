@@ -3,7 +3,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { load } from '../src/opentype';
+import { load } from '../src/opentype-bis';
 
 // Print out information about the font on the console.
 function printFontInfo(font) {

@@ -39,14 +39,14 @@ Bidi.prototype.setText = function (text) {
  * arabic word check for applying gsub features
  * arabic sentence check for adjusting arabic layout
  */
-Bidi.prototype.contextChecks = ({
+Bidi.prototype.contextChecks = {
     ccmpReplacementCheck,
     latinWordCheck,
     arabicWordCheck,
     arabicSentenceCheck,
     thaiWordCheck,
     unicodeVariationSequenceCheck
-});
+};
 
 /**
  * Register arabic word check
@@ -54,7 +54,9 @@ Bidi.prototype.contextChecks = ({
 function registerContextChecker(checkId) {
     const check = this.contextChecks[`${checkId}Check`];
     return this.tokenizer.registerContextChecker(
-        checkId, check.startCheck, check.endCheck
+        checkId,
+        check.startCheck,
+        check.endCheck
     );
 }
 
@@ -78,7 +80,7 @@ function tokenizeText() {
  */
 function reverseArabicSentences() {
     const ranges = this.tokenizer.getContextRanges('arabicSentence');
-    for(let i = 0; i < ranges.length; i++) {
+    for (let i = 0; i < ranges.length; i++) {
         const range = ranges[i];
         let rangeTokens = this.tokenizer.getRangeTokens(range);
         this.tokenizer.replaceRange(
@@ -91,18 +93,18 @@ function reverseArabicSentences() {
 
 /**
  * Register supported features tags
- * @param {script} script script tag
+ * @param {string} script script tag
  * @param {Array} tags features tags list
  */
 Bidi.prototype.registerFeatures = function (script, tags) {
-    const supportedTags = tags.filter(
-        tag => this.query.supports({script, tag})
+    const supportedTags = tags.filter((tag) =>
+        this.query.supports({ script, tag })
     );
     if (!Object.prototype.hasOwnProperty.call(this.featuresTags, script)) {
         this.featuresTags[script] = supportedTags;
     } else {
         this.featuresTags[script] =
-        this.featuresTags[script].concat(supportedTags);
+            this.featuresTags[script].concat(supportedTags);
     }
 };
 
@@ -112,13 +114,11 @@ Bidi.prototype.registerFeatures = function (script, tags) {
  * @param {object} features
  */
 Bidi.prototype.applyFeatures = function (font, features) {
-    if (!font) throw new Error(
-        'No valid font was provided to apply features'
-    );
+    if (!font) throw new Error('No valid font was provided to apply features');
     if (!this.query) this.query = new FeatureQuery(font);
     for (let f = 0; f < features.length; f++) {
         const feature = features[f];
-        if (!this.query.supports({script: feature.script})) continue;
+        if (!this.query.supports({ script: feature.script })) continue;
         this.registerFeatures(feature.script, feature.tags);
     }
 };
@@ -140,7 +140,7 @@ function checkGlyphIndexStatus() {
     if (this.tokenizer.registeredModifiers.indexOf('glyphIndex') === -1) {
         throw new Error(
             'glyphIndex modifier is required to apply ' +
-            'arabic presentation features.'
+                'arabic presentation features.'
         );
     }
 }
@@ -150,10 +150,11 @@ function checkGlyphIndexStatus() {
  */
 function applyArabicPresentationForms() {
     const script = 'arab';
-    if (!Object.prototype.hasOwnProperty.call(this.featuresTags, script)) return;
+    if (!Object.prototype.hasOwnProperty.call(this.featuresTags, script))
+        return;
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('arabicWord');
-    for(let i = 0; i < ranges.length; i++) {
+    for (let i = 0; i < ranges.length; i++) {
         const range = ranges[i];
         arabicPresentationForms.call(this, range);
     }
@@ -165,7 +166,7 @@ function applyArabicPresentationForms() {
 function applyCcmpReplacement() {
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('ccmpReplacement');
-    for(let i = 0; i < ranges.length; i++) {
+    for (let i = 0; i < ranges.length; i++) {
         const tokens = this.tokenizer.getRangeTokens(ranges[i]);
         applyGsubFeatures.call(this, 'DFLT', [{ tag: 'ccmp' }], tokens);
     }
@@ -178,7 +179,7 @@ function applyArabicRequireLigatures() {
     if (!this.hasFeatureEnabled('arab', 'rlig')) return;
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('arabicWord');
-    for(let i = 0; i < ranges.length; i++) {
+    for (let i = 0; i < ranges.length; i++) {
         const tokens = this.tokenizer.getRangeTokens(ranges[i]);
         applyGsubFeatures.call(this, 'arab', [{ tag: 'rlig' }], tokens);
     }
@@ -204,7 +205,8 @@ function findFractions(tokens) {
         let start = slash;
         while (start > 0 && isDecimalDigitChar(tokens[start - 1].char)) start--;
         let end = slash + 1;
-        while (end < tokens.length && isDecimalDigitChar(tokens[end].char)) end++;
+        while (end < tokens.length && isDecimalDigitChar(tokens[end].char))
+            end++;
         if (start === slash && end === slash + 1) continue;
         for (let i = start; i < slash; i++) numerator.add(tokens[i]);
         for (let i = slash + 1; i < end; i++) denominator.add(tokens[i]);
@@ -235,9 +237,17 @@ function getFractionFeatures(tokens) {
     }
     const { numerator, denominator, whole } = findFractions(tokens);
     return [
-        { tag: 'frac', filter: token => whole.has(token) },
-        { tag: 'numr', filter: token => numerator.has(token) || (numrEnabled && !whole.has(token)) },
-        { tag: 'dnom', filter: token => denominator.has(token) || (dnomEnabled && !whole.has(token)) },
+        { tag: 'frac', filter: (token) => whole.has(token) },
+        {
+            tag: 'numr',
+            filter: (token) =>
+                numerator.has(token) || (numrEnabled && !whole.has(token))
+        },
+        {
+            tag: 'dnom',
+            filter: (token) =>
+                denominator.has(token) || (dnomEnabled && !whole.has(token))
+        }
     ];
 }
 
@@ -251,15 +261,19 @@ function getFractionFeatures(tokens) {
  */
 function applyLatinFeatures() {
     const script = 'latn';
-    const tags = (this.featuresTags[script] || [])
-        .filter(tag => FRACTION_TAGS.indexOf(tag) === -1);
-    const usesFractions = FRACTION_TAGS.some(tag => this.hasFeatureEnabled(script, tag));
+    const tags = (this.featuresTags[script] || []).filter(
+        (tag) => FRACTION_TAGS.indexOf(tag) === -1
+    );
+    const usesFractions = FRACTION_TAGS.some((tag) =>
+        this.hasFeatureEnabled(script, tag)
+    );
     if (!tags.length && !usesFractions) return;
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('latinWord');
     for (let i = 0; i < ranges.length; i++) {
         const tokens = this.tokenizer.getRangeTokens(ranges[i]);
-        const features = tags.map(tag => ({ tag }))
+        const features = tags
+            .map((tag) => ({ tag }))
             .concat(getFractionFeatures.call(this, tokens));
         applyGsubFeatures.call(this, script, features, tokens);
     }
@@ -267,7 +281,7 @@ function applyLatinFeatures() {
 
 function applyUnicodeVariationSequences() {
     const ranges = this.tokenizer.getContextRanges('unicodeVariationSequence');
-    for(let i = 0; i < ranges.length; i++) {
+    for (let i = 0; i < ranges.length; i++) {
         const range = ranges[i];
         unicodeVariationSequences.call(this, range);
     }
@@ -278,11 +292,11 @@ function applyUnicodeVariationSequences() {
  */
 function applyThaiFeatures() {
     const script = 'thai';
-    const features = (this.featuresTags[script] || []).map(tag => ({ tag }));
+    const features = (this.featuresTags[script] || []).map((tag) => ({ tag }));
     if (!features.length) return;
     checkGlyphIndexStatus.call(this);
     const ranges = this.tokenizer.getContextRanges('thaiWord');
-    for(let i = 0; i < ranges.length; i++) {
+    for (let i = 0; i < ranges.length; i++) {
         const tokens = this.tokenizer.getRangeTokens(ranges[i]);
         applyGsubFeatures.call(this, script, features, tokens);
     }
@@ -330,7 +344,7 @@ Bidi.prototype.applyFeaturesToContexts = function () {
  * @param {string} tag feature name
  * @returns {boolean}
  */
-Bidi.prototype.hasFeatureEnabled = function(script, tag) {
+Bidi.prototype.hasFeatureEnabled = function (script, tag) {
     return (this.featuresTags[script] || []).indexOf(tag) !== -1;
 };
 
@@ -338,7 +352,7 @@ Bidi.prototype.hasFeatureEnabled = function(script, tag) {
  * process text input
  * @param {string} text an input text
  */
-Bidi.prototype.processText = function(text) {
+Bidi.prototype.processText = function (text) {
     if (!this.text || this.text !== text) {
         this.setText(text);
         tokenizeText.call(this);

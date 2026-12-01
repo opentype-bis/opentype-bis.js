@@ -4,7 +4,7 @@
 import Layout from './layout.mjs';
 
 /**
- * @exports opentype.Position
+ * @exports Position
  * @class
  * @extends opentype.Layout
  * @param {opentype.Font}
@@ -19,7 +19,7 @@ Position.prototype = Layout.prototype;
 /**
  * Init some data for faster and easier access later.
  */
-Position.prototype.init = function() {
+Position.prototype.init = function () {
     const script = this.getDefaultScriptName();
     this.defaultKerningTables = this.getKerningTables(script);
 };
@@ -31,12 +31,19 @@ Position.prototype.init = function() {
  * @param {integer} rightIndex - right glyph index
  * @returns {integer}
  */
-Position.prototype.getKerningValue = function(kerningLookups, leftIndex, rightIndex) {
+Position.prototype.getKerningValue = function (
+    kerningLookups,
+    leftIndex,
+    rightIndex
+) {
     for (let i = 0; i < kerningLookups.length; i++) {
         const subtables = kerningLookups[i].subtables;
         for (let j = 0; j < subtables.length; j++) {
             const subtable = subtables[j];
-            const covIndex = this.getCoverageIndex(subtable.coverage, leftIndex);
+            const covIndex = this.getCoverageIndex(
+                subtable.coverage,
+                leftIndex
+            );
             if (covIndex < 0) continue;
             switch (subtable.posFormat) {
                 case 1: {
@@ -45,17 +52,23 @@ Position.prototype.getKerningValue = function(kerningLookups, leftIndex, rightIn
                     for (let k = 0; k < pairSet.length; k++) {
                         let pair = pairSet[k];
                         if (pair.secondGlyph === rightIndex) {
-                            return pair.value1 && pair.value1.xAdvance || 0;
+                            return (pair.value1 && pair.value1.xAdvance) || 0;
                         }
                     }
-                    break;      // left glyph found, not right glyph - try next subtable
+                    break; // left glyph found, not right glyph - try next subtable
                 }
                 case 2: {
                     // Search Pair Adjustment Positioning Format 2
-                    const class1 = this.getGlyphClass(subtable.classDef1, leftIndex);
-                    const class2 = this.getGlyphClass(subtable.classDef2, rightIndex);
+                    const class1 = this.getGlyphClass(
+                        subtable.classDef1,
+                        leftIndex
+                    );
+                    const class2 = this.getGlyphClass(
+                        subtable.classDef2,
+                        rightIndex
+                    );
                     const pair = subtable.classRecords[class1][class2];
-                    return pair.value1 && pair.value1.xAdvance || 0;
+                    return (pair.value1 && pair.value1.xAdvance) || 0;
                 }
             }
         }
@@ -70,7 +83,7 @@ Position.prototype.getKerningValue = function(kerningLookups, leftIndex, rightIn
  * @param {string} [language='dflt']
  * @return {object[]} The list of kerning lookup tables (may be empty), or undefined if there is no GPOS table (and we should use the kern table)
  */
-Position.prototype.getKerningTables = function(script, language) {
+Position.prototype.getKerningTables = function (script, language) {
     if (this.font.tables.gpos) {
         return this.getLookupTables(script, language, 'kern', 2);
     }
@@ -87,19 +100,30 @@ Position.prototype.getKerningTables = function(script, language) {
  * @param {Object} anchor - Parsed anchor (format 1, 2, or 3) or null
  * @returns {{ x: number, y: number } | null} Resolved coordinates in font units, or null if anchor is null
  */
-Position.prototype.resolveAnchorCoordinates = function(anchor) {
+Position.prototype.resolveAnchorCoordinates = function (anchor) {
     if (!anchor) return null;
     let x = anchor.xCoordinate;
     let y = anchor.yCoordinate;
-    const store = this.font.tables.gdef && this.font.tables.gdef.itemVariationStore;
+    const store =
+        this.font.tables.gdef && this.font.tables.gdef.itemVariationStore;
     const vp = this.font.variation && this.font.variation.process;
     const coords = this.font.variation && this.font.variation.get();
     if (store && vp && coords) {
         if (anchor.xVariationIndex) {
-            x += vp.getDelta(store, anchor.xVariationIndex.outer, anchor.xVariationIndex.inner, coords);
+            x += vp.getDelta(
+                store,
+                anchor.xVariationIndex.outer,
+                anchor.xVariationIndex.inner,
+                coords
+            );
         }
         if (anchor.yVariationIndex) {
-            y += vp.getDelta(store, anchor.yVariationIndex.outer, anchor.yVariationIndex.inner, coords);
+            y += vp.getDelta(
+                store,
+                anchor.yVariationIndex.outer,
+                anchor.yVariationIndex.inner,
+                coords
+            );
         }
     }
     return { x, y };
@@ -114,7 +138,7 @@ Position.prototype.resolveAnchorCoordinates = function(anchor) {
  * @param {string} [language='dflt']
  * @return {Array<{ lookup: object, featureTag: string }>} Lookup tables with type 4 subtables (and their feature tag), or empty array
  */
-Position.prototype.getMarkToBaseTables = function(script, language) {
+Position.prototype.getMarkToBaseTables = function (script, language) {
     if (!this.font.tables.gpos) {
         return [];
     }
@@ -128,20 +152,27 @@ Position.prototype.getMarkToBaseTables = function(script, language) {
         if (!langSys) return;
         const featIndexes = langSys.featureIndexes || [];
         const reqFeatureIndex = langSys.reqFeatureIndex;
-        const indices = (reqFeatureIndex !== undefined && reqFeatureIndex !== 0xFFFF && reqFeatureIndex < allFeatures.length)
-            ? [reqFeatureIndex].concat(featIndexes.filter(i => i !== reqFeatureIndex))
-            : featIndexes;
+        const indices =
+            reqFeatureIndex !== undefined &&
+            reqFeatureIndex !== 0xffff &&
+            reqFeatureIndex < allFeatures.length
+                ? [reqFeatureIndex].concat(
+                      featIndexes.filter((i) => i !== reqFeatureIndex)
+                  )
+                : featIndexes;
         for (let f = 0; f < indices.length; f++) {
             const featureRecord = allFeatures[indices[f]];
             if (!featureRecord || !featureRecord.feature) continue;
             const tag = featureRecord.tag;
-            const lookupListIndexes = featureRecord.feature.lookupListIndexes || [];
+            const lookupListIndexes =
+                featureRecord.feature.lookupListIndexes || [];
             for (let i = 0; i < lookupListIndexes.length; i++) {
                 const lookup = allLookups[lookupListIndexes[i]];
                 if (!lookup) continue;
                 // Type 9 (Extension Positioning) returns inner subtables transparently via parseLookup9,
                 // so its lookup.subtables already contain the wrapped type's data (e.g. mark-to-base).
-                if (lookup.lookupType !== 4 && lookup.lookupType !== 9) continue;
+                if (lookup.lookupType !== 4 && lookup.lookupType !== 9)
+                    continue;
                 if (!seen.has(lookup)) {
                     seen.add(lookup);
                     result.push({ lookup, featureTag: tag });
@@ -174,14 +205,23 @@ Position.prototype.getMarkToBaseTables = function(script, language) {
  * @param {string} [language='dflt']
  * @returns {{ xOffset: number, yOffset: number } | undefined} Offset in font units, or undefined if no positioning defined
  */
-Position.prototype.getMarkToBaseOffset = function(markGlyphIndex, baseGlyphIndex, baseAdvanceWidth, script, language) {
+Position.prototype.getMarkToBaseOffset = function (
+    markGlyphIndex,
+    baseGlyphIndex,
+    baseAdvanceWidth,
+    script,
+    language
+) {
     const entries = this.getMarkToBaseTables(script, language);
     for (let i = 0; i < entries.length; i++) {
         const lookup = entries[i].lookup;
         if (lookup.error) continue;
         const subtables = lookup.subtables || [];
         for (let j = 0; j < subtables.length; j++) {
-            const sub = subtables[j].extension !== undefined ? subtables[j].extension : subtables[j];
+            const sub =
+                subtables[j].extension !== undefined
+                    ? subtables[j].extension
+                    : subtables[j];
             if (sub.error) continue;
             if (sub.posFormat !== 1) continue;
             const markCov = sub.markCoverage;

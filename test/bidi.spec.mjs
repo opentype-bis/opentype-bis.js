@@ -1,6 +1,6 @@
 import assert from 'assert';
 import Bidi from '../src/bidi.mjs';
-import { parse } from '../src/opentype.mjs';
+import { parse } from '../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 

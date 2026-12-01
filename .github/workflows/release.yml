@@ -86,8 +86,8 @@ jobs:
           exit 1
         fi
 
-        if [ "$DRY_RUN" != "true" ] && [ "$REF_NAME" != "master" ]; then
-          echo "::error::Real releases must run from the master branch."
+        if [ "$DRY_RUN" != "true" ] && [ "$REF_NAME" != "main" ]; then
+          echo "::error::Real releases must run from the main branch."
           exit 1
         fi
 
@@ -96,9 +96,6 @@ jobs:
     
     - name: Build
       run: npm run build
-    
-    - name: Make dist files
-      run: npm run dist
     
     - name: Run tests
       run: npm run test

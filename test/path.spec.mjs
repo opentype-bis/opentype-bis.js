@@ -1,5 +1,5 @@
 import assert  from 'assert';
-import { Path } from '../src/opentype.mjs';
+import { Path } from '../src/opentype-bis.mjs';
 
 describe('path.mjs', function() {
     let emptyPath;

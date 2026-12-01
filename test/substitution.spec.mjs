@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { Font, Glyph, Path } from '../src/opentype.mjs';
+import { Font, Glyph, Path } from '../src/opentype-bis.mjs';
 import Substitution from '../src/substitution.mjs';
 
 describe('substitution.mjs', function() {

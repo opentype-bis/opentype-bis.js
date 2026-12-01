@@ -1,7 +1,7 @@
 import { getPaletteColor, parseColor, formatColor } from './tables/cpal.mjs';
 
 /**
- * @exports opentype.PaletteManager
+ * @exports PaletteManager
  * @class
  * @param {opentype.Font}
  */
@@ -17,15 +17,15 @@ export class PaletteManager {
     // defaultValue = 0x000000FF;
 
     /**
-     * 
-     * @param {opentype.Font} font 
+     *
+     * @param {opentype.Font} font
      */
     constructor(font) {
         /**
-        * @type {integer} CPAL color used to (pre)fill unset colors in a palette.
-        * Format 0xBBGGRRAA
-        */
-        this.defaultValue = 0x000000FF;
+         * @type {integer} CPAL color used to (pre)fill unset colors in a palette.
+         * Format 0xBBGGRRAA
+         */
+        this.defaultValue = 0x000000ff;
         this.font = font;
     }
 
@@ -42,29 +42,35 @@ export class PaletteManager {
 
     /**
      * Returns an array of arrays of color values for each palette, optionally in a specified color format
-     * @param {string} colorFormat 
+     * @param {string} colorFormat
      * @returns {Array<Array>}
      */
     getAll(colorFormat) {
         const palettes = [];
         const cpal = this.cpal();
         if (!cpal) return palettes;
-    
-        for(let i = 0; i < cpal.colorRecordIndices.length; i++) {
+
+        for (let i = 0; i < cpal.colorRecordIndices.length; i++) {
             const startIndex = cpal.colorRecordIndices[i];
             const paletteColors = [];
-            for(let j = startIndex; j < startIndex + cpal.numPaletteEntries; j++) {
-                paletteColors.push(formatColor(cpal.colorRecords[j], colorFormat || 'hexa'));
+            for (
+                let j = startIndex;
+                j < startIndex + cpal.numPaletteEntries;
+                j++
+            ) {
+                paletteColors.push(
+                    formatColor(cpal.colorRecords[j], colorFormat || 'hexa')
+                );
             }
             palettes.push(paletteColors);
         }
-    
+
         return palettes;
     }
 
     /**
      * Converts a color value string or array of color value strings to CPAL integer color value(s)
-     * @param {string|Array<string></string>} color 
+     * @param {string|Array<string></string>} color
      * @returns {integer}
      */
     toCPALcolor(color) {
@@ -80,11 +86,20 @@ export class PaletteManager {
      * @param {Array<string>|integer} palette Palette index integer or Array of colors to be filled
      * @param {Array<string|integer>} colors Colors to fill the palette with
      * @param {integer} _colorCount Number of colors to fill the palette with, defaults to the value of the numPaletteEntries field. Used internally by extend() and shouldn't be set manually
-     * @returns 
+     * @returns
      */
-    fillPalette(palette, colors = [], _colorCount = this.cpal().numPaletteEntries) {
-        palette = Number.isInteger(palette) ? this.get(palette, 'raw') : palette;
-        return Object.assign(Array(_colorCount).fill(this.defaultValue), this.toCPALcolor(palette).concat(this.toCPALcolor(colors)));
+    fillPalette(
+        palette,
+        colors = [],
+        _colorCount = this.cpal().numPaletteEntries
+    ) {
+        palette = Number.isInteger(palette)
+            ? this.get(palette, 'raw')
+            : palette;
+        return Object.assign(
+            Array(_colorCount).fill(this.defaultValue),
+            this.toCPALcolor(palette).concat(this.toCPALcolor(colors))
+        );
     }
 
     /**
@@ -92,16 +107,17 @@ export class PaletteManager {
      * @param {integer} num number of additional color slots to add to all palettes
      */
     extend(num) {
-        if(this.ensureCPAL(Array(num).fill(this.defaultValue))) {
+        if (this.ensureCPAL(Array(num).fill(this.defaultValue))) {
             return;
         }
         const cpal = this.cpal();
 
         const newCount = cpal.numPaletteEntries + num;
 
-        const palettes = this.getAll()
-            .map(palette => this.fillPalette(palette, [], newCount));
-        
+        const palettes = this.getAll().map((palette) =>
+            this.fillPalette(palette, [], newCount)
+        );
+
         cpal.numPaletteEntries = newCount;
         cpal.colorRecords = this.toCPALcolor(palettes.flat());
         this.updateIndices();
@@ -109,20 +125,20 @@ export class PaletteManager {
 
     /**
      * Get a specific palette by its zero-based index
-     * @param {integer} paletteIndex 
+     * @param {integer} paletteIndex
      * @param {string} [colorFormat='hexa']
      * @returns {Array}
      */
     get(paletteIndex, colorFormat = 'hexa') {
         return this.getAll(colorFormat)[paletteIndex] || null;
     }
-    
+
     /**
      * Get a color from a specific palette by its zero-based index
-     * @param {integer} index 
+     * @param {integer} index
      * @param {integer} paletteIndex
      * @param {string} [colorFormat ='hexa']
-     * @returns 
+     * @returns
      */
     getColor(index, paletteIndex = 0, colorFormat = 'hexa') {
         return getPaletteColor(this.font, index, paletteIndex, colorFormat);
@@ -133,7 +149,7 @@ export class PaletteManager {
      * @param {integer} index zero-based color index to start filling from
      * @param {string|integer|Array<string|integer>} color color value or array of color values
      * @param {integer} paletteIndex
-     * @returns 
+     * @returns
      */
     setColor(index, colors, paletteIndex = 0) {
         index = parseInt(index);
@@ -143,7 +159,7 @@ export class PaletteManager {
         if (!palette) {
             throw Error(`paletteIndex ${paletteIndex} out of range`);
         }
-        
+
         const cpal = this.cpal();
         const colorCount = cpal.numPaletteEntries;
 
@@ -157,17 +173,17 @@ export class PaletteManager {
             palette = palettes[paletteIndex];
         }
 
-        for(let i = 0; i < colors.length; i++) {
+        for (let i = 0; i < colors.length; i++) {
             palette[i + index] = this.toCPALcolor(colors[i]);
         }
         cpal.colorRecords = palettes.flat();
         this.updateIndices();
     }
-    
+
     /**
-     * Add a new palette. 
+     * Add a new palette.
      * @param {Array} colors (optional) colors to add to the palette, differences to existing palettes will be filled with the defaultValue.
-     * @returns 
+     * @returns
      */
     add(colors) {
         if (this.ensureCPAL(colors)) {
@@ -187,13 +203,15 @@ export class PaletteManager {
             cpal.colorRecords.push(...colors);
         } else {
             cpal.colorRecordIndices.push(cpal.colorRecords.length);
-            cpal.colorRecords.push(...Array(colorCount).fill(this.defaultValue));
+            cpal.colorRecords.push(
+                ...Array(colorCount).fill(this.defaultValue)
+            );
         }
     }
 
     /**
      * deletes a palette by its zero-based index
-     * @param {integer} paletteIndex 
+     * @param {integer} paletteIndex
      */
     delete(paletteIndex) {
         const palettes = this.getAll('raw');
@@ -209,28 +227,32 @@ export class PaletteManager {
      * @param {integer} replacementIndex index (according to the palette before deletion) of the color to replace in layers using the color to be to deleted
      */
     deleteColor(colorIndex, replacementIndex) {
-        if(colorIndex === replacementIndex) {
+        if (colorIndex === replacementIndex) {
             throw Error('replacementIndex cannot be the same as colorIndex');
         }
         const cpal = this.cpal();
         const palettes = this.getAll('raw');
         const updatedPalettes = [];
         if (replacementIndex > cpal.numPaletteEntries - 1) {
-            throw Error(`Replacement index out of range: numPaletteEntries after deletion: ${cpal.numPaletteEntries - 1}, replacementIndex: ${replacementIndex})`);
+            throw Error(
+                `Replacement index out of range: numPaletteEntries after deletion: ${cpal.numPaletteEntries - 1}, replacementIndex: ${replacementIndex})`
+            );
         }
-    
+
         // Remove color from all palettes
         for (let i = 0; i < palettes.length; i++) {
             const palette = palettes[i];
-            const updatedPalette = palette.filter((color, index) => index !== colorIndex);
+            const updatedPalette = palette.filter(
+                (color, index) => index !== colorIndex
+            );
             updatedPalettes.push(updatedPalette);
         }
-    
+
         // Update paletteIndex in layerRecords of the COLR table
         const colrTable = this.font.tables.colr;
         if (colrTable) {
             const layerRecords = colrTable.layerRecords;
-    
+
             // Adjust paletteIndex in layerRecords
             for (let i = 0; i < layerRecords.length; i++) {
                 const currentIndex = layerRecords[i].paletteIndex;
@@ -242,23 +264,27 @@ export class PaletteManager {
                     // Calculate replacement index shift
                     let replacementShift = 0;
                     for (let j = 0; j < palettes.length; j++) {
-                        if (replacementIndex > colorIndex && replacementIndex <= colorIndex + palettes[j].length) {
+                        if (
+                            replacementIndex > colorIndex &&
+                            replacementIndex <= colorIndex + palettes[j].length
+                        ) {
                             replacementShift++;
                             break;
                         }
                     }
                     // Replace deleted color index with adjusted replacement
-                    layerRecords[i].paletteIndex = replacementIndex - replacementShift;
+                    layerRecords[i].paletteIndex =
+                        replacementIndex - replacementShift;
                 }
             }
-    
+
             // Reconstruct the COLR table
             this.font.tables.colr = {
                 ...colrTable,
-                layerRecords: layerRecords,
+                layerRecords: layerRecords
             };
         }
-    
+
         // Update CPAL table with the modified palettes
         const flattenedPalettes = updatedPalettes.flat();
         for (let i = 0; i < palettes.length; i++) {
@@ -266,7 +292,7 @@ export class PaletteManager {
         }
         cpal.numPaletteEntries = Math.max(0, cpal.numPaletteEntries - 1);
         cpal.colorRecords = this.toCPALcolor(flattenedPalettes);
-    }        
+    }
 
     /**
      * Makes sure that the CPAL table exists and is populated with default values.
@@ -297,9 +323,11 @@ export class PaletteManager {
      */
     updateIndices() {
         const cpal = this.cpal();
-        const paletteCount = Math.ceil(cpal.colorRecords.length/cpal.numPaletteEntries);
+        const paletteCount = Math.ceil(
+            cpal.colorRecords.length / cpal.numPaletteEntries
+        );
         cpal.colorRecordIndices = [];
-        for(let i = 0; i < paletteCount; i++) {
+        for (let i = 0; i < paletteCount; i++) {
             cpal.colorRecordIndices.push(i * cpal.numPaletteEntries);
         }
     }

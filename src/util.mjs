@@ -3,9 +3,13 @@ import { tinf_uncompress as inflate } from './tiny-inflate@1.0.3.esm.mjs';
 // Check if 2 arrays of primitives are equal.
 function arraysEqual(ar1, ar2) {
     const n = ar1.length;
-    if (n !== ar2.length) { return false; }
+    if (n !== ar2.length) {
+        return false;
+    }
     for (let i = 0; i < n; i++) {
-        if (ar1[i] !== ar2[i]) { return false; }
+        if (ar1[i] !== ar2[i]) {
+            return false;
+        }
     }
     return true;
 }
@@ -14,7 +18,8 @@ function arraysEqual(ar1, ar2) {
 // the array MUST already be sorted by the key in ascending order
 // this is way faster than Array.prototype.find()
 function binarySearch(array, key, value) {
-    let low = 0, high = array.length - 1;
+    let low = 0,
+        high = array.length - 1;
     let result = null;
     while (low <= high) {
         const mid = Math.floor((low + high) / 2);
@@ -33,7 +38,8 @@ function binarySearch(array, key, value) {
 }
 
 function binarySearchIndex(array, key, value) {
-    let low = 0, high = array.length - 1;
+    let low = 0,
+        high = array.length - 1;
     while (low <= high) {
         const mid = Math.floor((low + high) / 2);
         const element = array[mid];
@@ -49,7 +55,8 @@ function binarySearchIndex(array, key, value) {
 }
 
 function binarySearchInsert(array, key, value) {
-    let low = 0, high = array.length;
+    let low = 0,
+        high = array.length;
     const compare = (a, b) => a[key] - b[key];
     while (low < high) {
         const mid = (low + high) >>> 1;
@@ -98,7 +105,7 @@ function unGzip(gzip) {
         start += 2;
     }
 
-    if (start >= end) throw new Error('Can\'t find compressed blocks');
+    if (start >= end) throw new Error("Can't find compressed blocks");
 
     const isize = data.getUint32(data.byteLength - 4, true);
 
@@ -110,7 +117,7 @@ function copyPoint(p) {
         x: p.x,
         y: p.y,
         onCurve: p.onCurve,
-        lastPointOfContour: p.lastPointOfContour,
+        lastPointOfContour: p.lastPointOfContour
     };
 }
 
@@ -122,8 +129,17 @@ function copyComponent(c) {
         scale10: c.scale10,
         yScale: c.yScale,
         dx: c.dx,
-        dy: c.dy,
+        dy: c.dy
     };
 }
 
-export { arraysEqual, binarySearch, binarySearchIndex, binarySearchInsert, isGzip, unGzip, copyPoint, copyComponent };
+export {
+    arraysEqual,
+    binarySearch,
+    binarySearchIndex,
+    binarySearchInsert,
+    isGzip,
+    unGzip,
+    copyPoint,
+    copyComponent
+};

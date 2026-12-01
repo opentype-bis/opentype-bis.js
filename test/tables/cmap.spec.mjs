@@ -1,8 +1,8 @@
 import assert from 'assert';
 import { unhex } from '../testutil.mjs';
 import { Parser } from '../../src/parse.mjs';
-import { parseCmapTableFormat14, parseCmapTableFormat0, makeCmapTable } from '../../src/tables/cmap.mjs';
-import { Font, Path, Glyph, parse } from '../../src/opentype.mjs';
+import { parseCmapTableFormat14, makeCmapTable } from '../../src/tables/cmap.mjs';
+import { Font, Path, Glyph, parse } from '../../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
 const loadSync = (url, opt) => parse(readFileSync(url), opt);
 

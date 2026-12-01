@@ -1,5 +1,5 @@
 import assert  from 'assert';
-import { Font, Path, Glyph } from '../src/opentype.mjs';
+import { Font, Path, Glyph } from '../src/opentype-bis.mjs';
 import Layout  from '../src/layout.mjs';
 
 describe('layout.mjs', function() {

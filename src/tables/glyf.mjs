@@ -13,7 +13,13 @@ import Path from '../path.mjs';
 const _resolving = new WeakMap();
 
 // Parse the coordinate data for a glyph.
-function parseGlyphCoordinate(p, flag, previousValue, shortVectorBitMask, sameBitMask) {
+function parseGlyphCoordinate(
+    p,
+    flag,
+    previousValue,
+    shortVectorBitMask,
+    sameBitMask
+) {
     let v;
     if ((flag & shortVectorBitMask) > 0) {
         // The coordinate is 1 byte long.
@@ -51,7 +57,7 @@ function parseGlyph(glyph, data, start) {
 
     if (glyph._numberOfContours > 0) {
         // This glyph is not a composite.
-        const endPointIndices = glyph.endPointIndices = [];
+        const endPointIndices = (glyph.endPointIndices = []);
         for (let i = 0; i < glyph._numberOfContours; i += 1) {
             endPointIndices.push(p.parseUShort());
         }
@@ -62,7 +68,8 @@ function parseGlyph(glyph, data, start) {
             glyph.instructions.push(p.parseByte());
         }
 
-        const numberOfCoordinates = endPointIndices[endPointIndices.length - 1] + 1;
+        const numberOfCoordinates =
+            endPointIndices[endPointIndices.length - 1] + 1;
         flags = [];
         for (let i = 0; i < numberOfCoordinates; i += 1) {
             flag = p.parseByte();
@@ -139,9 +146,11 @@ function parseGlyph(glyph, data, start) {
                     component.dy = p.parseShort();
                 } else {
                     // values are matched points
-                    component.matchedPoints = [p.parseUShort(), p.parseUShort()];
+                    component.matchedPoints = [
+                        p.parseUShort(),
+                        p.parseUShort()
+                    ];
                 }
-
             } else {
                 // The arguments are bytes
                 if ((flags & 2) > 0) {
@@ -189,8 +198,14 @@ function transformPoints(points, transform) {
     for (let i = 0; i < points.length; i += 1) {
         const pt = points[i];
         const newPt = {
-            x: transform.xScale * pt.x + transform.scale10 * pt.y + transform.dx,
-            y: transform.scale01 * pt.x + transform.yScale * pt.y + transform.dy,
+            x:
+                transform.xScale * pt.x +
+                transform.scale10 * pt.y +
+                transform.dx,
+            y:
+                transform.scale01 * pt.x +
+                transform.yScale * pt.y +
+                transform.dy,
             onCurve: pt.onCurve,
             lastPointOfContour: pt.lastPointOfContour
         };
@@ -212,7 +227,10 @@ function getContours(points) {
         }
     }
 
-    check.argument(currentContour.length === 0, 'There are still points left in the current contour.');
+    check.argument(
+        currentContour.length === 0,
+        'There are still points left in the current contour.'
+    );
     return contours;
 }
 
@@ -238,7 +256,10 @@ function getPath(points) {
                 p.moveTo(next.x, next.y);
             } else {
                 // If both first and last points are off-curve, start at their middle.
-                const start = {x: (curr.x + next.x) * 0.5, y: (curr.y + next.y) * 0.5};
+                const start = {
+                    x: (curr.x + next.x) * 0.5,
+                    y: (curr.y + next.y) * 0.5
+                };
                 p.moveTo(start.x, start.y);
             }
         }
@@ -254,7 +275,10 @@ function getPath(points) {
                 let next2 = next;
 
                 if (!next.onCurve) {
-                    next2 = { x: (curr.x + next.x) * 0.5, y: (curr.y + next.y) * 0.5 };
+                    next2 = {
+                        x: (curr.x + next.x) * 0.5,
+                        y: (curr.y + next.y) * 0.5
+                    };
                 }
 
                 p.quadraticCurveTo(curr.x, curr.y, next2.x, next2.y);
@@ -286,24 +310,41 @@ function buildPath(glyphs, glyph) {
                     let transformedPoints;
                     if (component.matchedPoints === undefined) {
                         // component positioned by offset
-                        transformedPoints = transformPoints(componentGlyph.points, component);
+                        transformedPoints = transformPoints(
+                            componentGlyph.points,
+                            component
+                        );
                     } else {
                         // component positioned by matched points
-                        if ((component.matchedPoints[0] > glyph.points.length - 1) ||
-                            (component.matchedPoints[1] > componentGlyph.points.length - 1)) {
-                            throw Error('Matched points out of range in ' + glyph.name);
+                        if (
+                            component.matchedPoints[0] >
+                                glyph.points.length - 1 ||
+                            component.matchedPoints[1] >
+                                componentGlyph.points.length - 1
+                        ) {
+                            throw Error(
+                                'Matched points out of range in ' + glyph.name
+                            );
                         }
-                        const firstPt = glyph.points[component.matchedPoints[0]];
-                        let secondPt = componentGlyph.points[component.matchedPoints[1]];
+                        const firstPt =
+                            glyph.points[component.matchedPoints[0]];
+                        let secondPt =
+                            componentGlyph.points[component.matchedPoints[1]];
                         const transform = {
-                            xScale: component.xScale, scale01: component.scale01,
-                            scale10: component.scale10, yScale: component.yScale,
-                            dx: 0, dy: 0
+                            xScale: component.xScale,
+                            scale01: component.scale01,
+                            scale10: component.scale10,
+                            yScale: component.yScale,
+                            dx: 0,
+                            dy: 0
                         };
                         secondPt = transformPoints([secondPt], transform)[0];
                         transform.dx = firstPt.x - secondPt.x;
                         transform.dy = firstPt.y - secondPt.y;
-                        transformedPoints = transformPoints(componentGlyph.points, transform);
+                        transformedPoints = transformPoints(
+                            componentGlyph.points,
+                            transform
+                        );
                     }
                     glyph.points = glyph.points.concat(transformedPoints);
                 }
@@ -324,7 +365,17 @@ function parseGlyfTableAll(data, start, loca, font) {
         const offset = loca[i];
         const nextOffset = loca[i + 1];
         if (offset !== nextOffset) {
-            glyphs.push(i, glyphset.ttfGlyphLoader(font, i, parseGlyph, data, start + offset, buildPath));
+            glyphs.push(
+                i,
+                glyphset.ttfGlyphLoader(
+                    font,
+                    i,
+                    parseGlyph,
+                    data,
+                    start + offset,
+                    buildPath
+                )
+            );
         } else {
             glyphs.push(i, glyphset.glyphLoader(font, i));
         }
@@ -336,11 +387,21 @@ function parseGlyfTableAll(data, start, loca, font) {
 function parseGlyfTableOnLowMemory(data, start, loca, font) {
     const glyphs = new glyphset.GlyphSet(font);
 
-    font._push = function(i) {
+    font._push = function (i) {
         const offset = loca[i];
         const nextOffset = loca[i + 1];
         if (offset !== nextOffset) {
-            glyphs.push(i, glyphset.ttfGlyphLoader(font, i, parseGlyph, data, start + offset, buildPath));
+            glyphs.push(
+                i,
+                glyphset.ttfGlyphLoader(
+                    font,
+                    i,
+                    parseGlyph,
+                    data,
+                    start + offset,
+                    buildPath
+                )
+            );
         } else {
             glyphs.push(i, glyphset.glyphLoader(font, i));
         }
@@ -353,9 +414,8 @@ function parseGlyfTableOnLowMemory(data, start, loca, font) {
 function parseGlyfTable(data, start, loca, font, opt) {
     if (opt.lowMemory)
         return parseGlyfTableOnLowMemory(data, start, loca, font);
-    else
-        return parseGlyfTableAll(data, start, loca, font);
+    else return parseGlyfTableAll(data, start, loca, font);
 }
 
-export default { getPath, parse: parseGlyfTable};
+export default { getPath, parse: parseGlyfTable };
 export { getPath, transformPoints };

@@ -7,7 +7,7 @@ export function coordsEqual(first, second) {
     const firstTags = Object.keys(first);
     const secondTags = Object.keys(second);
     if (firstTags.length !== secondTags.length) return false;
-    return firstTags.every(tag => first[tag] === second[tag]);
+    return firstTags.every((tag) => first[tag] === second[tag]);
 }
 
 export function coordsEmpty(coords) {
@@ -28,7 +28,7 @@ export class VariationManager {
      * coordinates match the passed glyph's, the glyph is returned. If the coordinates
      * match the default axis values, then the font's original, un-transformed glyph
      * is returned which is assumed to already match.
-     * 
+     *
      * @param {Glyph | number} glyph Glyph to transform, or index of glyph
      * @param {object=} coords Variation axis coordinates. If undefined, the font's
      * current coordinates as set by font.variation.set is used.
@@ -88,11 +88,13 @@ export class VariationManager {
      */
     getDefaultInstanceIndex() {
         const defaultCoordinates = this.getDefaultCoordinates();
-        
+
         let defaultInstanceIndex = this.getInstanceIndex(defaultCoordinates);
-        
+
         if (defaultInstanceIndex < 0) {
-            defaultInstanceIndex = this.fvar().instances.findIndex(instance => instance.name && instance.name.en === 'Regular');
+            defaultInstanceIndex = this.fvar().instances.findIndex(
+                (instance) => instance.name && instance.name.en === 'Regular'
+            );
         }
 
         return defaultInstanceIndex;
@@ -104,9 +106,9 @@ export class VariationManager {
      * @returns {integer} The index of the matching instance or -1 if no match is found.
      */
     getInstanceIndex(coordinates) {
-        return this.fvar().instances.findIndex(instance =>
-            Object.keys(coordinates).every(axis =>
-                instance.coordinates[axis] === coordinates[axis]
+        return this.fvar().instances.findIndex((instance) =>
+            Object.keys(coordinates).every(
+                (axis) => instance.coordinates[axis] === coordinates[axis]
             )
         );
     }
@@ -127,17 +129,18 @@ export class VariationManager {
      */
     set(instanceIdOrObject) {
         let variationData;
-        if(Number.isInteger(instanceIdOrObject)) {
+        if (Number.isInteger(instanceIdOrObject)) {
             const instance = this.getInstance(instanceIdOrObject);
             if (!instance) {
                 throw Error(`Invalid instance index ${instanceIdOrObject}`);
             }
-            variationData = {...instance.coordinates};
+            variationData = { ...instance.coordinates };
         } else {
             variationData = instanceIdOrObject;
             this.process.normalizeCoordTags(variationData);
         }
-        variationData = Object.assign({},
+        variationData = Object.assign(
+            {},
             this.font.defaultRenderOptions.variation,
             variationData
         );

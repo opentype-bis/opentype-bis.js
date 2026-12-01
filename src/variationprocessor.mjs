@@ -19,7 +19,7 @@ export class VariationProcessor {
      */
     normalizeCoordTags(coords) {
         for (const tag in coords) {
-            if(tag.length < 4) {
+            if (tag.length < 4) {
                 const padded = tag.padEnd(4, ' ');
                 coords[padded] === undefined && (coords[padded] = coords[tag]);
                 delete coords[tag];
@@ -33,7 +33,7 @@ export class VariationProcessor {
      * @returns {Array<number>} The normalized coordinates as an array
      */
     getNormalizedCoords(coords) {
-        if(!coords) {
+        if (!coords) {
             coords = this.font.variation.get();
         }
         let normalized = [];
@@ -41,13 +41,19 @@ export class VariationProcessor {
         for (let i = 0; i < this.fvar().axes.length; i++) {
             const axis = this.fvar().axes[i];
             let tagValue = coords[axis.tag];
-            if(tagValue === undefined) {
+            if (tagValue === undefined) {
                 tagValue = axis.defaultValue;
             }
             if (tagValue < axis.defaultValue) {
-                normalized.push((tagValue - axis.defaultValue + Number.EPSILON) / (axis.defaultValue - axis.minValue + Number.EPSILON));
+                normalized.push(
+                    (tagValue - axis.defaultValue + Number.EPSILON) /
+                        (axis.defaultValue - axis.minValue + Number.EPSILON)
+                );
             } else {
-                normalized.push((tagValue - axis.defaultValue + Number.EPSILON) / (axis.maxValue - axis.defaultValue + Number.EPSILON));
+                normalized.push(
+                    (tagValue - axis.defaultValue + Number.EPSILON) /
+                        (axis.maxValue - axis.defaultValue + Number.EPSILON)
+                );
             }
         }
 
@@ -60,10 +66,15 @@ export class VariationProcessor {
                     let pair = segment.axisValueMaps[j];
                     if (j >= 1 && normalized[i] < pair.fromCoordinate) {
                         let prev = segment.axisValueMaps[j - 1];
-                        normalized[i] = ((normalized[i] - prev.fromCoordinate) * (pair.toCoordinate - prev.toCoordinate) + Number.EPSILON) /
-                            (pair.fromCoordinate - prev.fromCoordinate + Number.EPSILON) +
+                        normalized[i] =
+                            ((normalized[i] - prev.fromCoordinate) *
+                                (pair.toCoordinate - prev.toCoordinate) +
+                                Number.EPSILON) /
+                                (pair.fromCoordinate -
+                                    prev.fromCoordinate +
+                                    Number.EPSILON) +
                             prev.toCoordinate;
-            
+
                         break;
                     }
                 }
@@ -83,53 +94,80 @@ export class VariationProcessor {
         if (points.length === 0) {
             return;
         }
-    
+
         let pointIndex = 0;
         while (pointIndex < points.length) {
             let firstPoint = pointIndex;
-    
+
             // find the end point of the contour
             let endPoint = pointIndex;
             let point = points[endPoint];
             while (!point.lastPointOfContour) {
                 point = points[++endPoint];
             }
-    
+
             // find the first point that has a delta
             while (pointIndex <= endPoint && !deltaMap[pointIndex]) {
                 pointIndex++;
             }
-    
+
             if (pointIndex > endPoint) {
                 continue;
             }
-    
+
             let firstDelta = pointIndex;
             let curDelta = pointIndex;
             pointIndex++;
-    
+
             while (pointIndex <= endPoint) {
                 // find the next point with a delta, and interpolate intermediate points
                 if (deltaMap[pointIndex]) {
-                    this.deltaInterpolate(curDelta + 1, pointIndex - 1, curDelta, pointIndex, glyphPoints, points);
+                    this.deltaInterpolate(
+                        curDelta + 1,
+                        pointIndex - 1,
+                        curDelta,
+                        pointIndex,
+                        glyphPoints,
+                        points
+                    );
                     curDelta = pointIndex;
                 }
-        
+
                 pointIndex++;
             }
-    
+
             // shift contour if we only have a single delta
             if (curDelta === firstDelta) {
-                this.deltaShift(firstPoint, endPoint, curDelta, glyphPoints, points);
+                this.deltaShift(
+                    firstPoint,
+                    endPoint,
+                    curDelta,
+                    glyphPoints,
+                    points
+                );
             } else {
                 // otherwise, handle the remaining points at the end and beginning of the contour
-                this.deltaInterpolate(curDelta + 1, endPoint, curDelta, firstDelta, glyphPoints, points);
-        
+                this.deltaInterpolate(
+                    curDelta + 1,
+                    endPoint,
+                    curDelta,
+                    firstDelta,
+                    glyphPoints,
+                    points
+                );
+
                 if (firstDelta > 0) {
-                    this.deltaInterpolate(firstPoint, firstDelta - 1, curDelta, firstDelta, glyphPoints, points);
+                    this.deltaInterpolate(
+                        firstPoint,
+                        firstDelta - 1,
+                        curDelta,
+                        firstDelta,
+                        glyphPoints,
+                        points
+                    );
                 }
             }
-    
+
             pointIndex = endPoint + 1;
         }
     }
@@ -217,25 +255,49 @@ export class VariationProcessor {
      * @param {Object} header - Header information from the variation data.
      * @param {number} factor - The scaling factor for the transformation.
      */
-    transformComponents(glyph, transformedPoints, coords, tuplePoints, header, factor) {
+    transformComponents(
+        glyph,
+        transformedPoints,
+        coords,
+        tuplePoints,
+        header,
+        factor
+    ) {
         let pointsIndex = 0;
-        for(let c = 0; c < glyph.components.length; c++) {
+        for (let c = 0; c < glyph.components.length; c++) {
             const component = glyph.components[c];
             const componentGlyph = this.font.glyphs.get(component.glyphIndex);
             const componentTransform = copyComponent(component);
             const deltaIndex = tuplePoints.indexOf(c);
-            if(deltaIndex > -1) {
-                componentTransform.dx += Math.round(header.deltas[deltaIndex] * factor);
-                componentTransform.dy += Math.round(header.deltasY[deltaIndex] * factor);
+            if (deltaIndex > -1) {
+                componentTransform.dx += Math.round(
+                    header.deltas[deltaIndex] * factor
+                );
+                componentTransform.dy += Math.round(
+                    header.deltasY[deltaIndex] * factor
+                );
             }
-            const transformedComponentPoints = transformPoints(this.getTransform(componentGlyph, coords).points, componentTransform);
-            transformedPoints.splice(pointsIndex, transformedComponentPoints.length, ...transformedComponentPoints);
+            const transformedComponentPoints = transformPoints(
+                this.getTransform(componentGlyph, coords).points,
+                componentTransform
+            );
+            transformedPoints.splice(
+                pointsIndex,
+                transformedComponentPoints.length,
+                ...transformedComponentPoints
+            );
             pointsIndex += componentGlyph.points.length;
         }
     }
 
-    applyTupleVariationStore(variationData, points, coords, flavor = 'gvar', args = {}) {
-        if(!coords) {
+    applyTupleVariationStore(
+        variationData,
+        points,
+        coords,
+        flavor = 'gvar',
+        args = {}
+    ) {
+        if (!coords) {
             coords = this.font.variation.get();
         }
         const normalizedCoords = this.getNormalizedCoords(coords);
@@ -251,47 +313,71 @@ export class VariationProcessor {
             transformedPoints = [...points];
         }
 
-        for(let h = 0; h < headers.length; h++) {
+        for (let h = 0; h < headers.length; h++) {
             const header = headers[h];
             let factor = 1;
             for (let a = 0; a < axisCount; a++) {
-
                 let tupleCoords = [0];
-                switch(flavor) {
+                switch (flavor) {
                     case 'gvar':
-                        tupleCoords = header.peakTuple ? header.peakTuple : this.gvar().sharedTuples[header.sharedTupleRecordsIndex];
+                        tupleCoords = header.peakTuple
+                            ? header.peakTuple
+                            : this.gvar().sharedTuples[
+                                  header.sharedTupleRecordsIndex
+                              ];
                         break;
                     case 'cvar':
                         tupleCoords = header.peakTuple;
                         break;
                 }
 
-                
                 if (tupleCoords[a] === 0) {
                     continue;
                 }
-                
+
                 if (normalizedCoords[a] === 0) {
                     factor = 0;
                     break;
                 }
-            
+
                 if (!header.intermediateStartTuple) {
-                    if ((normalizedCoords[a] < Math.min(0, tupleCoords[a])) ||
-                        (normalizedCoords[a] > Math.max(0, tupleCoords[a]))) {
+                    if (
+                        normalizedCoords[a] < Math.min(0, tupleCoords[a]) ||
+                        normalizedCoords[a] > Math.max(0, tupleCoords[a])
+                    ) {
                         factor = 0;
                         break;
                     }
-            
-                    factor = (factor * normalizedCoords[a] + Number.EPSILON) / (tupleCoords[a] + Number.EPSILON);
+
+                    factor =
+                        (factor * normalizedCoords[a] + Number.EPSILON) /
+                        (tupleCoords[a] + Number.EPSILON);
                 } else {
-                    if ((normalizedCoords[a] < header.intermediateStartTuple[a]) || (normalizedCoords[a] > header.intermediateEndTuple[a])) {
+                    if (
+                        normalizedCoords[a] <
+                            header.intermediateStartTuple[a] ||
+                        normalizedCoords[a] > header.intermediateEndTuple[a]
+                    ) {
                         factor = 0;
                         break;
                     } else if (normalizedCoords[a] < tupleCoords[a]) {
-                        factor = factor * (normalizedCoords[a] - header.intermediateStartTuple[a] + Number.EPSILON) / (tupleCoords[a] - header.intermediateStartTuple[a] + Number.EPSILON);
+                        factor =
+                            (factor *
+                                (normalizedCoords[a] -
+                                    header.intermediateStartTuple[a] +
+                                    Number.EPSILON)) /
+                            (tupleCoords[a] -
+                                header.intermediateStartTuple[a] +
+                                Number.EPSILON);
                     } else {
-                        factor = factor * (header.intermediateEndTuple[a] - normalizedCoords[a] + Number.EPSILON) / (header.intermediateEndTuple[a] - tupleCoords[a] + Number.EPSILON);
+                        factor =
+                            (factor *
+                                (header.intermediateEndTuple[a] -
+                                    normalizedCoords[a] +
+                                    Number.EPSILON)) /
+                            (header.intermediateEndTuple[a] -
+                                tupleCoords[a] +
+                                Number.EPSILON);
                     }
                 }
             }
@@ -302,16 +388,23 @@ export class VariationProcessor {
 
             const tuplePoints = header.privatePoints || sharedPoints;
 
-            if(flavor === 'gvar' && args.glyph && args.glyph.isComposite) {
+            if (flavor === 'gvar' && args.glyph && args.glyph.isComposite) {
                 /** @TODO: composite glyphs that are not explicitly targeted in the gvar table
                  ** will not be transformed. It's unclear whether this is the desired behaviour or not,
-                ** @see https://github.com/unicode-org/text-rendering-tests/issues/96
-                */
-                this.transformComponents(args.glyph, transformedPoints, coords, tuplePoints, header, factor);
+                 ** @see https://github.com/unicode-org/text-rendering-tests/issues/96
+                 */
+                this.transformComponents(
+                    args.glyph,
+                    transformedPoints,
+                    coords,
+                    tuplePoints,
+                    header,
+                    factor
+                );
             } else if (tuplePoints.length === 0) {
                 for (let i = 0; i < transformedPoints.length; i++) {
                     const point = transformedPoints[i];
-                    if(flavor === 'gvar') {
+                    if (flavor === 'gvar') {
                         transformedPoints[i] = {
                             x: Math.round(point.x + header.deltas[i] * factor),
                             y: Math.round(point.y + header.deltasY[i] * factor),
@@ -319,12 +412,14 @@ export class VariationProcessor {
                             lastPointOfContour: point.lastPointOfContour
                         };
                     } else if (flavor === 'cvar') {
-                        transformedPoints[i] = Math.round(point + header.deltas[i] * factor);
+                        transformedPoints[i] = Math.round(
+                            point + header.deltas[i] * factor
+                        );
                     }
                 }
             } else {
                 let interpolatedPoints;
-                if(flavor === 'gvar') {
+                if (flavor === 'gvar') {
                     interpolatedPoints = transformedPoints.map(copyPoint);
                 } else if (flavor === 'cvar') {
                     interpolatedPoints = transformedPoints;
@@ -334,34 +429,45 @@ export class VariationProcessor {
                     let pointIndex = tuplePoints[i];
                     if (pointIndex < points.length) {
                         let point = interpolatedPoints[pointIndex];
-                        if(flavor === 'gvar') {
+                        if (flavor === 'gvar') {
                             deltaMap[pointIndex] = true;
                             point.x += header.deltas[i] * factor;
                             point.y += header.deltasY[i] * factor;
                         } else if (flavor === 'cvar') {
-                            transformedPoints[pointIndex] = Math.round(point + header.deltas[i] * factor);
+                            transformedPoints[pointIndex] = Math.round(
+                                point + header.deltas[i] * factor
+                            );
                         }
                     }
                 }
 
-                if(flavor === 'gvar') {
-                    this.interpolatePoints(interpolatedPoints, transformedPoints, deltaMap);
-    
+                if (flavor === 'gvar') {
+                    this.interpolatePoints(
+                        interpolatedPoints,
+                        transformedPoints,
+                        deltaMap
+                    );
+
                     for (let i = 0; i < points.length; i++) {
-                        let deltaX = interpolatedPoints[i].x - transformedPoints[i].x;
-                        let deltaY = interpolatedPoints[i].y - transformedPoints[i].y;
-    
-                        transformedPoints[i].x = Math.round(transformedPoints[i].x + deltaX);
-                        transformedPoints[i].y = Math.round(transformedPoints[i].y + deltaY);
+                        let deltaX =
+                            interpolatedPoints[i].x - transformedPoints[i].x;
+                        let deltaY =
+                            interpolatedPoints[i].y - transformedPoints[i].y;
+
+                        transformedPoints[i].x = Math.round(
+                            transformedPoints[i].x + deltaX
+                        );
+                        transformedPoints[i].y = Math.round(
+                            transformedPoints[i].y + deltaY
+                        );
                     }
                 }
             }
         }
-        
+
         return transformedPoints;
     }
 
-    
     /**
      * Retrieves a transformed copy of a glyph based on the provided variation coordinates, or the glyph itself if no variation was applied
      * @param {opentype.Glyph} glyph - Glyph to transform.
@@ -372,42 +478,72 @@ export class VariationProcessor {
         const hasBlend = glyph.getBlendPath;
         const hasPoints = !!(glyph.points && glyph.points.length);
         let transformedGlyph = glyph;
-        if(hasPoints) {
-            const glyphVariation = this.gvar() && this.gvar().glyphVariations[glyph.index];
+        if (hasPoints) {
+            const glyphVariation =
+                this.gvar() && this.gvar().glyphVariations[glyph.index];
 
-            if(glyphVariation) {
+            if (glyphVariation) {
                 const glyphPoints = glyph.points;
-                let transformedPoints = this.applyTupleVariationStore(glyphVariation, glyphPoints, coords, 'gvar', { glyph });
+                let transformedPoints = this.applyTupleVariationStore(
+                    glyphVariation,
+                    glyphPoints,
+                    coords,
+                    'gvar',
+                    {
+                        glyph
+                    }
+                );
                 // unitsPerEm is propagated through the path so that glyph.getPath() can derive the
                 // correct scale after transformation (variable fonts may produce a transformed path
                 // whose unitsPerEm differs from the font default if the path object is replaced).
                 const path = getPath(transformedPoints);
                 path.unitsPerEm = this.font.unitsPerEm;
-                transformedGlyph = glyph.clone({points: transformedPoints, path, coords});
+                transformedGlyph = glyph.clone({
+                    points: transformedPoints,
+                    path,
+                    coords
+                });
             }
         } else if (hasBlend) {
             const blendPath = glyph.getBlendPath(coords);
-            transformedGlyph = glyph.clone({path: blendPath, coords});
+            transformedGlyph = glyph.clone({ path: blendPath, coords });
         } else {
-            transformedGlyph = glyph.clone({coords});
+            transformedGlyph = glyph.clone({ coords });
         }
 
         // Composite glyphs need component positions adjusted by per-component HVAR deltas.
         // TODO: add VVAR support for vertical advances when available.
-        if (glyph.isComposite && glyph.components && glyph.components.length && transformedGlyph.points) {
+        if (
+            glyph.isComposite &&
+            glyph.components &&
+            glyph.components.length &&
+            transformedGlyph.points
+        ) {
             const componentInfos = [];
             let pointOffset = 0;
             for (let c = 0; c < glyph.components.length; c++) {
                 const component = glyph.components[c];
-                const componentGlyph = this.font.glyphs.get(component.glyphIndex);
+                const componentGlyph = this.font.glyphs.get(
+                    component.glyphIndex
+                );
                 // Note that .points is a getter that will lazy-load the path.
                 const pointCount = componentGlyph.points.length;
-                const deltaAdvanceWidth = this.hvar() ?
-                    this.getVariableAdjustment(componentGlyph.index, 'hvar', 'advanceWidth', coords) :
-                    0;
-                const deltaLsb = this.hvar() ?
-                    this.getVariableAdjustment(componentGlyph.index, 'hvar', 'lsb', coords) :
-                    0;
+                const deltaAdvanceWidth = this.hvar()
+                    ? this.getVariableAdjustment(
+                          componentGlyph.index,
+                          'hvar',
+                          'advanceWidth',
+                          coords
+                      )
+                    : 0;
+                const deltaLsb = this.hvar()
+                    ? this.getVariableAdjustment(
+                          componentGlyph.index,
+                          'hvar',
+                          'lsb',
+                          coords
+                      )
+                    : 0;
                 componentInfos.push({
                     pointOffset,
                     pointCount,
@@ -421,29 +557,58 @@ export class VariationProcessor {
             for (let i = 0; i < componentInfos.length; i++) {
                 const info = componentInfos[i];
                 // Each component shifts by the sum of prior component width deltas, plus this component's LSB delta.
-                for (let p = info.pointOffset; p < info.pointOffset + info.pointCount; p++) {
-                    shiftedPoints[p].x = Math.round(shiftedPoints[p].x + cummulativeDeltaAdvanceWidth + info.deltaLsb);
+                for (
+                    let p = info.pointOffset;
+                    p < info.pointOffset + info.pointCount;
+                    p++
+                ) {
+                    shiftedPoints[p].x = Math.round(
+                        shiftedPoints[p].x +
+                            cummulativeDeltaAdvanceWidth +
+                            info.deltaLsb
+                    );
                 }
                 cummulativeDeltaAdvanceWidth += info.deltaAdvanceWidth;
             }
-            transformedGlyph = transformedGlyph.clone({points: shiftedPoints, path: (() => {
-                const p = getPath(shiftedPoints);
-                p.unitsPerEm = this.font.unitsPerEm;
-                return p;
-            })(), coords});
+            transformedGlyph = transformedGlyph.clone({
+                points: shiftedPoints,
+                path: (() => {
+                    const p = getPath(shiftedPoints);
+                    p.unitsPerEm = this.font.unitsPerEm;
+                    return p;
+                })(),
+                coords
+            });
         }
 
-        if(this.hvar()) {
-            const advanceDelta = this.getVariableAdjustment(transformedGlyph.index, 'hvar', 'advanceWidth', coords);
+        if (this.hvar()) {
+            const advanceDelta = this.getVariableAdjustment(
+                transformedGlyph.index,
+                'hvar',
+                'advanceWidth',
+                coords
+            );
             const advanceWidth = Math.round(glyph.advanceWidth + advanceDelta);
-            
-            const lsbDelta = this.getVariableAdjustment(transformedGlyph.index, 'hvar', 'lsb', coords);
-            const leftSideBearing = Math.round(glyph.leftSideBearing + lsbDelta);
 
-            if (transformedGlyph.advanceWidth !== advanceWidth ||
+            const lsbDelta = this.getVariableAdjustment(
+                transformedGlyph.index,
+                'hvar',
+                'lsb',
+                coords
+            );
+            const leftSideBearing = Math.round(
+                glyph.leftSideBearing + lsbDelta
+            );
+
+            if (
+                transformedGlyph.advanceWidth !== advanceWidth ||
                 transformedGlyph.leftSideBearing !== leftSideBearing
             ) {
-                transformedGlyph = transformedGlyph.clone({advanceWidth, leftSideBearing, coords});
+                transformedGlyph = transformedGlyph.clone({
+                    advanceWidth,
+                    leftSideBearing,
+                    coords
+                });
             }
         }
 
@@ -453,8 +618,19 @@ export class VariationProcessor {
     getCvarTransform(coords) {
         const cvt = this.font.tables.cvt;
         const variationData = this.cvar();
-        if(!cvt || !cvt.length || !variationData || !variationData.headers.length) return cvt;
-        return this.applyTupleVariationStore(variationData, cvt, coords, 'cvar');
+        if (
+            !cvt ||
+            !cvt.length ||
+            !variationData ||
+            !variationData.headers.length
+        )
+            return cvt;
+        return this.applyTupleVariationStore(
+            variationData,
+            cvt,
+            coords,
+            'cvar'
+        );
     }
 
     /**
@@ -469,13 +645,17 @@ export class VariationProcessor {
         coords = coords || this.font.variation.get();
 
         let outerIndex, innerIndex;
-        
+
         const table = this.font.tables[tableName];
-        if(!table) {
-            throw Error(`trying to get variation adjustment from non-existent table "${table}"`);
+        if (!table) {
+            throw Error(
+                `trying to get variation adjustment from non-existent table "${table}"`
+            );
         }
-        if(!table.itemVariationStore) {
-            throw Error(`trying to get variation adjustment from table "${table}" which does not have an itemVariationStore`);
+        if (!table.itemVariationStore) {
+            throw Error(
+                `trying to get variation adjustment from table "${table}" which does not have an itemVariationStore`
+            );
         }
         const mapSize = table[parameter] && table[parameter].map.length;
         if (mapSize) {
@@ -483,17 +663,21 @@ export class VariationProcessor {
             if (i >= mapSize) {
                 i = mapSize - 1;
             }
-            
-            ({outerIndex, innerIndex} = table[parameter].map[i]);
+
+            ({ outerIndex, innerIndex } = table[parameter].map[i]);
         } else if (parameter === 'advanceWidth') {
             outerIndex = 0;
             innerIndex = gid;
         } else {
             return 0;
         }
-    
-        return this.getDelta(table.itemVariationStore, outerIndex, innerIndex, coords);
 
+        return this.getDelta(
+            table.itemVariationStore,
+            outerIndex,
+            innerIndex,
+            coords
+        );
     }
 
     /**
@@ -508,20 +692,20 @@ export class VariationProcessor {
         if (outerIndex >= itemStore.itemVariationSubtables.length) {
             return 0;
         }
-        
+
         let varData = itemStore.itemVariationSubtables[outerIndex];
         if (innerIndex >= varData.deltaSets.length) {
             return 0;
         }
-        
+
         let deltaSet = varData.deltaSets[innerIndex];
         let blendVector = this.getBlendVector(itemStore, outerIndex, coords);
         let netAdjustment = 0;
-    
+
         for (let master = 0; master < varData.regionIndexes.length; master++) {
             netAdjustment += deltaSet[master] * blendVector[master];
         }
-    
+
         return netAdjustment;
     }
 
@@ -533,61 +717,76 @@ export class VariationProcessor {
      * @returns {Array<number>} - The blend vector for the given coordinates.
      */
     getBlendVector(itemStore, itemIndex, coords) {
-        if(!coords) {
+        if (!coords) {
             coords = this.font.variation.get();
         }
         let varData = itemStore.itemVariationSubtables[itemIndex];
 
         const normalizedCoords = this.getNormalizedCoords(coords);
         let blendVector = [];
-    
+
         // outer loop steps through master designs to be blended
         for (let master = 0; master < varData.regionIndexes.length; master++) {
             let scalar = 1;
             let regionIndex = varData.regionIndexes[master];
             let axes = itemStore.variationRegions[regionIndex].regionAxes;
-    
+
             // inner loop steps through axes in this region
             for (let j = 0; j < axes.length; j++) {
                 let axis = axes[j];
                 let axisScalar;
-    
+
                 // compute the scalar contribution of this axis
                 // ignore invalid ranges
-                if (axis.startCoord > axis.peakCoord || axis.peakCoord > axis.endCoord) {
+                if (
+                    axis.startCoord > axis.peakCoord ||
+                    axis.peakCoord > axis.endCoord
+                ) {
                     axisScalar = 1;
-    
-                } else if (axis.startCoord < 0 && axis.endCoord > 0 && axis.peakCoord !== 0) {
+                } else if (
+                    axis.startCoord < 0 &&
+                    axis.endCoord > 0 &&
+                    axis.peakCoord !== 0
+                ) {
                     axisScalar = 1;
-    
+
                     // peak of 0 means ignore this axis
                 } else if (axis.peakCoord === 0) {
                     axisScalar = 1;
-    
+
                     // ignore this region if coords are out of range
-                } else if (normalizedCoords[j] < axis.startCoord || normalizedCoords[j] > axis.endCoord) {
+                } else if (
+                    normalizedCoords[j] < axis.startCoord ||
+                    normalizedCoords[j] > axis.endCoord
+                ) {
                     axisScalar = 0;
-    
+
                     // calculate a proportional factor
                 } else {
                     if (normalizedCoords[j] === axis.peakCoord) {
                         axisScalar = 1;
                     } else if (normalizedCoords[j] < axis.peakCoord) {
-                        axisScalar = (normalizedCoords[j] - axis.startCoord + Number.EPSILON) /
-                  (axis.peakCoord - axis.startCoord + Number.EPSILON);
+                        axisScalar =
+                            (normalizedCoords[j] -
+                                axis.startCoord +
+                                Number.EPSILON) /
+                            (axis.peakCoord - axis.startCoord + Number.EPSILON);
                     } else {
-                        axisScalar = (axis.endCoord - normalizedCoords[j] + Number.EPSILON) /
-                  (axis.endCoord - axis.peakCoord + Number.EPSILON);
+                        axisScalar =
+                            (axis.endCoord -
+                                normalizedCoords[j] +
+                                Number.EPSILON) /
+                            (axis.endCoord - axis.peakCoord + Number.EPSILON);
                     }
                 }
-    
+
                 // take product of all the axis scalars
                 scalar *= axisScalar;
             }
-    
+
             blendVector[master] = scalar;
         }
-    
+
         return blendVector;
     }
 

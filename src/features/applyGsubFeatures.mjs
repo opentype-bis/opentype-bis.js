@@ -13,7 +13,7 @@
  * substituion, are dropped from the run before each lookup, so lookups only ever
  * see live glyphs and the multi-glyph substitutions (ligatures, chaining rules)
  * don't trip over the dead glyphs.
- * 
+ *
  * For more complex scripts (not Latin), we should break up the processing into
  * multiple passes, as HarfBuzz does, with the 'rvrn', 'ccmp', etc. done first,
  * then script-specific processsing, then stylistic substitutions, with the option
@@ -31,7 +31,7 @@ import applySubstitution from './applySubstitution.mjs';
  * @returns {Array<number>}
  */
 export function glyphContext(tokens) {
-    return tokens.map(token => {
+    return tokens.map((token) => {
         const value = token.activeState.value;
         return Array.isArray(value) ? value[0] : value;
     });
@@ -42,7 +42,7 @@ export function glyphContext(tokens) {
  * @returns {Array} the tokens that have not been deleted by a substitution
  */
 function liveTokens(tokens) {
-    return tokens.filter(token => !token.state.deleted);
+    return tokens.filter((token) => !token.state.deleted);
 }
 
 /**
@@ -59,7 +59,11 @@ function applyLookup(query, lookupTable, tag, tokens, isEligible) {
     for (let i = 0; i < run.length; i++) {
         if (isEligible && !isEligible(run[i])) continue;
         const contextParams = new ContextParams(context, i);
-        const action = query.applyLookupTableAtPosition(lookupTable, tag, contextParams);
+        const action = query.applyLookupTableAtPosition(
+            lookupTable,
+            tag,
+            contextParams
+        );
         if (!action) continue;
         const current = run[i];
         applySubstitution(action, run, i);
@@ -99,7 +103,10 @@ export function applyGsubFeatures(script, features, tokens) {
             if (owner) {
                 owner.filters.push(filter || null);
             } else {
-                lookupOwners.set(indexes[l], { tag, filters: [filter || null] });
+                lookupOwners.set(indexes[l], {
+                    tag,
+                    filters: [filter || null]
+                });
             }
         }
     }
@@ -110,9 +117,10 @@ export function applyGsubFeatures(script, features, tokens) {
         if (!lookupTable) continue;
         const { tag, filters } = lookupOwners.get(lookupIndexes[l]);
         // A lookup shared by several features acts wherever any of them applies.
-        const isEligible = filters.indexOf(null) !== -1
-            ? null
-            : token => filters.some(filter => filter(token));
+        const isEligible =
+            filters.indexOf(null) !== -1
+                ? null
+                : (token) => filters.some((filter) => filter(token));
         applyLookup(this.query, lookupTable, tag, tokens, isEligible);
     }
 }

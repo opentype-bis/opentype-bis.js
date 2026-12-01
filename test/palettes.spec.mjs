@@ -1,5 +1,5 @@
 import assert  from 'assert';
-import { parse } from '../src/opentype.mjs';
+import { parse } from '../src/opentype-bis.mjs';
 import { PaletteManager } from '../src/palettes.mjs';
 import { enableMockCanvas } from './testutil.mjs';
 import { readFileSync } from 'fs';

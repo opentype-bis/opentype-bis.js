@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { parse } from '../src/opentype.mjs';
+import { parse } from '../src/opentype-bis.mjs';
 import FeatureQuery from '../src/features/featureQuery.mjs';
 import { ContextParams } from '../src/tokenizer.mjs';
 import { readFileSync } from 'fs';

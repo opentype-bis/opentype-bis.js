@@ -10,7 +10,10 @@ function parseWindowsKernTable(p) {
     // Skip nTables.
     p.skip('uShort');
     const subtableVersion = p.parseUShort();
-    check.argument(subtableVersion === 0, 'Unsupported kern sub-table version.');
+    check.argument(
+        subtableVersion === 0,
+        'Unsupported kern sub-table version.'
+    );
     // Skip subtableLength, subtableCoverage
     p.skip('uShort', 2);
     const nPairs = p.parseUShort();
@@ -37,7 +40,7 @@ function parseMacKernTable(p) {
     }
     p.skip('uLong');
     const coverage = p.parseUShort();
-    const subtableVersion = coverage & 0xFF;
+    const subtableVersion = coverage & 0xff;
     p.skip('uShort');
     if (subtableVersion === 0) {
         const nPairs = p.parseUShort();
@@ -62,7 +65,9 @@ function parseKernTable(data, start) {
     } else if (tableVersion === 1) {
         return parseMacKernTable(p);
     } else {
-        throw new Error('Unsupported kern table version (' + tableVersion + ').');
+        throw new Error(
+            'Unsupported kern table version (' + tableVersion + ').'
+        );
     }
 }
 

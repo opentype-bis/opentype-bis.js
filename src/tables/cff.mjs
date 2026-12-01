@@ -5,14 +5,15 @@
 
 // @TODO: refactor parsing using stateful parser?
 
-import { 
-    CffEncoding, 
-    cffStandardEncoding, 
-    cffExpertEncoding, 
-    cffStandardStrings, 
+import {
+    CffEncoding,
+    cffStandardEncoding,
+    cffExpertEncoding,
+    cffStandardStrings,
     cffISOAdobeStrings,
     cffIExpertStrings,
-    cffExpertSubsetStrings } from '../encoding.mjs';
+    cffExpertSubsetStrings
+} from '../encoding.mjs';
 import glyphset from '../glyphset.mjs';
 import parse from '../parse.mjs';
 import Path from '../path.mjs';
@@ -65,13 +66,16 @@ function calcCFFSubroutineBias(subrs) {
 function parseCFFIndex(data, start, conversionFn, version) {
     const offsets = [];
     const objects = [];
-    const count = version > 1 ? parse.getULong(data, start) : parse.getCard16(data, start);
+    const count =
+        version > 1
+            ? parse.getULong(data, start)
+            : parse.getCard16(data, start);
     const countLength = version > 1 ? 4 : 2;
     let objectOffset;
     let endOffset;
     if (count !== 0) {
         const offsetSize = parse.getByte(data, start + countLength);
-        objectOffset = start + ((count + 1) * offsetSize) + countLength;
+        objectOffset = start + (count + 1) * offsetSize + countLength;
         let pos = start + countLength + 1;
         for (let i = 0; i < count + 1; i += 1) {
             offsets.push(parse.getOffset(data, pos, offsetSize));
@@ -85,7 +89,11 @@ function parseCFFIndex(data, start, conversionFn, version) {
     }
 
     for (let i = 0; i < offsets.length - 1; i += 1) {
-        let value = parse.getBytes(data, objectOffset + offsets[i], objectOffset + offsets[i + 1]);
+        let value = parse.getBytes(
+            data,
+            objectOffset + offsets[i],
+            objectOffset + offsets[i + 1]
+        );
         if (conversionFn) {
             value = conversionFn(value, data, start, version);
         }
@@ -93,18 +101,21 @@ function parseCFFIndex(data, start, conversionFn, version) {
         objects.push(value);
     }
 
-    return {objects: objects, startOffset: start, endOffset: endOffset};
+    return { objects: objects, startOffset: start, endOffset: endOffset };
 }
 
 function parseCFFIndexLowMemory(data, start, version) {
     const offsets = [];
-    const count = version > 1 ? parse.getULong(data, start) : parse.getCard16(data, start);
+    const count =
+        version > 1
+            ? parse.getULong(data, start)
+            : parse.getCard16(data, start);
     const countLength = version > 1 ? 4 : 2;
     let objectOffset;
     let endOffset;
     if (count !== 0) {
         const offsetSize = parse.getByte(data, start + countLength);
-        objectOffset = start + ((count + 1) * offsetSize) + countLength;
+        objectOffset = start + (count + 1) * offsetSize + countLength;
         let pos = start + countLength + 1;
         for (let i = 0; i < count + 1; i += 1) {
             offsets.push(parse.getOffset(data, pos, offsetSize));
@@ -117,18 +128,25 @@ function parseCFFIndexLowMemory(data, start, version) {
         endOffset = start + countLength;
     }
 
-    return {offsets: offsets, startOffset: start, endOffset: endOffset};
+    return { offsets: offsets, startOffset: start, endOffset: endOffset };
 }
 function getCffIndexObject(i, offsets, data, start, conversionFn, version) {
-    const count = version > 1 ? parse.getULong(data, start) : parse.getCard16(data, start);
+    const count =
+        version > 1
+            ? parse.getULong(data, start)
+            : parse.getCard16(data, start);
     const countLength = version > 1 ? 4 : 2;
     let objectOffset = 0;
     if (count !== 0) {
         const offsetSize = parse.getByte(data, start + countLength);
-        objectOffset = start + ((count + 1) * offsetSize) + countLength;
+        objectOffset = start + (count + 1) * offsetSize + countLength;
     }
 
-    let value = parse.getBytes(data, objectOffset + offsets[i], objectOffset + offsets[i + 1]);
+    let value = parse.getBytes(
+        data,
+        objectOffset + offsets[i],
+        objectOffset + offsets[i + 1]
+    );
     if (conversionFn) {
         value = conversionFn(value);
     }
@@ -139,7 +157,23 @@ function getCffIndexObject(i, offsets, data, start, conversionFn, version) {
 function parseFloatOperand(parser) {
     let s = '';
     const eof = 15;
-    const lookup = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', 'E', 'E-', null, '-'];
+    const lookup = [
+        '0',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+        '9',
+        '.',
+        'E',
+        'E-',
+        null,
+        '-'
+    ];
     for (;;) {
         const b = parser.parseByte();
         const n1 = b >> 4;
@@ -170,7 +204,7 @@ function parseOperand(parser, b0) {
     if (b0 === 28) {
         b1 = parser.parseByte();
         b2 = parser.parseByte();
-        return b1 << 8 | b2;
+        return (b1 << 8) | b2;
     }
 
     if (b0 === 29) {
@@ -178,7 +212,7 @@ function parseOperand(parser, b0) {
         b2 = parser.parseByte();
         b3 = parser.parseByte();
         b4 = parser.parseByte();
-        return b1 << 24 | b2 << 16 | b3 << 8 | b4;
+        return (b1 << 24) | (b2 << 16) | (b3 << 8) | b4;
     }
 
     if (b0 === 30) {
@@ -269,7 +303,7 @@ function parseCFFDict(data, start, size, version) {
 function getCFFString(strings, index) {
     if (index <= 390) {
         index = cffStandardStrings[index];
-    } else if(strings) {
+    } else if (strings) {
         index = strings[index - 391];
     } else {
         index = undefined;
@@ -295,7 +329,10 @@ function interpretDict(dict, meta, strings) {
             for (let j = 0; j < m.type.length; j++) {
                 value = dict[m.op] !== undefined ? dict[m.op][j] : undefined;
                 if (value === undefined) {
-                    value = m.value !== undefined && m.value[j] !== undefined ? m.value[j] : null;
+                    value =
+                        m.value !== undefined && m.value[j] !== undefined
+                            ? m.value[j]
+                            : null;
                 }
                 if (m.type[j] === 'SID') {
                     value = getCFFString(strings, value);
@@ -325,8 +362,10 @@ function parseCFFHeader(data, start) {
     header.formatMajor = parse.getCard8(data, start);
     header.formatMinor = parse.getCard8(data, start + 1);
 
-    if(header.formatMajor > 2) {
-        throw new Error(`Unsupported CFF table version ${header.formatMajor}.${header.formatMinor}`);
+    if (header.formatMajor > 2) {
+        throw new Error(
+            `Unsupported CFF table version ${header.formatMajor}.${header.formatMinor}`
+        );
     }
 
     header.size = parse.getCard8(data, start + 2);
@@ -343,41 +382,46 @@ function parseCFFHeader(data, start) {
 }
 
 const TOP_DICT_META = [
-    {name: 'version', op: 0, type: 'SID'},
-    {name: 'notice', op: 1, type: 'SID'},
-    {name: 'copyright', op: 1200, type: 'SID'},
-    {name: 'fullName', op: 2, type: 'SID'},
-    {name: 'familyName', op: 3, type: 'SID'},
-    {name: 'weight', op: 4, type: 'SID'},
-    {name: 'isFixedPitch', op: 1201, type: 'number', value: 0},
-    {name: 'italicAngle', op: 1202, type: 'number', value: 0},
-    {name: 'underlinePosition', op: 1203, type: 'number', value: -100},
-    {name: 'underlineThickness', op: 1204, type: 'number', value: 50},
-    {name: 'paintType', op: 1205, type: 'number', value: 0},
-    {name: 'charstringType', op: 1206, type: 'number', value: 2},
+    { name: 'version', op: 0, type: 'SID' },
+    { name: 'notice', op: 1, type: 'SID' },
+    { name: 'copyright', op: 1200, type: 'SID' },
+    { name: 'fullName', op: 2, type: 'SID' },
+    { name: 'familyName', op: 3, type: 'SID' },
+    { name: 'weight', op: 4, type: 'SID' },
+    { name: 'isFixedPitch', op: 1201, type: 'number', value: 0 },
+    { name: 'italicAngle', op: 1202, type: 'number', value: 0 },
+    { name: 'underlinePosition', op: 1203, type: 'number', value: -100 },
+    { name: 'underlineThickness', op: 1204, type: 'number', value: 50 },
+    { name: 'paintType', op: 1205, type: 'number', value: 0 },
+    { name: 'charstringType', op: 1206, type: 'number', value: 2 },
     {
         name: 'fontMatrix',
         op: 1207,
         type: ['real', 'real', 'real', 'real', 'real', 'real'],
         value: [0.001, 0, 0, 0.001, 0, 0]
     },
-    {name: 'uniqueId', op: 13, type: 'number'},
-    {name: 'fontBBox', op: 5, type: ['number', 'number', 'number', 'number'], value: [0, 0, 0, 0]},
-    {name: 'strokeWidth', op: 1208, type: 'number', value: 0},
-    {name: 'xuid', op: 14, type: [], value: null},
-    {name: 'charset', op: 15, type: 'offset', value: 0},
-    {name: 'encoding', op: 16, type: 'offset', value: 0},
-    {name: 'charStrings', op: 17, type: 'offset', value: 0},
-    {name: 'private', op: 18, type: ['number', 'offset'], value: [0, 0]},
-    {name: 'ros', op: 1230, type: ['SID', 'SID', 'number']},
-    {name: 'cidFontVersion', op: 1231, type: 'number', value: 0},
-    {name: 'cidFontRevision', op: 1232, type: 'number', value: 0},
-    {name: 'cidFontType', op: 1233, type: 'number', value: 0},
-    {name: 'cidCount', op: 1234, type: 'number', value: 8720},
-    {name: 'uidBase', op: 1235, type: 'number'},
-    {name: 'fdArray', op: 1236, type: 'offset'},
-    {name: 'fdSelect', op: 1237, type: 'offset'},
-    {name: 'fontName', op: 1238, type: 'SID'}
+    { name: 'uniqueId', op: 13, type: 'number' },
+    {
+        name: 'fontBBox',
+        op: 5,
+        type: ['number', 'number', 'number', 'number'],
+        value: [0, 0, 0, 0]
+    },
+    { name: 'strokeWidth', op: 1208, type: 'number', value: 0 },
+    { name: 'xuid', op: 14, type: [], value: null },
+    { name: 'charset', op: 15, type: 'offset', value: 0 },
+    { name: 'encoding', op: 16, type: 'offset', value: 0 },
+    { name: 'charStrings', op: 17, type: 'offset', value: 0 },
+    { name: 'private', op: 18, type: ['number', 'offset'], value: [0, 0] },
+    { name: 'ros', op: 1230, type: ['SID', 'SID', 'number'] },
+    { name: 'cidFontVersion', op: 1231, type: 'number', value: 0 },
+    { name: 'cidFontRevision', op: 1232, type: 'number', value: 0 },
+    { name: 'cidFontType', op: 1233, type: 'number', value: 0 },
+    { name: 'cidCount', op: 1234, type: 'number', value: 8720 },
+    { name: 'uidBase', op: 1235, type: 'number' },
+    { name: 'fdArray', op: 1236, type: 'offset' },
+    { name: 'fdSelect', op: 1237, type: 'offset' },
+    { name: 'fontName', op: 1238, type: 'SID' }
 ];
 
 const TOP_DICT_META_CFF2 = [
@@ -387,54 +431,62 @@ const TOP_DICT_META_CFF2 = [
         type: ['real', 'real', 'real', 'real', 'real', 'real'],
         value: [0.001, 0, 0, 0.001, 0, 0]
     },
-    {name: 'charStrings', op: 17, type: 'offset'},
-    {name: 'fdArray', op: 1236, type: 'offset'},
-    {name: 'fdSelect', op: 1237, type: 'offset'},
-    {name: 'vstore', op: 24, type: 'offset'}
+    { name: 'charStrings', op: 17, type: 'offset' },
+    { name: 'fdArray', op: 1236, type: 'offset' },
+    { name: 'fdSelect', op: 1237, type: 'offset' },
+    { name: 'vstore', op: 24, type: 'offset' }
 ];
 
 const PRIVATE_DICT_META = [
-    {name: 'subrs', op: 19, type: 'offset', value: 0},
-    {name: 'defaultWidthX', op: 20, type: 'number', value: 0},
-    {name: 'nominalWidthX', op: 21, type: 'number', value: 0}
+    { name: 'subrs', op: 19, type: 'offset', value: 0 },
+    { name: 'defaultWidthX', op: 20, type: 'number', value: 0 },
+    { name: 'nominalWidthX', op: 21, type: 'number', value: 0 }
 ];
 
 // https://learn.microsoft.com/en-us/typography/opentype/spec/cff2#table-16-private-dict-operators
 const PRIVATE_DICT_META_CFF2 = [
-    {name: 'blueValues', op: 6, type: 'delta'},
-    {name: 'otherBlues', op: 7, type: 'delta'},
-    {name: 'familyBlues', op: 7, type: 'delta'},
-    {name: 'familyBlues', op: 8, type: 'delta'},
-    {name: 'familyOtherBlues', op: 9, type: 'delta'},
-    {name: 'blueScale', op: 1209, type: 'number', value: 0.039625},
-    {name: 'blueShift', op: 1210, type: 'number', value: 7},
-    {name: 'blueFuzz', op: 1211, type: 'number', value: 1},
-    {name: 'stdHW', op: 10, type: 'number'},
-    {name: 'stdVW', op: 11, type: 'number'},
-    {name: 'stemSnapH', op: 1212, type: 'number'},
-    {name: 'stemSnapV', op: 1213, type: 'number'},
-    {name: 'languageGroup', op: 1217, type: 'number', value: 0},
-    {name: 'expansionFactor', op: 1218, type: 'number', value: 0.06},
-    {name: 'vsindex', op: 22, type: 'number', value: 0},
-    {name: 'subrs', op: 19, type: 'offset'},
+    { name: 'blueValues', op: 6, type: 'delta' },
+    { name: 'otherBlues', op: 7, type: 'delta' },
+    { name: 'familyBlues', op: 7, type: 'delta' },
+    { name: 'familyBlues', op: 8, type: 'delta' },
+    { name: 'familyOtherBlues', op: 9, type: 'delta' },
+    { name: 'blueScale', op: 1209, type: 'number', value: 0.039625 },
+    { name: 'blueShift', op: 1210, type: 'number', value: 7 },
+    { name: 'blueFuzz', op: 1211, type: 'number', value: 1 },
+    { name: 'stdHW', op: 10, type: 'number' },
+    { name: 'stdVW', op: 11, type: 'number' },
+    { name: 'stemSnapH', op: 1212, type: 'number' },
+    { name: 'stemSnapV', op: 1213, type: 'number' },
+    { name: 'languageGroup', op: 1217, type: 'number', value: 0 },
+    { name: 'expansionFactor', op: 1218, type: 'number', value: 0.06 },
+    { name: 'vsindex', op: 22, type: 'number', value: 0 },
+    { name: 'subrs', op: 19, type: 'offset' }
 ];
 
 // https://learn.microsoft.com/en-us/typography/opentype/spec/cff2#table-10-font-dict-operator-entries
 const FONT_DICT_META = [
-    {name: 'private', op: 18, type: ['number', 'offset'], value: [0, 0]}
+    { name: 'private', op: 18, type: ['number', 'offset'], value: [0, 0] }
 ];
 
 // Parse the CFF top dictionary. A CFF table can contain multiple fonts, each with their own top dictionary.
 // The top dictionary contains the essential metadata for the font, together with the private dictionary.
 function parseCFFTopDict(data, start, strings, version) {
     const dict = parseCFFDict(data, start, data.byteLength, version);
-    return interpretDict(dict, version > 1 ? TOP_DICT_META_CFF2 : TOP_DICT_META, strings);
+    return interpretDict(
+        dict,
+        version > 1 ? TOP_DICT_META_CFF2 : TOP_DICT_META,
+        strings
+    );
 }
 
 // Parse the CFF private dictionary. We don't fully parse out all the values, only the ones we need.
 function parseCFFPrivateDict(data, start, size, strings, version) {
     const dict = parseCFFDict(data, start, size, version);
-    return interpretDict(dict, version > 1 ? PRIVATE_DICT_META_CFF2 : PRIVATE_DICT_META, strings);
+    return interpretDict(
+        dict,
+        version > 1 ? PRIVATE_DICT_META_CFF2 : PRIVATE_DICT_META,
+        strings
+    );
 }
 
 function parseFontDict(data, start, version) {
@@ -444,16 +496,27 @@ function parseFontDict(data, start, version) {
 
 function gatherCFF2FontDicts(data, start, fdArray) {
     const fontDictArray = [];
-    for(let i = 0; i < fdArray.length; i++) {
+    for (let i = 0; i < fdArray.length; i++) {
         const fontDictData = new DataView(new Uint8Array(fdArray[i]).buffer);
         const fontDict = parseFontDict(fontDictData, 0, 2);
         const privateSize = fontDict.private[0];
         const privateOffset = fontDict.private[1];
         if (privateSize !== 0 && privateOffset !== 0) {
-            const privateDict = parseCFFPrivateDict(data, privateOffset + start, privateSize, [], 2);
+            const privateDict = parseCFFPrivateDict(
+                data,
+                privateOffset + start,
+                privateSize,
+                [],
+                2
+            );
             if (privateDict.subrs) {
                 const subrOffset = privateOffset + privateDict.subrs;
-                const subrIndex = parseCFFIndex(data, subrOffset + start, undefined, 2);
+                const subrIndex = parseCFFIndex(
+                    data,
+                    subrOffset + start,
+                    undefined,
+                    2
+                );
                 fontDict._subrs = subrIndex.objects;
                 fontDict._subrsBias = calcCFFSubroutineBias(fontDict._subrs);
             }
@@ -482,7 +545,9 @@ function gatherCFF2FontDicts(data, start, fdArray) {
 function gatherCFFTopDicts(data, start, cffIndex, strings, version) {
     const topDictArray = [];
     for (let iTopDict = 0; iTopDict < cffIndex.length; iTopDict += 1) {
-        const topDictData = new DataView(new Uint8Array(cffIndex[iTopDict]).buffer);
+        const topDictData = new DataView(
+            new Uint8Array(cffIndex[iTopDict]).buffer
+        );
         const topDict = parseCFFTopDict(topDictData, 0, strings, version);
         topDict._subrs = [];
         topDict._subrsBias = 0;
@@ -491,12 +556,23 @@ function gatherCFFTopDicts(data, start, cffIndex, strings, version) {
         const privateSize = version < 2 ? topDict.private[0] : 0;
         const privateOffset = version < 2 ? topDict.private[1] : 0;
         if (privateSize !== 0 && privateOffset !== 0) {
-            const privateDict = parseCFFPrivateDict(data, privateOffset + start, privateSize, strings, version);
+            const privateDict = parseCFFPrivateDict(
+                data,
+                privateOffset + start,
+                privateSize,
+                strings,
+                version
+            );
             topDict._defaultWidthX = privateDict.defaultWidthX;
             topDict._nominalWidthX = privateDict.nominalWidthX;
             if (privateDict.subrs !== 0) {
                 const subrOffset = privateOffset + privateDict.subrs;
-                const subrIndex = parseCFFIndex(data, subrOffset + start, undefined, version);
+                const subrIndex = parseCFFIndex(
+                    data,
+                    subrOffset + start,
+                    undefined,
+                    version
+                );
                 topDict._subrs = subrIndex.objects;
                 topDict._subrsBias = calcCFFSubroutineBias(topDict._subrs);
             }
@@ -524,22 +600,21 @@ function parseCFFCharset(data, start, nGlyphs, strings, isCIDFont) {
         for (let i = 0; i < nGlyphs; i += 1) {
             sid = parser.parseSID();
 
-            if(isCIDFont) {
+            if (isCIDFont) {
                 charset.push(sid);
             } else {
                 charset.push(getCFFString(strings, sid) || sid);
             }
-            
         }
     } else if (format === 1) {
         while (charset.length <= nGlyphs) {
             sid = parser.parseSID();
             count = parser.parseCard8();
             for (let i = 0; i <= count; i += 1) {
-                if(isCIDFont) {
+                if (isCIDFont) {
                     charset.push('cid' + ('00000' + sid).slice(-5));
                 } else {
-                    charset.push(getCFFString(strings, sid) || sid);    
+                    charset.push(getCFFString(strings, sid) || sid);
                 }
                 sid += 1;
             }
@@ -549,10 +624,10 @@ function parseCFFCharset(data, start, nGlyphs, strings, isCIDFont) {
             sid = parser.parseSID();
             count = parser.parseCard16();
             for (let i = 0; i <= count; i += 1) {
-                if(isCIDFont) {
+                if (isCIDFont) {
                     charset.push('cid' + ('00000' + sid).slice(-5));
                 } else {
-                    charset.push(getCFFString(strings, sid) || sid);    
+                    charset.push(getCFFString(strings, sid) || sid);
                 }
                 sid += 1;
             }
@@ -604,12 +679,16 @@ function parseBlend(operands) {
 
 /**
  * Applies path styles according to a CFF font's PaintType
- * @param {Font} font 
- * @param {Path} path 
+ * @param {Font} font
+ * @param {Path} path
  * @returns {Number} paintType
  */
 function applyPaintType(font, path) {
-    const paintType = font.tables.cff && font.tables.cff.topDict && font.tables.cff.topDict.paintType || 0;
+    const paintType =
+        (font.tables.cff &&
+            font.tables.cff.topDict &&
+            font.tables.cff.topDict.paintType) ||
+        0;
     if (paintType === 2) {
         path.fill = null;
         path.stroke = 'black';
@@ -645,20 +724,28 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
     const cffTable = font.tables.cff2 || font.tables.cff;
     defaultWidthX = cffTable.topDict._defaultWidthX;
     nominalWidthX = cffTable.topDict._nominalWidthX;
-    coords = coords || font.variation && font.variation.get();
+    coords = coords || (font.variation && font.variation.get());
 
     if (!glyph.getBlendPath) {
-        glyph.getBlendPath = function(variationCoords) {
-            return parseCFFCharstring(font, glyph, code, version, variationCoords);
+        glyph.getBlendPath = function (variationCoords) {
+            return parseCFFCharstring(
+                font,
+                glyph,
+                code,
+                version,
+                variationCoords
+            );
         };
     }
 
     if (font.isCIDFont || version > 1) {
-        const fdIndex = cffTable.topDict._fdSelect ? cffTable.topDict._fdSelect[glyph.index] : 0;
+        const fdIndex = cffTable.topDict._fdSelect
+            ? cffTable.topDict._fdSelect[glyph.index]
+            : 0;
         const fdDict = cffTable.topDict._fdArray[fdIndex];
         subrs = fdDict._subrs;
         subrsBias = fdDict._subrsBias;
-        if ( version > 1 ) {
+        if (version > 1) {
             vstore = cffTable.topDict._vstore.itemVariationStore;
             vsindex = fdDict._privateDict.vsindex;
         } else {
@@ -782,7 +869,9 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                     subrCode = subrs[codeIndex];
                     if (subrCode) {
                         if (callDepth >= MAX_CALL_DEPTH) {
-                            console.warn('CFF charstring subroutine call depth exceeded, skipping callsubr');
+                            console.warn(
+                                'CFF charstring subroutine call depth exceeded, skipping callsubr'
+                            );
                             break;
                         }
                         callDepth++;
@@ -793,7 +882,9 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                     break;
                 case 11: // return
                     if (version > 1) {
-                        console.error('CFF CharString operator return (11) is not supported in CFF2');
+                        console.error(
+                            'CFF CharString operator return (11) is not supported in CFF2'
+                        );
                         break;
                     }
                     return;
@@ -803,66 +894,66 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                     switch (v) {
                         case 35: // flex
                             // |- dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 dx6 dy6 fd flex (12 35) |-
-                            c1x = x   + stack.shift();    // dx1
-                            c1y = y   + stack.shift();    // dy1
-                            c2x = c1x + stack.shift();    // dx2
-                            c2y = c1y + stack.shift();    // dy2
-                            jpx = c2x + stack.shift();    // dx3
-                            jpy = c2y + stack.shift();    // dy3
-                            c3x = jpx + stack.shift();    // dx4
-                            c3y = jpy + stack.shift();    // dy4
-                            c4x = c3x + stack.shift();    // dx5
-                            c4y = c3y + stack.shift();    // dy5
-                            x = c4x   + stack.shift();    // dx6
-                            y = c4y   + stack.shift();    // dy6
-                            stack.shift();                // flex depth
+                            c1x = x + stack.shift(); // dx1
+                            c1y = y + stack.shift(); // dy1
+                            c2x = c1x + stack.shift(); // dx2
+                            c2y = c1y + stack.shift(); // dy2
+                            jpx = c2x + stack.shift(); // dx3
+                            jpy = c2y + stack.shift(); // dy3
+                            c3x = jpx + stack.shift(); // dx4
+                            c3y = jpy + stack.shift(); // dy4
+                            c4x = c3x + stack.shift(); // dx5
+                            c4y = c3y + stack.shift(); // dy5
+                            x = c4x + stack.shift(); // dx6
+                            y = c4y + stack.shift(); // dy6
+                            stack.shift(); // flex depth
                             p.curveTo(c1x, c1y, c2x, c2y, jpx, jpy);
                             p.curveTo(c3x, c3y, c4x, c4y, x, y);
                             break;
                         case 34: // hflex
                             // |- dx1 dx2 dy2 dx3 dx4 dx5 dx6 hflex (12 34) |-
-                            c1x = x   + stack.shift();    // dx1
-                            c1y = y;                      // dy1
-                            c2x = c1x + stack.shift();    // dx2
-                            c2y = c1y + stack.shift();    // dy2
-                            jpx = c2x + stack.shift();    // dx3
-                            jpy = c2y;                    // dy3
-                            c3x = jpx + stack.shift();    // dx4
-                            c3y = c2y;                    // dy4
-                            c4x = c3x + stack.shift();    // dx5
-                            c4y = y;                      // dy5
-                            x = c4x + stack.shift();      // dx6
+                            c1x = x + stack.shift(); // dx1
+                            c1y = y; // dy1
+                            c2x = c1x + stack.shift(); // dx2
+                            c2y = c1y + stack.shift(); // dy2
+                            jpx = c2x + stack.shift(); // dx3
+                            jpy = c2y; // dy3
+                            c3x = jpx + stack.shift(); // dx4
+                            c3y = c2y; // dy4
+                            c4x = c3x + stack.shift(); // dx5
+                            c4y = y; // dy5
+                            x = c4x + stack.shift(); // dx6
                             p.curveTo(c1x, c1y, c2x, c2y, jpx, jpy);
                             p.curveTo(c3x, c3y, c4x, c4y, x, y);
                             break;
                         case 36: // hflex1
                             // |- dx1 dy1 dx2 dy2 dx3 dx4 dx5 dy5 dx6 hflex1 (12 36) |-
-                            c1x = x   + stack.shift();    // dx1
-                            c1y = y   + stack.shift();    // dy1
-                            c2x = c1x + stack.shift();    // dx2
-                            c2y = c1y + stack.shift();    // dy2
-                            jpx = c2x + stack.shift();    // dx3
-                            jpy = c2y;                    // dy3
-                            c3x = jpx + stack.shift();    // dx4
-                            c3y = c2y;                    // dy4
-                            c4x = c3x + stack.shift();    // dx5
-                            c4y = c3y + stack.shift();    // dy5
-                            x = c4x + stack.shift();      // dx6
+                            c1x = x + stack.shift(); // dx1
+                            c1y = y + stack.shift(); // dy1
+                            c2x = c1x + stack.shift(); // dx2
+                            c2y = c1y + stack.shift(); // dy2
+                            jpx = c2x + stack.shift(); // dx3
+                            jpy = c2y; // dy3
+                            c3x = jpx + stack.shift(); // dx4
+                            c3y = c2y; // dy4
+                            c4x = c3x + stack.shift(); // dx5
+                            c4y = c3y + stack.shift(); // dy5
+                            x = c4x + stack.shift(); // dx6
                             p.curveTo(c1x, c1y, c2x, c2y, jpx, jpy);
                             p.curveTo(c3x, c3y, c4x, c4y, x, y);
                             break;
                         case 37: // flex1
                             // |- dx1 dy1 dx2 dy2 dx3 dy3 dx4 dy4 dx5 dy5 d6 flex1 (12 37) |-
-                            c1x = x   + stack.shift();    // dx1
-                            c1y = y   + stack.shift();    // dy1
-                            c2x = c1x + stack.shift();    // dx2
-                            c2y = c1y + stack.shift();    // dy2
-                            jpx = c2x + stack.shift();    // dx3
-                            jpy = c2y + stack.shift();    // dy3
-                            c3x = jpx + stack.shift();    // dx4
-                            c3y = jpy + stack.shift();    // dy4
-                            c4x = c3x + stack.shift();    // dx5
-                            c4y = c3y + stack.shift();    // dy5
+                            c1x = x + stack.shift(); // dx1
+                            c1y = y + stack.shift(); // dy1
+                            c2x = c1x + stack.shift(); // dx2
+                            c2y = c1y + stack.shift(); // dy2
+                            jpx = c2x + stack.shift(); // dx3
+                            jpy = c2y + stack.shift(); // dy3
+                            c3x = jpx + stack.shift(); // dx4
+                            c3y = jpy + stack.shift(); // dy4
+                            c4x = c3x + stack.shift(); // dx5
+                            c4y = c3y + stack.shift(); // dy5
                             if (Math.abs(c4x - x) > Math.abs(c4y - y)) {
                                 x = c4x + stack.shift();
                             } else {
@@ -873,13 +964,21 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                             p.curveTo(c3x, c3y, c4x, c4y, x, y);
                             break;
                         default:
-                            console.log('Glyph ' + glyph.index + ': unknown operator ' + 1200 + v);
+                            console.log(
+                                'Glyph ' +
+                                    glyph.index +
+                                    ': unknown operator ' +
+                                    1200 +
+                                    v
+                            );
                             stack.length = 0;
                     }
                     break;
                 case 14: // endchar
-                    if ( version > 1 ) {
-                        console.error('CFF CharString operator endchar (14) is not supported in CFF2');
+                    if (version > 1) {
+                        console.error(
+                            'CFF CharString operator endchar (14) is not supported in CFF2'
+                        );
                         break;
                     }
 
@@ -891,12 +990,14 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                         const ady = stack.pop();
                         const adx = stack.pop();
                         // const asb = stack.pop(); // ignored for Type 2
-                        if ( acharName && bcharName ) {
+                        if (acharName && bcharName) {
                             glyph.isComposite = true;
                             glyph.components = [];
 
-                            const acharGlyphIndex = font.cffEncoding.charset.indexOf(acharName);
-                            const bcharGlyphIndex = font.cffEncoding.charset.indexOf(bcharName);
+                            const acharGlyphIndex =
+                                font.cffEncoding.charset.indexOf(acharName);
+                            const bcharGlyphIndex =
+                                font.cffEncoding.charset.indexOf(bcharName);
 
                             glyph.components.push({
                                 glyphIndex: bcharGlyphIndex,
@@ -910,18 +1011,24 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                             });
                             p.extend(font.glyphs.get(bcharGlyphIndex).path);
                             const acharGlyph = font.glyphs.get(acharGlyphIndex);
-                            const shiftedCommands = JSON.parse(JSON.stringify(acharGlyph.path.commands)); // make a deep clone
-                            for (let i = 0; i < shiftedCommands.length; i += 1) {
+                            const shiftedCommands = JSON.parse(
+                                JSON.stringify(acharGlyph.path.commands)
+                            ); // make a deep clone
+                            for (
+                                let i = 0;
+                                i < shiftedCommands.length;
+                                i += 1
+                            ) {
                                 const cmd = shiftedCommands[i];
                                 if (cmd.type !== 'Z') {
                                     cmd.x += adx;
                                     cmd.y += ady;
                                 }
-                                if ( cmd.type === 'Q' || cmd.type === 'C' ) {
+                                if (cmd.type === 'Q' || cmd.type === 'C') {
                                     cmd.x1 += adx;
                                     cmd.y1 += ady;
                                 }
-                                if ( cmd.type === 'C' ) {
+                                if (cmd.type === 'C') {
                                     cmd.x2 += adx;
                                     cmd.y2 += ady;
                                 }
@@ -940,31 +1047,45 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
 
                     break;
                 case 15: // vsindex
-                    if ( version < 2 ) {
-                        console.error('CFF2 CharString operator vsindex (15) is not supported in CFF');
+                    if (version < 2) {
+                        console.error(
+                            'CFF2 CharString operator vsindex (15) is not supported in CFF'
+                        );
                         break;
                     }
                     vsindex = stack.pop();
                     break;
                 case 16: // blend
-                    if ( version < 2 ) {
-                        console.error('CFF2 CharString operator blend (16) is not supported in CFF');
+                    if (version < 2) {
+                        console.error(
+                            'CFF2 CharString operator blend (16) is not supported in CFF'
+                        );
                         break;
                     }
 
                     // https://learn.microsoft.com/en-us/typography/opentype/spec/cff2charstr#syntax-for-font-variations-support-operators
-                    
-                    if(!blendVector) {
-                        blendVector = font.variation && coords && font.variation.process.getBlendVector(vstore, vsindex, coords);
+
+                    if (!blendVector) {
+                        blendVector =
+                            font.variation &&
+                            coords &&
+                            font.variation.process.getBlendVector(
+                                vstore,
+                                vsindex,
+                                coords
+                            );
                     }
-                    
+
                     var n = stack.pop();
-                    var axisCount = blendVector ? blendVector.length : vstore.itemVariationSubtables[vsindex].regionIndexes.length;
+                    var axisCount = blendVector
+                        ? blendVector.length
+                        : vstore.itemVariationSubtables[vsindex].regionIndexes
+                              .length;
                     var deltaSetCount = n * axisCount;
                     var delta = stack.length - deltaSetCount;
                     var deltaSetIndex = delta - n;
-      
-                    if(blendVector) {
+
+                    if (blendVector) {
                         blended = true; // This tells us to do rounding after processing
                         for (let i = 0; i < n; i++) {
                             var sum = stack[deltaSetIndex + i];
@@ -974,7 +1095,7 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                             stack[deltaSetIndex + i] = sum;
                         }
                     }
-    
+
                     while (deltaSetCount--) {
                         stack.pop();
                     }
@@ -1082,7 +1203,9 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                     subrCode = font.gsubrs[codeIndex];
                     if (subrCode) {
                         if (callDepth >= MAX_CALL_DEPTH) {
-                            console.warn('CFF charstring subroutine call depth exceeded, skipping callgsubr');
+                            console.warn(
+                                'CFF charstring subroutine call depth exceeded, skipping callgsubr'
+                            );
                             break;
                         }
                         callDepth++;
@@ -1139,7 +1262,9 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                     break;
                 default:
                     if (v < 32) {
-                        console.log('Glyph ' + glyph.index + ': unknown operator ' + v);
+                        console.log(
+                            'Glyph ' + glyph.index + ': unknown operator ' + v
+                        );
                     } else if (v < 247) {
                         stack.push(v - 139);
                     } else if (v < 251) {
@@ -1156,7 +1281,9 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
                         b3 = code[i + 2];
                         b4 = code[i + 3];
                         i += 4;
-                        stack.push(((b1 << 24) | (b2 << 16) | (b3 << 8) | b4) / 65536);
+                        stack.push(
+                            ((b1 << 24) | (b2 << 16) | (b3 << 8) | b4) / 65536
+                        );
                     }
             }
         }
@@ -1164,20 +1291,20 @@ function parseCFFCharstring(font, glyph, code, version, coords) {
 
     parse(code);
 
-    if(blended) {
+    if (blended) {
         // round the point values:  we can't do that directly in the blend operator,
         // because that might run multiple times and rounding errors might accumulate
-        p.commands = p.commands.map(c => {
+        p.commands = p.commands.map((c) => {
             const keys = Object.keys(c);
-            for(let i = 0; i < keys.length; i++) {
+            for (let i = 0; i < keys.length; i++) {
                 const key = keys[i];
-                if(key === 'type') continue;
+                if (key === 'type') continue;
                 c[key] = Math.round(c[key]);
             }
             return c;
         });
     }
-    
+
     if (haveWidth) {
         glyph.advanceWidth = width;
     }
@@ -1195,26 +1322,43 @@ function parseCFFFDSelect(data, start, nGlyphs, fdArrayCount, version) {
         for (let iGid = 0; iGid < nGlyphs; iGid++) {
             fdIndex = parser.parseCard8();
             if (fdIndex >= fdArrayCount) {
-                throw new Error('CFF table CID Font FDSelect has bad FD index value ' + fdIndex + ' (FD count ' + fdArrayCount + ')');
+                throw new Error(
+                    'CFF table CID Font FDSelect has bad FD index value ' +
+                        fdIndex +
+                        ' (FD count ' +
+                        fdArrayCount +
+                        ')'
+                );
             }
             fdSelect.push(fdIndex);
         }
     } else if (format === 3 || (version > 1 && format === 4)) {
         // Ranges
-        const nRanges = format === 4 ? parser.parseULong() : parser.parseCard16();
+        const nRanges =
+            format === 4 ? parser.parseULong() : parser.parseCard16();
         let first = format === 4 ? parser.parseULong() : parser.parseCard16();
         if (first !== 0) {
-            throw new Error(`CFF Table CID Font FDSelect format ${format} range has bad initial GID ${first}`);
+            throw new Error(
+                `CFF Table CID Font FDSelect format ${format} range has bad initial GID ${first}`
+            );
         }
         let next;
         for (let iRange = 0; iRange < nRanges; iRange++) {
             fdIndex = format === 4 ? parser.parseUShort() : parser.parseCard8();
             next = format === 4 ? parser.parseULong() : parser.parseCard16();
             if (fdIndex >= fdArrayCount) {
-                throw new Error('CFF table CID Font FDSelect has bad FD index value ' + fdIndex + ' (FD count ' + fdArrayCount + ')');
+                throw new Error(
+                    'CFF table CID Font FDSelect has bad FD index value ' +
+                        fdIndex +
+                        ' (FD count ' +
+                        fdArrayCount +
+                        ')'
+                );
             }
             if (next > nGlyphs) {
-                throw new Error(`CFF Table CID Font FDSelect format ${version} range has bad GID ${next}`);
+                throw new Error(
+                    `CFF Table CID Font FDSelect format ${version} range has bad GID ${next}`
+                );
             }
             for (; first < next; first++) {
                 fdSelect.push(fdIndex);
@@ -1222,10 +1366,15 @@ function parseCFFFDSelect(data, start, nGlyphs, fdArrayCount, version) {
             first = next;
         }
         if (next !== nGlyphs) {
-            throw new Error('CFF Table CID Font FDSelect format 3 range has bad final (Sentinal) GID ' + next);
+            throw new Error(
+                'CFF Table CID Font FDSelect format 3 range has bad final (Sentinal) GID ' +
+                    next
+            );
         }
     } else {
-        throw new Error('CFF Table CID Font FDSelect table has unsupported format ' + format);
+        throw new Error(
+            'CFF Table CID Font FDSelect table has unsupported format ' + format
+        );
     }
     return fdSelect;
 }
@@ -1239,22 +1388,57 @@ function parseCFFTable(data, start, font, opt) {
     } else {
         resultTable = font.tables.cff = {};
     }
-    const nameIndex = header.formatMajor > 1 ? null : parseCFFIndex(data, header.endOffset, parse.bytesToString);
-    const topDictIndex = header.formatMajor > 1 ? null : parseCFFIndex(data, nameIndex.endOffset);
-    const stringIndex = header.formatMajor > 1 ? null : parseCFFIndex(data, topDictIndex.endOffset, parse.bytesToString);
-    const globalSubrIndex = parseCFFIndex(data, header.formatMajor > 1 ? start + header.size + header.topDictLength : stringIndex.endOffset, undefined, header.formatMajor);
+    const nameIndex =
+        header.formatMajor > 1
+            ? null
+            : parseCFFIndex(data, header.endOffset, parse.bytesToString);
+    const topDictIndex =
+        header.formatMajor > 1
+            ? null
+            : parseCFFIndex(data, nameIndex.endOffset);
+    const stringIndex =
+        header.formatMajor > 1
+            ? null
+            : parseCFFIndex(data, topDictIndex.endOffset, parse.bytesToString);
+    const globalSubrIndex = parseCFFIndex(
+        data,
+        header.formatMajor > 1
+            ? start + header.size + header.topDictLength
+            : stringIndex.endOffset,
+        undefined,
+        header.formatMajor
+    );
     font.gsubrs = globalSubrIndex.objects;
     font.gsubrsBias = calcCFFSubroutineBias(font.gsubrs);
 
     let topDict;
     if (header.formatMajor > 1) {
         const topDictOffset = start + header.size;
-        const topDictData = parse.getBytes(data, topDictOffset, topDictOffset + header.topDictLength);
-        topDict = gatherCFFTopDicts(data, 0, [topDictData], undefined, header.formatMajor)[0];
+        const topDictData = parse.getBytes(
+            data,
+            topDictOffset,
+            topDictOffset + header.topDictLength
+        );
+        topDict = gatherCFFTopDicts(
+            data,
+            0,
+            [topDictData],
+            undefined,
+            header.formatMajor
+        )[0];
     } else {
-        const topDictArray = gatherCFFTopDicts(data, start, topDictIndex.objects, stringIndex.objects, header.formatMajor);
+        const topDictArray = gatherCFFTopDicts(
+            data,
+            start,
+            topDictIndex.objects,
+            stringIndex.objects,
+            header.formatMajor
+        );
         if (topDictArray.length !== 1) {
-            throw new Error('CFF table has too many fonts in \'FontSet\' - count of fonts NameIndex.length = ' + topDictArray.length);
+            throw new Error(
+                "CFF table has too many fonts in 'FontSet' - count of fonts NameIndex.length = " +
+                    topDictArray.length
+            );
         }
 
         topDict = topDictArray[0];
@@ -1267,42 +1451,78 @@ function parseCFFTable(data, start, font, opt) {
         font.nominalWidthX = topDict._privateDict.nominalWidthX;
     }
 
-    if ((header.formatMajor < 2) && topDict.ros[0] !== undefined && topDict.ros[1] !== undefined) {
+    if (
+        header.formatMajor < 2 &&
+        topDict.ros[0] !== undefined &&
+        topDict.ros[1] !== undefined
+    ) {
         font.isCIDFont = true;
     }
 
-    if ( header.formatMajor > 1 ) {
+    if (header.formatMajor > 1) {
         let fdArrayIndexOffset = topDict.fdArray;
         let fdSelectOffset = topDict.fdSelect;
         if (!fdArrayIndexOffset) {
-            throw new Error('This is a CFF2 font, but FDArray information is missing');
+            throw new Error(
+                'This is a CFF2 font, but FDArray information is missing'
+            );
         }
-        const fdArrayIndex = parseCFFIndex(data, start + fdArrayIndexOffset, null, header.formatMajor);
+        const fdArrayIndex = parseCFFIndex(
+            data,
+            start + fdArrayIndexOffset,
+            null,
+            header.formatMajor
+        );
 
         // @TODO: check if fdSelect is required (= there are multiple Font DICTs), otherwise ignore/skip
         const fdArray = gatherCFF2FontDicts(data, start, fdArrayIndex.objects);
         topDict._fdArray = fdArray;
         if (fdSelectOffset) {
-            topDict._fdSelect = parseCFFFDSelect(data, start + fdSelectOffset, font.numGlyphs, fdArray.length, header.formatMajor);
+            topDict._fdSelect = parseCFFFDSelect(
+                data,
+                start + fdSelectOffset,
+                font.numGlyphs,
+                fdArray.length,
+                header.formatMajor
+            );
         }
-
     } else if (font.isCIDFont) {
         let fdArrayOffset = topDict.fdArray;
         let fdSelectOffset = topDict.fdSelect;
         if (fdArrayOffset === 0 || fdSelectOffset === 0) {
-            throw new Error('Font is marked as a CID font, but FDArray and/or FDSelect information is missing');
+            throw new Error(
+                'Font is marked as a CID font, but FDArray and/or FDSelect information is missing'
+            );
         }
         fdArrayOffset += start;
         const fdArrayIndex = parseCFFIndex(data, fdArrayOffset);
-        const fdArray = gatherCFFTopDicts(data, start, fdArrayIndex.objects, stringIndex.objects, header.formatMajor);
+        const fdArray = gatherCFFTopDicts(
+            data,
+            start,
+            fdArrayIndex.objects,
+            stringIndex.objects,
+            header.formatMajor
+        );
         topDict._fdArray = fdArray;
         fdSelectOffset += start;
-        topDict._fdSelect = parseCFFFDSelect(data, fdSelectOffset, font.numGlyphs, fdArray.length, header.formatMajor);
+        topDict._fdSelect = parseCFFFDSelect(
+            data,
+            fdSelectOffset,
+            font.numGlyphs,
+            fdArray.length,
+            header.formatMajor
+        );
     }
 
     if (header.formatMajor < 2) {
         const privateDictOffset = start + topDict.private[1];
-        const privateDict = parseCFFPrivateDict(data, privateDictOffset, topDict.private[0], stringIndex.objects, header.formatMajor);
+        const privateDict = parseCFFPrivateDict(
+            data,
+            privateDictOffset,
+            topDict.private[0],
+            stringIndex.objects,
+            header.formatMajor
+        );
         font.defaultWidthX = privateDict.defaultWidthX;
         font.nominalWidthX = privateDict.nominalWidthX;
 
@@ -1320,29 +1540,51 @@ function parseCFFTable(data, start, font, opt) {
     // Offsets in the top dict are relative to the beginning of the CFF data, so add the CFF start offset.
     let charStringsIndex;
     if (opt.lowMemory) {
-        charStringsIndex = parseCFFIndexLowMemory(data, start + topDict.charStrings, header.formatMajor);
-        font.nGlyphs = charStringsIndex.offsets.length - (header.formatMajor > 1 ? 1 : 0); // number of elements is count + 1
+        charStringsIndex = parseCFFIndexLowMemory(
+            data,
+            start + topDict.charStrings,
+            header.formatMajor
+        );
+        font.nGlyphs =
+            charStringsIndex.offsets.length - (header.formatMajor > 1 ? 1 : 0); // number of elements is count + 1
     } else {
-        charStringsIndex = parseCFFIndex(data, start + topDict.charStrings, null, header.formatMajor);
+        charStringsIndex = parseCFFIndex(
+            data,
+            start + topDict.charStrings,
+            null,
+            header.formatMajor
+        );
         font.nGlyphs = charStringsIndex.objects.length;
     }
 
-    if ( header.formatMajor > 1 && font.tables.maxp && font.nGlyphs !== font.tables.maxp.numGlyphs ) {
-        console.error(`Glyph count in the CFF2 table (${font.nGlyphs}) must correspond to the glyph count in the maxp table (${font.tables.maxp.numGlyphs})`);
+    if (
+        header.formatMajor > 1 &&
+        font.tables.maxp &&
+        font.nGlyphs !== font.tables.maxp.numGlyphs
+    ) {
+        console.error(
+            `Glyph count in the CFF2 table (${font.nGlyphs}) must correspond to the glyph count in the maxp table (${font.tables.maxp.numGlyphs})`
+        );
     }
 
     if (header.formatMajor < 2) {
         let charset = [];
         let encoding = [];
 
-        if(topDict.charset === 0) {
+        if (topDict.charset === 0) {
             charset = cffISOAdobeStrings;
-        } else if(topDict.charset === 1) {
+        } else if (topDict.charset === 1) {
             charset = cffIExpertStrings;
         } else if (topDict.charset === 2) {
             charset = cffExpertSubsetStrings;
         } else {
-            charset = parseCFFCharset(data, start + topDict.charset, font.nGlyphs, stringIndex.objects, font.isCIDFont);
+            charset = parseCFFCharset(
+                data,
+                start + topDict.charset,
+                font.nGlyphs,
+                stringIndex.objects,
+                font.isCIDFont
+            );
         }
 
         if (topDict.encoding === 0) {
@@ -1354,7 +1596,7 @@ function parseCFFTable(data, start, font, opt) {
         } else {
             encoding = parseCFFEncoding(data, start + topDict.encoding);
         }
-        
+
         font.cffEncoding = new CffEncoding(encoding, charset);
 
         // Prefer the CMAP encoding to the CFF encoding.
@@ -1363,14 +1605,39 @@ function parseCFFTable(data, start, font, opt) {
 
     font.glyphs = new glyphset.GlyphSet(font);
     if (opt.lowMemory) {
-        font._push = function(i) {
-            const charString = getCffIndexObject(i, charStringsIndex.offsets, data, start + topDict.charStrings, undefined, header.formatMajor);
-            font.glyphs.push(i, glyphset.cffGlyphLoader(font, i, parseCFFCharstring, charString, header.formatMajor));
+        font._push = function (i) {
+            const charString = getCffIndexObject(
+                i,
+                charStringsIndex.offsets,
+                data,
+                start + topDict.charStrings,
+                undefined,
+                header.formatMajor
+            );
+            font.glyphs.push(
+                i,
+                glyphset.cffGlyphLoader(
+                    font,
+                    i,
+                    parseCFFCharstring,
+                    charString,
+                    header.formatMajor
+                )
+            );
         };
     } else {
         for (let i = 0; i < font.nGlyphs; i += 1) {
             const charString = charStringsIndex.objects[i];
-            font.glyphs.push(i, glyphset.cffGlyphLoader(font, i, parseCFFCharstring, charString, header.formatMajor));
+            font.glyphs.push(
+                i,
+                glyphset.cffGlyphLoader(
+                    font,
+                    i,
+                    parseCFFCharstring,
+                    charString,
+                    header.formatMajor
+                )
+            );
         }
     }
 
@@ -1405,20 +1672,20 @@ function encodeString(s, strings) {
 
 function makeHeader() {
     return new table.Record('Header', [
-        {name: 'major', type: 'Card8', value: 1},
-        {name: 'minor', type: 'Card8', value: 0},
-        {name: 'hdrSize', type: 'Card8', value: 4},
-        {name: 'major', type: 'Card8', value: 1}
+        { name: 'major', type: 'Card8', value: 1 },
+        { name: 'minor', type: 'Card8', value: 0 },
+        { name: 'hdrSize', type: 'Card8', value: 4 },
+        { name: 'major', type: 'Card8', value: 1 }
     ]);
 }
 
 function makeNameIndex(fontNames) {
     const t = new table.Record('Name INDEX', [
-        {name: 'names', type: 'INDEX', value: []}
+        { name: 'names', type: 'INDEX', value: [] }
     ]);
     t.names = [];
     for (let i = 0; i < fontNames.length; i += 1) {
-        t.names.push({name: 'name_' + i, type: 'NAME', value: fontNames[i]});
+        t.names.push({ name: 'name_' + i, type: 'NAME', value: fontNames[i] });
     }
 
     return t;
@@ -1435,7 +1702,7 @@ function makeDict(meta, attrs, strings) {
                 value = encodeString(value, strings);
             }
 
-            m[entry.op] = {name: entry.name, type: entry.type, value: value};
+            m[entry.op] = { name: entry.name, type: entry.type, value: value };
         }
     }
 
@@ -1445,27 +1712,35 @@ function makeDict(meta, attrs, strings) {
 // The Top DICT houses the global font attributes.
 function makeTopDict(attrs, strings, version) {
     const t = new table.Record('Top DICT', [
-        {name: 'dict', type: 'DICT', value: {}}
+        { name: 'dict', type: 'DICT', value: {} }
     ]);
-    t.dict = makeDict(version > 1 ? TOP_DICT_META_CFF2 : TOP_DICT_META, attrs, strings);
+    t.dict = makeDict(
+        version > 1 ? TOP_DICT_META_CFF2 : TOP_DICT_META,
+        attrs,
+        strings
+    );
     return t;
 }
 
 function makeTopDictIndex(topDict) {
     const t = new table.Record('Top DICT INDEX', [
-        {name: 'topDicts', type: 'INDEX', value: []}
+        { name: 'topDicts', type: 'INDEX', value: [] }
     ]);
-    t.topDicts = [{name: 'topDict_0', type: 'TABLE', value: topDict}];
+    t.topDicts = [{ name: 'topDict_0', type: 'TABLE', value: topDict }];
     return t;
 }
 
 function makeStringIndex(strings) {
     const t = new table.Record('String INDEX', [
-        {name: 'strings', type: 'INDEX', value: []}
+        { name: 'strings', type: 'INDEX', value: [] }
     ]);
     t.strings = [];
     for (let i = 0; i < strings.length; i += 1) {
-        t.strings.push({name: 'string_' + i, type: 'STRING', value: strings[i]});
+        t.strings.push({
+            name: 'string_' + i,
+            type: 'STRING',
+            value: strings[i]
+        });
     }
 
     return t;
@@ -1474,18 +1749,18 @@ function makeStringIndex(strings) {
 function makeGlobalSubrIndex() {
     // Currently we don't use subroutines.
     return new table.Record('Global Subr INDEX', [
-        {name: 'subrs', type: 'INDEX', value: []}
+        { name: 'subrs', type: 'INDEX', value: [] }
     ]);
 }
 
 function makeCharsets(glyphNames, strings) {
     const t = new table.Record('Charsets', [
-        {name: 'format', type: 'Card8', value: 0}
+        { name: 'format', type: 'Card8', value: 0 }
     ]);
     for (let i = 0; i < glyphNames.length; i += 1) {
         const glyphName = glyphNames[i];
         const glyphSID = encodeString(glyphName, strings);
-        t.fields.push({name: 'glyph_' + i, type: 'SID', value: glyphSID});
+        t.fields.push({ name: 'glyph_' + i, type: 'SID', value: glyphSID });
     }
 
     return t;
@@ -1494,8 +1769,8 @@ function makeCharsets(glyphNames, strings) {
 function glyphToOps(glyph, version) {
     const ops = [];
     const path = glyph.path;
-    if ( version < 2 ) {
-        ops.push({name: 'width', type: 'NUMBER', value: glyph.advanceWidth});
+    if (version < 2) {
+        ops.push({ name: 'width', type: 'NUMBER', value: glyph.advanceWidth });
     }
     let x = 0;
     let y = 0;
@@ -1524,17 +1799,17 @@ function glyphToOps(glyph, version) {
         if (cmd.type === 'M') {
             dx = Math.round(cmd.x - x);
             dy = Math.round(cmd.y - y);
-            ops.push({name: 'dx', type: 'NUMBER', value: dx});
-            ops.push({name: 'dy', type: 'NUMBER', value: dy});
-            ops.push({name: 'rmoveto', type: 'OP', value: 21});
+            ops.push({ name: 'dx', type: 'NUMBER', value: dx });
+            ops.push({ name: 'dy', type: 'NUMBER', value: dy });
+            ops.push({ name: 'rmoveto', type: 'OP', value: 21 });
             x = Math.round(cmd.x);
             y = Math.round(cmd.y);
         } else if (cmd.type === 'L') {
             dx = Math.round(cmd.x - x);
             dy = Math.round(cmd.y - y);
-            ops.push({name: 'dx', type: 'NUMBER', value: dx});
-            ops.push({name: 'dy', type: 'NUMBER', value: dy});
-            ops.push({name: 'rlineto', type: 'OP', value: 5});
+            ops.push({ name: 'dx', type: 'NUMBER', value: dx });
+            ops.push({ name: 'dy', type: 'NUMBER', value: dy });
+            ops.push({ name: 'rlineto', type: 'OP', value: 5 });
             x = Math.round(cmd.x);
             y = Math.round(cmd.y);
         } else if (cmd.type === 'C') {
@@ -1544,13 +1819,13 @@ function glyphToOps(glyph, version) {
             const dy2 = Math.round(cmd.y2 - cmd.y1);
             dx = Math.round(cmd.x - cmd.x2);
             dy = Math.round(cmd.y - cmd.y2);
-            ops.push({name: 'dx1', type: 'NUMBER', value: dx1});
-            ops.push({name: 'dy1', type: 'NUMBER', value: dy1});
-            ops.push({name: 'dx2', type: 'NUMBER', value: dx2});
-            ops.push({name: 'dy2', type: 'NUMBER', value: dy2});
-            ops.push({name: 'dx', type: 'NUMBER', value: dx});
-            ops.push({name: 'dy', type: 'NUMBER', value: dy});
-            ops.push({name: 'rrcurveto', type: 'OP', value: 8});
+            ops.push({ name: 'dx1', type: 'NUMBER', value: dx1 });
+            ops.push({ name: 'dy1', type: 'NUMBER', value: dy1 });
+            ops.push({ name: 'dx2', type: 'NUMBER', value: dx2 });
+            ops.push({ name: 'dy2', type: 'NUMBER', value: dy2 });
+            ops.push({ name: 'dx', type: 'NUMBER', value: dx });
+            ops.push({ name: 'dy', type: 'NUMBER', value: dy });
+            ops.push({ name: 'rrcurveto', type: 'OP', value: 8 });
             x = Math.round(cmd.x);
             y = Math.round(cmd.y);
         }
@@ -1558,21 +1833,25 @@ function glyphToOps(glyph, version) {
         // Contours are closed automatically.
     }
 
-    if ( version < 2 ) {
-        ops.push({name: 'endchar', type: 'OP', value: 14});
+    if (version < 2) {
+        ops.push({ name: 'endchar', type: 'OP', value: 14 });
     }
     return ops;
 }
 
 function makeCharStringsIndex(glyphs, version) {
     const t = new table.Record('CharStrings INDEX', [
-        {name: 'charStrings', type: 'INDEX', value: []}
+        { name: 'charStrings', type: 'INDEX', value: [] }
     ]);
 
     for (let i = 0; i < glyphs.length; i += 1) {
         const glyph = glyphs.get(i);
         const ops = glyphToOps(glyph, version);
-        t.charStrings.push({name: glyph.name, type: 'CHARSTRING', value: ops});
+        t.charStrings.push({
+            name: glyph.name,
+            type: 'CHARSTRING',
+            value: ops
+        });
     }
 
     return t;
@@ -1580,9 +1859,13 @@ function makeCharStringsIndex(glyphs, version) {
 
 function makePrivateDict(attrs, strings, version) {
     const t = new table.Record('Private DICT', [
-        {name: 'dict', type: 'DICT', value: {}}
+        { name: 'dict', type: 'DICT', value: {} }
     ]);
-    t.dict = makeDict(version > 1 ? PRIVATE_DICT_META_CFF2 : PRIVATE_DICT_META, attrs, strings);
+    t.dict = makeDict(
+        version > 1 ? PRIVATE_DICT_META_CFF2 : PRIVATE_DICT_META,
+        attrs,
+        strings
+    );
     return t;
 }
 
@@ -1592,14 +1875,14 @@ function makeCFFTable(glyphs, options) {
     const cffVersion = 1;
 
     const t = new table.Table('CFF ', [
-        {name: 'header', type: 'RECORD'},
-        {name: 'nameIndex', type: 'RECORD'},
-        {name: 'topDictIndex', type: 'RECORD'},
-        {name: 'stringIndex', type: 'RECORD'},
-        {name: 'globalSubrIndex', type: 'RECORD'},
-        {name: 'charsets', type: 'RECORD'},
-        {name: 'charStringsIndex', type: 'RECORD'},
-        {name: 'privateDict', type: 'RECORD'}
+        { name: 'header', type: 'RECORD' },
+        { name: 'nameIndex', type: 'RECORD' },
+        { name: 'topDictIndex', type: 'RECORD' },
+        { name: 'stringIndex', type: 'RECORD' },
+        { name: 'globalSubrIndex', type: 'RECORD' },
+        { name: 'charsets', type: 'RECORD' },
+        { name: 'charStringsIndex', type: 'RECORD' },
+        { name: 'privateDict', type: 'RECORD' }
     ]);
 
     const fontScale = 1 / options.unitsPerEm;
@@ -1619,9 +1902,9 @@ function makeCFFTable(glyphs, options) {
         private: [0, 999]
     };
 
-    const topDictOptions = options && options.topDict || {};
+    const topDictOptions = (options && options.topDict) || {};
 
-    if(cffVersion < 2 && topDictOptions.paintType) {
+    if (cffVersion < 2 && topDictOptions.paintType) {
         attrs.paintType = topDictOptions.paintType;
         attrs.strokeWidth = topDictOptions.strokeWidth || 0;
     }
@@ -1651,7 +1934,8 @@ function makeCFFTable(glyphs, options) {
     // Needs to come at the end, to encode all custom strings used in the font.
     t.stringIndex = makeStringIndex(strings);
 
-    const startOffset = t.header.sizeOf() +
+    const startOffset =
+        t.header.sizeOf() +
         t.nameIndex.sizeOf() +
         t.topDictIndex.sizeOf() +
         t.stringIndex.sizeOf() +
