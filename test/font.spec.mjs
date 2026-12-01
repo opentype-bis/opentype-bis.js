@@ -195,6 +195,13 @@ describe('font.mjs', function() {
     });
 
     describe('getMetrics', function() {
+        let fira, sourceSans;
+
+        before(function() {
+            fira       = loadSync('test/fonts/FiraSansOT-Medium.otf');
+            sourceSans = loadSync('test/fonts/SourceSansPro-Regular.otf');
+        });
+
         it('returns default font metrics', function() {
             const metrics = font.getMetrics();
             assert.deepEqual(metrics, {
@@ -209,6 +216,30 @@ describe('font.mjs', function() {
                 yStrikeoutSize: 3,
             });
         })
+
+        it('returns hhea values when USE_TYPO_METRICS flag is not set', function() {
+            // SourceSansPro: useTypo=false, hhea.ascender=984
+            const m = sourceSans.getMetrics();
+            assert.equal(m.ascender,  sourceSans.tables.hhea.ascender);
+            assert.equal(m.descender, sourceSans.tables.hhea.descender);
+            assert.equal(m.lineGap,   sourceSans.tables.hhea.lineGap);
+        });
+
+        it('returns OS/2 typographic values when USE_TYPO_METRICS flag is set', function() {
+            // FiraSansOT: useTypo=true, sTypoAscender=785, sTypoLineGap=200
+            const m = fira.getMetrics();
+            const os2 = fira.tables.os2;
+            assert.equal(m.ascender,  os2.sTypoAscender);
+            assert.equal(m.descender, os2.sTypoDescender);
+            assert.equal(m.lineGap,   os2.sTypoLineGap);
+        });
+
+        it('typo ascender differs from hhea ascender when USE_TYPO_METRICS is set', function() {
+            // This is the whole point of the method — hhea.ascender bakes in the line gap
+            assert.notEqual(fira.getMetrics().ascender, fira.tables.hhea.ascender);
+            assert.equal(fira.getMetrics().ascender, 785);
+            assert.equal(fira.tables.hhea.ascender, 1050);
+        });
     })
 });
 
