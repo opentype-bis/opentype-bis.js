@@ -1,5 +1,13 @@
 import { VariationProcessor } from './variationprocessor.mjs';
 
+/** @typedef {import('./font.mjs').Font} Font */
+/** @typedef {import('./glyph.mjs').default} Glyph */
+
+/**
+ * @param {Coords|undefined} first
+ * @param {Coords|undefined} second
+ * @returns {boolean}
+ */
 export function coordsEqual(first, second) {
     if (first === second) return true;
     first = first || {};
@@ -10,11 +18,22 @@ export function coordsEqual(first, second) {
     return firstTags.every((tag) => first[tag] === second[tag]);
 }
 
+/**
+ * @param {Coords} coords
+ * @returns {boolean}
+ */
 export function coordsEmpty(coords) {
     return !coords || Object.keys(coords).length === 0;
 }
 
+/**
+ * @typedef {Object.<string, number>} Coords
+ */
+
 export class VariationManager {
+    /**
+     * @param {Font} font
+     */
     constructor(font) {
         this.font = font;
         this.process = new VariationProcessor(this.font);
@@ -30,7 +49,7 @@ export class VariationManager {
      * is returned which is assumed to already match.
      *
      * @param {Glyph | number} glyph Glyph to transform, or index of glyph
-     * @param {object=} coords Variation axis coordinates. If undefined, the font's
+     * @param {Coords=} coords Variation axis coordinates. If undefined, the font's
      * current coordinates as set by font.variation.set is used.
      * @returns Glyph The transformed Glyph
      */
@@ -73,7 +92,7 @@ export class VariationManager {
 
     /**
      * Retrieves the default coordinates for the font's variation axes.
-     * @returns {Object} An object mapping axis tags to their default values.
+     * @returns {object} An object mapping axis tags to their default values.
      */
     getDefaultCoordinates() {
         return this.fvar().axes.reduce((acc, axis) => {
@@ -84,7 +103,7 @@ export class VariationManager {
 
     /**
      * Gets the index of the default variation instance or -1 if not able to determine
-     * @returns {integer} default index or -1
+     * @returns {number} default index or -1
      */
     getDefaultInstanceIndex() {
         const defaultCoordinates = this.getDefaultCoordinates();
@@ -102,8 +121,8 @@ export class VariationManager {
 
     /**
      * Retrieves the index of the variation instance matching the coordinates object or -1 if not able to determine
-     * @param {integer|Object} coordinates An object where keys are axis tags and values are the corresponding variation values.
-     * @returns {integer} The index of the matching instance or -1 if no match is found.
+     * @param {Coords} coordinates An object where keys are axis tags and values are the corresponding variation values.
+     * @returns {number} The index of the matching instance or -1 if no match is found.
      */
     getInstanceIndex(coordinates) {
         return this.fvar().instances.findIndex((instance) =>
@@ -115,8 +134,8 @@ export class VariationManager {
 
     /**
      * Retrieves a variation instance by its zero-based index
-     * @param {integer} index - zero-based index of the variation instance
-     * @returns {Object} - variation instance or null if the index is invalid.
+     * @param {number} index - zero-based index of the variation instance
+     * @returns {object} - variation instance or null if the index is invalid.
      */
     getInstance(index) {
         return this.fvar().instances && this.fvar().instances[index];
@@ -124,7 +143,7 @@ export class VariationManager {
 
     /**
      * Set the variation coordinates to use by default for rendering in the font.defaultRenderOptions
-     * @param {integer|Object} instanceIdOrObject Either the zero-based index of a variation instance
+     * @param {number|Coords} instanceIdOrObject Either the zero-based index of a variation instance
      * or an object with axis tags as keys and variation values as values
      */
     set(instanceIdOrObject) {
@@ -150,7 +169,7 @@ export class VariationManager {
 
     /**
      * Returns the variation coordinates currently set in the font.defaultRenderOptions
-     * @returns {Object}
+     * @returns {object}
      */
     get() {
         return Object.assign({}, this.font.defaultRenderOptions.variation);

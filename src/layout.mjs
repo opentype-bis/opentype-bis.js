@@ -70,12 +70,12 @@ function searchRange(ranges, value) {
  * @exports Layout
  * @class
  */
-function Layout(font, tableName) {
-    this.font = font;
-    this.tableName = tableName;
-}
+class Layout {
+    constructor(font, tableName) {
+        this.font = font;
+        this.tableName = tableName;
+    }
 
-Layout.prototype = {
     /**
      * Binary search an object by "tag" property
      * @instance
@@ -85,7 +85,9 @@ Layout.prototype = {
      * @param  {string} tag
      * @return {number}
      */
-    searchTag: searchTag,
+    searchTag(arr, tag) {
+        return searchTag(arr, tag);
+    }
 
     /**
      * Binary search in a list of numbers
@@ -96,28 +98,30 @@ Layout.prototype = {
      * @param  {number} value
      * @return {number}
      */
-    binSearch: binSearch,
+    binSearch(arr, value) {
+        return binSearch(arr, value);
+    }
 
     /**
      * Get or create the Layout table (GSUB, GPOS etc).
      * @param  {boolean} create - Whether to create a new one.
-     * @return {Object} The GSUB or GPOS table.
+     * @return {object} The GSUB or GPOS table.
      */
-    getTable: function (create) {
+    getTable(create) {
         let layout = this.font.tables[this.tableName];
         if (!layout && create) {
             layout = this.font.tables[this.tableName] =
                 this.createDefaultTable();
         }
         return layout;
-    },
+    }
 
     /**
      * Returns all scripts in the substitution table.
      * @instance
      * @return {Array}
      */
-    getScriptNames: function () {
+    getScriptNames() {
         let layout = this.getTable();
         if (!layout) {
             return [];
@@ -125,7 +129,7 @@ Layout.prototype = {
         return layout.scripts.map(function (script) {
             return script.tag;
         });
-    },
+    }
 
     /**
      * Returns the best bet for a script name.
@@ -133,7 +137,7 @@ Layout.prototype = {
      * If not, returns 'latn' if it exists.
      * If neither exist, returns undefined.
      */
-    getDefaultScriptName: function () {
+    getDefaultScriptName() {
         let layout = this.getTable();
         if (!layout) {
             return;
@@ -145,16 +149,16 @@ Layout.prototype = {
             if (name === 'latn') hasLatn = true;
         }
         if (hasLatn) return 'latn';
-    },
+    }
 
     /**
      * Returns all LangSysRecords in the given script.
      * @instance
      * @param {string} [script='DFLT']
      * @param {boolean} create - forces the creation of this script table if it doesn't exist.
-     * @return {Object} An object with tag and script properties.
+     * @return {object} An object with tag and script properties.
      */
-    getScriptTable: function (script, create) {
+    getScriptTable(script, create) {
         const layout = this.getTable(create);
         if (layout) {
             script = script || 'DFLT';
@@ -178,7 +182,7 @@ Layout.prototype = {
                 return scr.script;
             }
         }
-    },
+    }
 
     /**
      * Returns a language system table
@@ -186,9 +190,9 @@ Layout.prototype = {
      * @param {string} [script='DFLT']
      * @param {string} [language='dlft']
      * @param {boolean} create - forces the creation of this langSysTable if it doesn't exist.
-     * @return {Object}
+     * @return {object}
      */
-    getLangSysTable: function (script, language, create) {
+    getLangSysTable(script, language, create) {
         const scriptTable = this.getScriptTable(script, create);
         if (scriptTable) {
             if (!language || language === 'dflt' || language === 'DFLT') {
@@ -210,7 +214,7 @@ Layout.prototype = {
                 return langSysRecord.langSys;
             }
         }
-    },
+    }
 
     /**
      * Get a specific feature table.
@@ -219,9 +223,9 @@ Layout.prototype = {
      * @param {string} [language='dlft']
      * @param {string} feature - One of the codes listed at https://www.microsoft.com/typography/OTSPEC/featurelist.htm
      * @param {boolean} create - forces the creation of the feature table if it doesn't exist.
-     * @return {Object}
+     * @return {object}
      */
-    getFeatureTable: function (script, language, feature, create) {
+    getFeatureTable(script, language, feature, create) {
         const langSysTable = this.getLangSysTable(script, language, create);
         if (langSysTable) {
             let featureRecord;
@@ -251,7 +255,7 @@ Layout.prototype = {
                 return featureRecord.feature;
             }
         }
-    },
+    }
 
     /**
      * Get the lookup tables of a given type for a script/language/feature.
@@ -263,7 +267,7 @@ Layout.prototype = {
      * @param {boolean} create - forces the creation of the lookup table if it doesn't exist, with no subtables.
      * @return {Object[]}
      */
-    getLookupTables: function (script, language, feature, lookupType, create) {
+    getLookupTables(script, language, feature, lookupType, create) {
         const featureTable = this.getFeatureTable(
             script,
             language,
@@ -314,7 +318,7 @@ Layout.prototype = {
             }
         }
         return tables;
-    },
+    }
 
     /**
      * Find a glyph in a class definition table
@@ -323,7 +327,7 @@ Layout.prototype = {
      * @param {number} glyphIndex - the index of the glyph to find
      * @returns {number} -1 if not found
      */
-    getGlyphClass: function (classDefTable, glyphIndex) {
+    getGlyphClass(classDefTable, glyphIndex) {
         switch (classDefTable.format) {
             case 1: {
                 if (
@@ -342,7 +346,7 @@ Layout.prototype = {
                 return range ? range.classId : 0;
             }
         }
-    },
+    }
 
     /**
      * Find a glyph in a coverage table
@@ -351,7 +355,7 @@ Layout.prototype = {
      * @param {number} glyphIndex - the index of the glyph to find
      * @returns {number} -1 if not found
      */
-    getCoverageIndex: function (coverageTable, glyphIndex) {
+    getCoverageIndex(coverageTable, glyphIndex) {
         switch (coverageTable.format) {
             case 1: {
                 const index = binSearch(coverageTable.glyphs, glyphIndex);
@@ -362,17 +366,17 @@ Layout.prototype = {
                 return range ? range.index + glyphIndex - range.start : -1;
             }
         }
-    },
+    }
 
     /**
      * Returns the list of glyph indexes of a coverage table.
      * Format 1: the list is stored raw
      * Format 2: compact list as range records.
      * @instance
-     * @param  {Object} coverageTable
+     * @param  {object} coverageTable
      * @return {Array}
      */
-    expandCoverage: function (coverageTable) {
+    expandCoverage(coverageTable) {
         if (coverageTable.format === 1) {
             return coverageTable.glyphs;
         } else {
@@ -389,6 +393,6 @@ Layout.prototype = {
             return glyphs;
         }
     }
-};
+}
 
 export default Layout;

@@ -5,37 +5,30 @@
 import { ContextParams } from '../tokenizer.mjs';
 import { isTashkeelArabicChar } from '../char.mjs';
 
-/**
- * Create feature query instance
- * @param {Font} font opentype font instance
- */
-function FeatureQuery(font) {
-    this.font = font;
-    this.features = {};
-}
+/** @typedef {import('../font.mjs').Font} Font */
 
 /**
- * @typedef SubstitutionAction
- * @type Object
+ * @class SubstitutionAction
  * @property {number} id substitution type
  * @property {string} tag feature tag
  * @property {any} substitution substitution value(s)
  */
-
-/**
- * Create a substitution action instance
- * @param {SubstitutionAction} action
- */
-function SubstitutionAction(action) {
-    this.id = action.id;
-    this.tag = action.tag;
-    this.substitution = action.substitution;
+class SubstitutionAction {
+    /**
+     * Create a substitution action instance
+     * @param {SubstitutionAction} action
+     */
+    constructor(action) {
+        this.id = action.id;
+        this.tag = action.tag;
+        this.substitution = action.substitution;
+    }
 }
 
 /**
  * Lookup a coverage table
  * @param {number} glyphIndex glyph index
- * @param {CoverageTable} coverage coverage table
+ * @param {any} coverage coverage table
  */
 function lookupCoverage(glyphIndex, coverage) {
     if (!glyphIndex) return -1;
@@ -62,7 +55,8 @@ function lookupCoverage(glyphIndex, coverage) {
 
 /**
  * Handle a single substitution - format 1
- * @param {ContextParams} contextParams context params to lookup
+ * @param {number} glyphIndex
+ * @param {any} subtable
  */
 function singleSubstitutionFormat1(glyphIndex, subtable) {
     let substituteIndex = lookupCoverage(glyphIndex, subtable.coverage);
@@ -72,7 +66,8 @@ function singleSubstitutionFormat1(glyphIndex, subtable) {
 
 /**
  * Handle a single substitution - format 2
- * @param {ContextParams} contextParams context params to lookup
+ * @param {number} glyphIndex
+ * @param {any} subtable
  */
 function singleSubstitutionFormat2(glyphIndex, subtable) {
     let substituteIndex = lookupCoverage(glyphIndex, subtable.coverage);
@@ -163,7 +158,7 @@ function getCurrentGlyphIndex(contextParams) {
  * @param {Array} lookupRecords the lookup records to apply
  * @param {number} glyphIndex the current glyph index
  * @param {ContextParams} contextParams context params
- * @param {object} options optional handlers
+ * @param {Object.<string, any>} options optional handlers
  * @returns {Array} substitutions
  */
 function applyLookupRecords(
@@ -233,7 +228,7 @@ function applyLookupRecords(
 /**
  * Handle chaining context substitution - format 1 (glyph-based)
  * @param {ContextParams} contextParams context params to lookup
- * @param {object} subtable the subtable containing chain rule sets
+ * @param {Object.<string, any>} subtable the subtable containing chain rule sets
  */
 function chainingSubstitutionFormat1(contextParams, subtable) {
     const glyphIndex = getCurrentGlyphIndex(contextParams);
@@ -275,7 +270,7 @@ function chainingSubstitutionFormat1(contextParams, subtable) {
 /**
  * Handle chaining context substitution - format 2 (class-based)
  * @param {ContextParams} contextParams context params to lookup
- * @param {object} subtable the subtable containing class definitions
+ * @param {Object.<string, any>} subtable the subtable containing class definitions
  */
 function chainingSubstitutionFormat2(contextParams, subtable) {
     const glyphIndex = getCurrentGlyphIndex(contextParams);
@@ -330,6 +325,7 @@ function chainingSubstitutionFormat2(contextParams, subtable) {
 /**
  * Handle chaining context substitution - format 3
  * @param {ContextParams} contextParams context params to lookup
+ * @param {any} subtable
  */
 function chainingSubstitutionFormat3(contextParams, subtable) {
     const lookupsCount =
@@ -466,7 +462,7 @@ function contextSubstitutionFormat1(contextParams, subtable) {
 /**
  * Handle context substitution - format 2 (class-based)
  * @param {ContextParams} contextParams context params to lookup
- * @param {object} subtable the subtable containing class definitions
+ * @param {Object.<string, any>} subtable the subtable containing class definitions
  */
 function contextSubstitutionFormat2(contextParams, subtable) {
     // Get the current glyph and check if it's in the coverage
@@ -628,408 +624,418 @@ function decompositionSubstitutionFormat1(glyphIndex, subtable) {
 }
 
 /**
- * Get default script features indexes
+ * @typedef FQuery
+ * @property {string=} tag feature tag
+ * @property {string} script feature script
+ * @property {ContextParams=} contextParams context params
  */
-FeatureQuery.prototype.getDefaultScriptFeaturesIndexes = function () {
-    const scripts = this.font.tables.gsub.scripts;
-    for (let s = 0; s < scripts.length; s++) {
-        const script = scripts[s];
-        if (script.tag === 'DFLT')
-            return script.script.defaultLangSys.featureIndexes;
-    }
-    return [];
-};
 
 /**
- * Get feature indexes of a specific script
- * @param {string} scriptTag script tag
+ * Create feature query instance
+ * @param {Font} font opentype font instance
  */
-FeatureQuery.prototype.getScriptFeaturesIndexes = function (scriptTag) {
-    const tables = this.font.tables;
-    if (!tables.gsub) return [];
-    if (!scriptTag) return this.getDefaultScriptFeaturesIndexes();
-    const scripts = this.font.tables.gsub.scripts;
-    for (let i = 0; i < scripts.length; i++) {
-        const script = scripts[i];
-        if (script.tag === scriptTag && script.script.defaultLangSys) {
-            return script.script.defaultLangSys.featureIndexes;
-        } else {
-            let langSysRecords = script.langSysRecords;
-            if (langSysRecords) {
-                for (let j = 0; j < langSysRecords.length; j++) {
-                    const langSysRecord = langSysRecords[j];
-                    if (langSysRecord.tag === scriptTag) {
-                        let langSys = langSysRecord.langSys;
-                        return langSys.featureIndexes;
+class FeatureQuery {
+    features = {};
+
+    constructor(font) {
+        this.font = font;
+    }
+    /**
+     * Get default script features indexes
+     */
+    getDefaultScriptFeaturesIndexes() {
+        const scripts = this.font.tables.gsub.scripts;
+        for (let s = 0; s < scripts.length; s++) {
+            const script = scripts[s];
+            if (script.tag === 'DFLT')
+                return script.script.defaultLangSys.featureIndexes;
+        }
+        return [];
+    }
+
+    /**
+     * Get feature indexes of a specific script
+     * @param {string} scriptTag script tag
+     */
+    getScriptFeaturesIndexes(scriptTag) {
+        const tables = this.font.tables;
+        if (!tables.gsub) return [];
+        if (!scriptTag) return this.getDefaultScriptFeaturesIndexes();
+        const scripts = this.font.tables.gsub.scripts;
+        for (let i = 0; i < scripts.length; i++) {
+            const script = scripts[i];
+            if (script.tag === scriptTag && script.script.defaultLangSys) {
+                return script.script.defaultLangSys.featureIndexes;
+            } else {
+                let langSysRecords = script.langSysRecords;
+                if (langSysRecords) {
+                    for (let j = 0; j < langSysRecords.length; j++) {
+                        const langSysRecord = langSysRecords[j];
+                        if (langSysRecord.tag === scriptTag) {
+                            let langSys = langSysRecord.langSys;
+                            return langSys.featureIndexes;
+                        }
                     }
                 }
             }
         }
+        return this.getDefaultScriptFeaturesIndexes();
     }
-    return this.getDefaultScriptFeaturesIndexes();
-};
 
-/**
- * Map a feature tag to a gsub feature
- * @param {any} features gsub features
- * @param {string} scriptTag script tag
- */
-FeatureQuery.prototype.mapTagsToFeatures = function (features, scriptTag) {
-    let tags = {};
-    for (let i = 0; i < features.length; i++) {
-        const tag = features[i].tag;
-        const feature = features[i].feature;
-        tags[tag] = feature;
+    /**
+     * Map a feature tag to a gsub feature
+     * @param {any} features gsub features
+     * @param {string} scriptTag script tag
+     */
+    mapTagsToFeatures(features, scriptTag) {
+        let tags = {};
+        for (let i = 0; i < features.length; i++) {
+            const tag = features[i].tag;
+            const feature = features[i].feature;
+            tags[tag] = feature;
+        }
+        this.features[scriptTag].tags = tags;
     }
-    this.features[scriptTag].tags = tags;
-};
 
-/**
- * Get features of a specific script
- * @param {string} scriptTag script tag
- */
-FeatureQuery.prototype.getScriptFeatures = function (scriptTag) {
-    let features = this.features[scriptTag];
-    if (Object.prototype.hasOwnProperty.call(this.features, scriptTag))
+    /**
+     * Get features of a specific script
+     * @param {string} scriptTag script tag
+     */
+    getScriptFeatures(scriptTag) {
+        let features = this.features[scriptTag];
+        if (Object.prototype.hasOwnProperty.call(this.features, scriptTag))
+            return features;
+        const featuresIndexes = this.getScriptFeaturesIndexes(scriptTag);
+        if (!featuresIndexes) return null;
+        const gsub = this.font.tables.gsub;
+        features = featuresIndexes.map((index) => gsub.features[index]);
+        this.features[scriptTag] = features;
+        this.mapTagsToFeatures(features, scriptTag);
         return features;
-    const featuresIndexes = this.getScriptFeaturesIndexes(scriptTag);
-    if (!featuresIndexes) return null;
-    const gsub = this.font.tables.gsub;
-    features = featuresIndexes.map((index) => gsub.features[index]);
-    this.features[scriptTag] = features;
-    this.mapTagsToFeatures(features, scriptTag);
-    return features;
-};
-
-/**
- * Get substitution type
- * @param {any} lookupTable lookup table
- * @param {any} subtable subtable
- */
-FeatureQuery.prototype.getSubstitutionType = function (lookupTable, subtable) {
-    const lookupType = lookupTable.lookupType.toString();
-    const substFormat = subtable.substFormat.toString();
-    return lookupType + substFormat;
-};
-
-/**
- * Get lookup method
- * @param {any} lookupTable lookup table
- * @param {any} subtable subtable
- */
-FeatureQuery.prototype.getLookupMethod = function (lookupTable, subtable) {
-    let substitutionType = this.getSubstitutionType(lookupTable, subtable);
-    switch (substitutionType) {
-        case '11':
-            return (glyphIndex) =>
-                singleSubstitutionFormat1.apply(this, [glyphIndex, subtable]);
-        case '12':
-            return (glyphIndex) =>
-                singleSubstitutionFormat2.apply(this, [glyphIndex, subtable]);
-        case '61':
-            return (contextParams) =>
-                chainingSubstitutionFormat1.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        case '62':
-            return (contextParams) =>
-                chainingSubstitutionFormat2.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        case '63':
-            return (contextParams) =>
-                chainingSubstitutionFormat3.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        case '41':
-            return (contextParams) =>
-                ligatureSubstitutionFormat1.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        case '21':
-            return (glyphIndex) =>
-                decompositionSubstitutionFormat1.apply(this, [
-                    glyphIndex,
-                    subtable
-                ]);
-        case '51':
-            return (contextParams) =>
-                contextSubstitutionFormat1.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        case '52':
-            return (contextParams) =>
-                contextSubstitutionFormat2.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        case '53':
-            return (contextParams) =>
-                contextSubstitutionFormat3.apply(this, [
-                    contextParams,
-                    subtable
-                ]);
-        default:
-            throw new Error(
-                `substitutionType : ${substitutionType} ` +
-                    `lookupType: ${lookupTable.lookupType} - ` +
-                    `substFormat: ${subtable.substFormat} ` +
-                    'is not yet supported'
-            );
     }
-};
 
-/**
- * [ LOOKUP TYPES ]
- * -------------------------------
- * Single                        1;
- * Multiple                      2;
- * Alternate                     3;
- * Ligature                      4;
- * Context                       5;
- * ChainingContext               6;
- * ExtensionSubstitution         7;
- * ReverseChainingContext        8;
- * -------------------------------
- *
- */
-
-/**
- * @typedef FQuery
- * @type Object
- * @param {string} tag feature tag
- * @param {string} script feature script
- * @param {ContextParams} contextParams context params
- */
-
-/**
- * Lookup a feature using a query parameters
- * @param {FQuery} query feature query
- */
-FeatureQuery.prototype.lookupFeature = function (query) {
-    let contextParams = query.contextParams;
-    let currentIndex = contextParams.index;
-    const feature = this.getFeature({
-        tag: query.tag,
-        script: query.script
-    });
-    if (!feature)
-        return new Error(
-            `font '${(this.font.names.unicode || this.font.names.windows || this.font.names.macintosh).fullName.en}' ` +
-                `doesn't support feature '${query.tag}' ` +
-                `for script '${query.script}'.`
-        );
-    const lookups = this.getFeatureLookups(feature);
-    const substitutions = [].concat(contextParams.context);
-    for (let l = 0; l < lookups.length; l++) {
-        const lookupTable = lookups[l];
-        contextParams = processLookupSubtablesAtIndex(
-            this,
-            lookupTable,
-            query.tag,
-            currentIndex,
-            substitutions,
-            contextParams
-        );
+    /**
+     * Get substitution type
+     * @param {any} lookupTable lookup table
+     * @param {any} subtable subtable
+     */
+    getSubstitutionType(lookupTable, subtable) {
+        const lookupType = lookupTable.lookupType.toString();
+        const substFormat = subtable.substFormat.toString();
+        return lookupType + substFormat;
     }
-    return substitutions.length ? substitutions : null;
-};
 
-/**
- * Run every subtable of one GSUB lookup at a fixed glyph index.
- * Mutates `substitutions`; refreshes context after each subtable.
- *
- * @param {FeatureQuery} featureQuery
- * @param {object} lookupTable
- * @param {string} tag
- * @param {number} currentIndex
- * @param {Array} substitutions
- * @param {ContextParams} contextParams
- * @returns {ContextParams}
- */
-function processLookupSubtablesAtIndex(
-    featureQuery,
-    lookupTable,
-    tag,
-    currentIndex,
-    substitutions,
-    contextParams
-) {
-    const subtables = featureQuery.getLookupSubtables(lookupTable);
-    for (let s = 0; s < subtables.length; s++) {
-        let subtable = subtables[s];
-        let substType = featureQuery.getSubstitutionType(lookupTable, subtable);
-        let lookup;
-
-        if (substType === '71') {
-            // This is an extension subtable, so lookup the target subtable
-            substType = featureQuery.getSubstitutionType(
-                subtable,
-                subtable.extension
-            );
-            lookup = featureQuery.getLookupMethod(subtable, subtable.extension);
-            subtable = subtable.extension;
-        } else {
-            lookup = featureQuery.getLookupMethod(lookupTable, subtable);
-        }
-
-        const id = parseInt(substType);
-        let substitution;
-        switch (substType) {
+    /**
+     * Get lookup method
+     * @param {any} lookupTable lookup table
+     * @param {any} subtable subtable
+     */
+    getLookupMethod(lookupTable, subtable) {
+        let substitutionType = this.getSubstitutionType(lookupTable, subtable);
+        switch (substitutionType) {
             case '11':
+                return (glyphIndex) =>
+                    singleSubstitutionFormat1.apply(this, [
+                        glyphIndex,
+                        subtable
+                    ]);
             case '12':
-            case '21':
-                substitution = lookup(contextParams.current);
-                if (substitution) {
-                    substitutions.splice(
-                        currentIndex,
-                        1,
-                        new SubstitutionAction({
-                            id,
-                            tag,
-                            substitution
-                        })
-                    );
-                }
-                break;
-            case '41':
-                substitution = lookup(contextParams);
-                if (substitution) {
-                    substitutions.splice(
-                        currentIndex,
-                        1,
-                        new SubstitutionAction({
-                            id,
-                            tag,
-                            substitution
-                        })
-                    );
-                }
-                break;
-            case '51':
-            case '52':
-            case '53':
+                return (glyphIndex) =>
+                    singleSubstitutionFormat2.apply(this, [
+                        glyphIndex,
+                        subtable
+                    ]);
             case '61':
+                return (contextParams) =>
+                    chainingSubstitutionFormat1.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
             case '62':
+                return (contextParams) =>
+                    chainingSubstitutionFormat2.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
             case '63':
-                substitution = lookup(contextParams);
-                if (Array.isArray(substitution) && substitution.length) {
-                    substitutions.splice(
-                        currentIndex,
-                        1,
-                        new SubstitutionAction({
-                            id,
-                            tag,
-                            substitution
-                        })
-                    );
-                }
-                break;
+                return (contextParams) =>
+                    chainingSubstitutionFormat3.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
+            case '41':
+                return (contextParams) =>
+                    ligatureSubstitutionFormat1.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
+            case '21':
+                return (glyphIndex) =>
+                    decompositionSubstitutionFormat1.apply(this, [
+                        glyphIndex,
+                        subtable
+                    ]);
+            case '51':
+                return (contextParams) =>
+                    contextSubstitutionFormat1.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
+            case '52':
+                return (contextParams) =>
+                    contextSubstitutionFormat2.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
+            case '53':
+                return (contextParams) =>
+                    contextSubstitutionFormat3.apply(this, [
+                        contextParams,
+                        subtable
+                    ]);
+            default:
+                throw new Error(
+                    `substitutionType : ${substitutionType} ` +
+                        `lookupType: ${lookupTable.lookupType} - ` +
+                        `substFormat: ${subtable.substFormat} ` +
+                        'is not yet supported'
+                );
         }
-
-        contextParams = new ContextParams(substitutions, currentIndex);
-        if (Array.isArray(substitution) && !substitution.length) continue;
-        substitution = null;
     }
-    return contextParams;
-}
 
-/**
- * Apply a single GSUB lookup table at the current position in contextParams.
- *
- * Used by features that must apply lookups one-at-a-time over the entire
- * glyph string (OpenType spec ordering: each lookup runs over all positions
- * before the next lookup starts). This lets later lookups see the substituted
- * forms produced by earlier ones.
- *
- * @param {object} lookupTable - a parsed GSUB lookup table
- * @param {string} tag - the feature tag (e.g. 'calt')
- * @param {ContextParams} contextParams - context built from the full glyph string
- * @returns {SubstitutionAction|null}
- */
-FeatureQuery.prototype.applyLookupTableAtPosition = function (
-    lookupTable,
-    tag,
-    contextParams
-) {
-    const currentIndex = contextParams.index;
-    const substitutions = [].concat(contextParams.context);
+    /**
+     * [ LOOKUP TYPES ]
+     * -------------------------------
+     * Single                        1;
+     * Multiple                      2;
+     * Alternate                     3;
+     * Ligature                      4;
+     * Context                       5;
+     * ChainingContext               6;
+     * ExtensionSubstitution         7;
+     * ReverseChainingContext        8;
+     * -------------------------------
+     *
+     */
+
+    /**
+     * Lookup a feature using a query parameters
+     * @param {FQuery} query feature query
+     */
+    lookupFeature(query) {
+        let contextParams = query.contextParams;
+        let currentIndex = contextParams.index;
+        const feature = this.getFeature({
+            tag: query.tag,
+            script: query.script
+        });
+        if (!feature)
+            return new Error(
+                `font '${(this.font.names.unicode || this.font.names.windows || this.font.names.macintosh).fullName.en}' ` +
+                    `doesn't support feature '${query.tag}' ` +
+                    `for script '${query.script}'.`
+            );
+        const lookups = this.getFeatureLookups(feature);
+        const substitutions = [].concat(contextParams.context);
+        for (let l = 0; l < lookups.length; l++) {
+            const lookupTable = lookups[l];
+            contextParams = this.processLookupSubtablesAtIndex(
+                lookupTable,
+                query.tag,
+                currentIndex,
+                substitutions,
+                contextParams
+            );
+        }
+        return substitutions.length ? substitutions : null;
+    }
+
+    /**
+     * Run every subtable of one GSUB lookup at a fixed glyph index.
+     * Mutates `substitutions`; refreshes context after each subtable.
+     *
+     * @param {Object.<string, any>} lookupTable
+     * @param {string} tag
+     * @param {number} currentIndex
+     * @param {Array} substitutions
+     * @param {ContextParams} contextParams
+     * @returns {ContextParams}
+     */
     processLookupSubtablesAtIndex(
-        this,
         lookupTable,
         tag,
         currentIndex,
         substitutions,
         contextParams
-    );
-    const result = substitutions[currentIndex];
-    return result instanceof SubstitutionAction ? result : null;
-};
+    ) {
+        const subtables = this.getLookupSubtables(lookupTable);
+        for (let s = 0; s < subtables.length; s++) {
+            let subtable = subtables[s];
+            let substType = this.getSubstitutionType(lookupTable, subtable);
+            let lookup;
 
-/**
- * Checks if a font supports a specific features
- * @param {FQuery} query feature query object
- */
-FeatureQuery.prototype.supports = function (query) {
-    if (!query.script) return false;
-    this.getScriptFeatures(query.script);
-    const supportedScript = Object.prototype.hasOwnProperty.call(
-        this.features,
-        query.script
-    );
-    if (!query.tag) return supportedScript;
-    const supportedFeature = this.features[query.script].some(
-        (feature) => feature.tag === query.tag
-    );
-    return supportedScript && supportedFeature;
-};
+            if (substType === '71') {
+                // This is an extension subtable, so lookup the target subtable
+                substType = this.getSubstitutionType(
+                    subtable,
+                    subtable.extension
+                );
+                lookup = this.getLookupMethod(subtable, subtable.extension);
+                subtable = subtable.extension;
+            } else {
+                lookup = this.getLookupMethod(lookupTable, subtable);
+            }
 
-/**
- * Get lookup table subtables
- * @param {any} lookupTable lookup table
- */
-FeatureQuery.prototype.getLookupSubtables = function (lookupTable) {
-    return lookupTable.subtables || null;
-};
+            const id = parseInt(substType);
+            let substitution;
+            switch (substType) {
+                case '11':
+                case '12':
+                case '21':
+                    substitution = lookup(contextParams.current);
+                    if (substitution) {
+                        substitutions.splice(
+                            currentIndex,
+                            1,
+                            new SubstitutionAction({
+                                id,
+                                tag,
+                                substitution
+                            })
+                        );
+                    }
+                    break;
+                case '41':
+                    substitution = lookup(contextParams);
+                    if (substitution) {
+                        substitutions.splice(
+                            currentIndex,
+                            1,
+                            new SubstitutionAction({
+                                id,
+                                tag,
+                                substitution
+                            })
+                        );
+                    }
+                    break;
+                case '51':
+                case '52':
+                case '53':
+                case '61':
+                case '62':
+                case '63':
+                    substitution = lookup(contextParams);
+                    if (Array.isArray(substitution) && substitution.length) {
+                        substitutions.splice(
+                            currentIndex,
+                            1,
+                            new SubstitutionAction({
+                                id,
+                                tag,
+                                substitution
+                            })
+                        );
+                    }
+                    break;
+            }
 
-/**
- * Get lookup table by index
- * @param {number} index lookup table index
- */
-FeatureQuery.prototype.getLookupByIndex = function (index) {
-    const lookups = this.font.tables.gsub.lookups;
-    return lookups[index] || null;
-};
-
-/**
- * Get lookup tables for a feature
- * @param {string} feature
- */
-FeatureQuery.prototype.getFeatureLookups = function (feature) {
-    // TODO: memoize
-    return feature.lookupListIndexes.map(this.getLookupByIndex.bind(this));
-};
-
-/**
- * Query a feature by it's properties
- * @param {any} query an object that describes the properties of a query
- */
-FeatureQuery.prototype.getFeature = function getFeature(query) {
-    if (!this.font) return { FAIL: 'No font was found' };
-    if (!Object.prototype.hasOwnProperty.call(this.features, query.script)) {
-        this.getScriptFeatures(query.script);
+            contextParams = new ContextParams(substitutions, currentIndex);
+            if (Array.isArray(substitution) && !substitution.length) continue;
+            substitution = null;
+        }
+        return contextParams;
     }
-    const scriptFeatures = this.features[query.script];
-    if (!scriptFeatures)
-        return { FAIL: `No feature for script ${query.script}` };
-    if (!scriptFeatures.tags[query.tag]) return null;
-    return this.features[query.script].tags[query.tag];
-};
+
+    /**
+     * Apply a single GSUB lookup table at the current position in contextParams.
+     *
+     * Used by features that must apply lookups one-at-a-time over the entire
+     * glyph string (OpenType spec ordering: each lookup runs over all positions
+     * before the next lookup starts). This lets later lookups see the substituted
+     * forms produced by earlier ones.
+     *
+     * @param {Object.<string, any>} lookupTable - a parsed GSUB lookup table
+     * @param {string} tag - the feature tag (e.g. 'calt')
+     * @param {ContextParams} contextParams - context built from the full glyph string
+     * @returns {SubstitutionAction|null}
+     */
+    applyLookupTableAtPosition(lookupTable, tag, contextParams) {
+        const currentIndex = contextParams.index;
+        const substitutions = [].concat(contextParams.context);
+        this.processLookupSubtablesAtIndex(
+            lookupTable,
+            tag,
+            currentIndex,
+            substitutions,
+            contextParams
+        );
+        const result = substitutions[currentIndex];
+        return result instanceof SubstitutionAction ? result : null;
+    }
+
+    /**
+     * Checks if a font supports a specific features
+     * @param {FQuery} query feature query object
+     */
+    supports(query) {
+        if (!query.script) return false;
+        this.getScriptFeatures(query.script);
+        const supportedScript = Object.prototype.hasOwnProperty.call(
+            this.features,
+            query.script
+        );
+        if (!query.tag) return supportedScript;
+        const supportedFeature = this.features[query.script].some(
+            (feature) => feature.tag === query.tag
+        );
+        return supportedScript && supportedFeature;
+    }
+
+    /**
+     * Get lookup table subtables
+     * @param {any} lookupTable lookup table
+     */
+    getLookupSubtables(lookupTable) {
+        return lookupTable.subtables || null;
+    }
+
+    /**
+     * Get lookup table by index
+     * @param {number} index lookup table index
+     */
+    getLookupByIndex(index) {
+        const lookups = this.font.tables.gsub.lookups;
+        return lookups[index] || null;
+    }
+
+    /**
+     * Get lookup tables for a feature
+     * @param {any} feature
+     */
+    getFeatureLookups(feature) {
+        // TODO: memoize
+        return feature.lookupListIndexes.map(this.getLookupByIndex.bind(this));
+    }
+
+    /**
+     * Query a feature by it's properties
+     * @param {any} query an object that describes the properties of a query
+     */
+    getFeature(query) {
+        if (!this.font) return { FAIL: 'No font was found' };
+        if (
+            !Object.prototype.hasOwnProperty.call(this.features, query.script)
+        ) {
+            this.getScriptFeatures(query.script);
+        }
+        const scriptFeatures = this.features[query.script];
+        if (!scriptFeatures)
+            return { FAIL: `No feature for script ${query.script}` };
+        if (!scriptFeatures.tags[query.tag]) return null;
+        return this.features[query.script].tags[query.tag];
+    }
+}
 
 export default FeatureQuery;
 export { FeatureQuery, SubstitutionAction };

@@ -48,7 +48,7 @@ function liveTokens(tokens) {
 /**
  * Apply one GSUB lookup to every eligible position of a run.
  * @param {FeatureQuery} query
- * @param {object} lookupTable
+ * @param {Object.<string, any>} lookupTable
  * @param {string} tag the feature tag the substitution is recorded under
  * @param {Array} tokens the run of tokens
  * @param {function(object): boolean} [isEligible] positions the lookup may act on
@@ -82,20 +82,20 @@ function applyLookup(query, lookupTable, tag, tokens, isEligible) {
  * Apply a stage of GSUB features to a run of tokens. Lookups are grouped, then
  * sorted, then applied.
  *
- * @this {Bidi} a Bidi instance with a `query` (FeatureQuery)
+ * @param {FeatureQuery} query
  * @param {string} script OpenType script tag, e.g. 'latn'
  * @param {Array<{tag: string, filter?: function(object): boolean}>} features
  *   the features of this stage; `filter`, when given, limits the feature to the
  *   tokens it returns true for
  * @param {Array} tokens the run of tokens to process
  */
-export function applyGsubFeatures(script, features, tokens) {
+export function applyGsubFeatures(query, script, features, tokens) {
     if (!tokens.length) return;
     // lookup index -> { tag, filters } for every lookup referenced by a feature
     const lookupOwners = new Map();
     for (let f = 0; f < features.length; f++) {
         const { tag, filter } = features[f];
-        const feature = this.query.getFeature({ tag, script });
+        const feature = query.getFeature({ tag, script });
         if (!feature || feature.FAIL) continue;
         const indexes = feature.lookupListIndexes;
         for (let l = 0; l < indexes.length; l++) {
@@ -113,7 +113,7 @@ export function applyGsubFeatures(script, features, tokens) {
 
     const lookupIndexes = Array.from(lookupOwners.keys()).sort((a, b) => a - b);
     for (let l = 0; l < lookupIndexes.length; l++) {
-        const lookupTable = this.query.getLookupByIndex(lookupIndexes[l]);
+        const lookupTable = query.getLookupByIndex(lookupIndexes[l]);
         if (!lookupTable) continue;
         const { tag, filters } = lookupOwners.get(lookupIndexes[l]);
         // A lookup shared by several features acts wherever any of them applies.
@@ -121,7 +121,7 @@ export function applyGsubFeatures(script, features, tokens) {
             filters.indexOf(null) !== -1
                 ? null
                 : (token) => filters.some((filter) => filter(token));
-        applyLookup(this.query, lookupTable, tag, tokens, isEligible);
+        applyLookup(query, lookupTable, tag, tokens, isEligible);
     }
 }
 

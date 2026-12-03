@@ -5,6 +5,8 @@
 
 // @TODO: refactor parsing using stateful parser?
 
+/** @typedef {import('../font.mjs').Font} Font */
+
 import {
     CffEncoding,
     cffStandardEncoding,

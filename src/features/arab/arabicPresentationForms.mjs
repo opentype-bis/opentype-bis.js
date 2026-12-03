@@ -75,15 +75,15 @@ function getJoiningForms(tokens) {
  * Apply arabic presentation forms to a list of tokens
  * @param {ContextRange} range a range of tokens
  */
-function arabicPresentationForms(range) {
+function arabicPresentationForms(bidi, range) {
     const script = 'arab';
-    const tokens = this.tokenizer.getRangeTokens(range);
+    const tokens = bidi.tokenizer.getRangeTokens(range);
     const forms = getJoiningForms(tokens);
     for (let f = 0; f < FORM_TAGS.length; f++) {
         const tag = FORM_TAGS[f];
-        if (!this.hasFeatureEnabled(script, tag)) continue;
-        applyGsubFeatures.call(
-            this,
+        if (!bidi.hasFeatureEnabled(script, tag)) continue;
+        applyGsubFeatures(
+            bidi.query,
             script,
             [{ tag, filter: (token) => forms.get(token) === tag }],
             tokens

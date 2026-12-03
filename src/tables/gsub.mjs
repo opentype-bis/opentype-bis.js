@@ -7,7 +7,11 @@ import table from '../table.mjs';
 
 const subtableParsers = new Array(9); // subtableParsers[0] is unused
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#SS
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#SS
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[1] = function parseLookup1() {
     const start = this.offset + this.relativeOffset;
     const substFormat = this.parseUShort();
@@ -30,7 +34,11 @@ subtableParsers[1] = function parseLookup1() {
     );
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#MS
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#MS
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[2] = function parseLookup2() {
     const substFormat = this.parseUShort();
     check.argument(
@@ -44,7 +52,11 @@ subtableParsers[2] = function parseLookup2() {
     };
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#AS
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#AS
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[3] = function parseLookup3() {
     const substFormat = this.parseUShort();
     check.argument(
@@ -58,7 +70,11 @@ subtableParsers[3] = function parseLookup3() {
     };
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#LS
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#LS
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[4] = function parseLookup4() {
     const substFormat = this.parseUShort();
     check.argument(
@@ -82,7 +98,11 @@ const lookupRecordDesc = {
     lookupListIndex: Parser.uShort
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#CSF
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#CSF
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[5] = function parseLookup5() {
     const start = this.offset + this.relativeOffset;
     const substFormat = this.parseUShort();
@@ -138,7 +158,11 @@ subtableParsers[5] = function parseLookup5() {
     );
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#CC
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#CC
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[6] = function parseLookup6() {
     const start = this.offset + this.relativeOffset;
     const substFormat = this.parseUShort();
@@ -186,7 +210,11 @@ subtableParsers[6] = function parseLookup6() {
     );
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#ES
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#ES
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[7] = function parseLookup7() {
     // Extension Substitution subtable
     const substFormat = this.parseUShort();
@@ -206,7 +234,11 @@ subtableParsers[7] = function parseLookup7() {
     };
 };
 
-// https://www.microsoft.com/typography/OTSPEC/GSUB.htm#RCCS
+/**
+ * https://www.microsoft.com/typography/OTSPEC/GSUB.htm#RCCS
+ * @this {Parser}
+ * @returns {Object.<string, any>}
+ */
 subtableParsers[8] = function parseLookup8() {
     const substFormat = this.parseUShort();
     check.argument(
@@ -222,7 +254,12 @@ subtableParsers[8] = function parseLookup8() {
     };
 };
 
-// https://www.microsoft.com/typography/OTSPEC/gsub.htm
+/**
+ * https://www.microsoft.com/typography/OTSPEC/gsub.htm
+ * @param {ArrayBuffer} data
+ * @param {?number} start
+ * @returns {Object.<string, any>}
+ */
 function parseGsubTable(data, start) {
     start = start || 0;
     const p = new Parser(data, start);

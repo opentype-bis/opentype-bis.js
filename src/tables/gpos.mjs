@@ -9,6 +9,9 @@ const subtableParsers = new Array(10); // subtableParsers[0] is unused
 
 // https://docs.microsoft.com/en-us/typography/opentype/spec/gpos#lookup-type-1-single-adjustment-positioning-subtable
 // this = Parser instance
+/**
+ * @this {Parser}
+ */
 subtableParsers[1] = function parseLookup1() {
     const start = this.offset + this.relativeOffset;
     const posformat = this.parseUShort();
@@ -34,6 +37,9 @@ subtableParsers[1] = function parseLookup1() {
 };
 
 // https://docs.microsoft.com/en-us/typography/opentype/spec/gpos#lookup-type-2-pair-adjustment-positioning-subtable
+/**
+ * @this {Parser}
+ */
 subtableParsers[2] = function parseLookup2() {
     const start = this.offset + this.relativeOffset;
     const posFormat = this.parseUShort();
@@ -95,6 +101,9 @@ subtableParsers[2] = function parseLookup2() {
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#lookup-type-3-cursive-attachment-positioning-subtable
+/**
+ * @this {Parser}
+ */
 subtableParsers[3] = function parseLookup3() {
     const start = this.offset + this.relativeOffset;
     const posFormat = this.parseUShort();
@@ -128,6 +137,9 @@ subtableParsers[3] = function parseLookup3() {
 
 // https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#lookup-type-4-mark-to-base-attachment-positioning-subtable
 // MarkBasePosFormat1: positions combining marks relative to base glyphs via anchor points.
+/**
+ * @this {Parser}
+ */
 subtableParsers[4] = function parseLookup4() {
     const subtableStart = this.offset + this.relativeOffset;
     const format = this.parseUShort();
@@ -205,20 +217,35 @@ subtableParsers[4] = function parseLookup4() {
     };
 };
 
+/**
+ * @this {Parser}
+ */
 subtableParsers[5] = function parseLookup5() {
     return { error: 'GPOS Lookup 5 not supported' };
 };
+/**
+ * @this {Parser}
+ */
 subtableParsers[6] = function parseLookup6() {
     return { error: 'GPOS Lookup 6 not supported' };
 };
+/**
+ * @this {Parser}
+ */
 subtableParsers[7] = function parseLookup7() {
     return { error: 'GPOS Lookup 7 not supported' };
 };
+/**
+ * @this {Parser}
+ */
 subtableParsers[8] = function parseLookup8() {
     return { error: 'GPOS Lookup 8 not supported' };
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#lookup-type-9-extension-positioning
+/**
+ * @this {Parser}
+ */
 subtableParsers[9] = function parseLookup9() {
     const posFormat = this.parseUShort();
     check.argument(
