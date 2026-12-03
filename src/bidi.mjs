@@ -20,6 +20,32 @@ import { isDecimalDigitChar, isFractionSlashChar } from './char.mjs';
 // numerator digits, dnom to the denominator digits and frac to the whole run.
 const FRACTION_TAGS = ['frac', 'numr', 'dnom'];
 
+/**
+ * Find the fractions in a run of tokens: for each fraction slash, the digits
+ * immediately before it are the numerator and the digits immediately after it
+ * are the denominator. A lone slash with no surrounding digits is not a fraction.
+ * @param {Array} tokens
+ * @returns {{numerator: Set, denominator: Set, whole: Set}} the tokens in each part
+ */
+function findFractions(tokens) {
+    const numerator = new Set();
+    const denominator = new Set();
+    const whole = new Set();
+    for (let slash = 0; slash < tokens.length; slash++) {
+        if (!isFractionSlashChar(tokens[slash].char)) continue;
+        let start = slash;
+        while (start > 0 && isDecimalDigitChar(tokens[start - 1].char)) start--;
+        let end = slash + 1;
+        while (end < tokens.length && isDecimalDigitChar(tokens[end].char))
+            end++;
+        if (start === slash && end === slash + 1) continue;
+        for (let i = start; i < slash; i++) numerator.add(tokens[i]);
+        for (let i = slash + 1; i < end; i++) denominator.add(tokens[i]);
+        for (let i = start; i < end; i++) whole.add(tokens[i]);
+    }
+    return { numerator, denominator, whole };
+}
+
 /** @typedef {import('./font.mjs').Font} Font */
 
 /**
@@ -202,33 +228,6 @@ class Bidi {
     }
 
     /**
-     * Find the fractions in a run of tokens: for each fraction slash, the digits
-     * immediately before it are the numerator and the digits immediately after it
-     * are the denominator. A lone slash with no surrounding digits is not a fraction.
-     * @param {Array} tokens
-     * @returns {{numerator: Set, denominator: Set, whole: Set}} the tokens in each part
-     */
-    static findFractions(tokens) {
-        const numerator = new Set();
-        const denominator = new Set();
-        const whole = new Set();
-        for (let slash = 0; slash < tokens.length; slash++) {
-            if (!isFractionSlashChar(tokens[slash].char)) continue;
-            let start = slash;
-            while (start > 0 && isDecimalDigitChar(tokens[start - 1].char))
-                start--;
-            let end = slash + 1;
-            while (end < tokens.length && isDecimalDigitChar(tokens[end].char))
-                end++;
-            if (start === slash && end === slash + 1) continue;
-            for (let i = start; i < slash; i++) numerator.add(tokens[i]);
-            for (let i = slash + 1; i < end; i++) denominator.add(tokens[i]);
-            for (let i = start; i < end; i++) whole.add(tokens[i]);
-        }
-        return { numerator, denominator, whole };
-    }
-
-    /**
      * The fraction features for a Latin run, with their positional filters.
      *
      * Fraction shaping is gated behind the caller enabling 'frac'. Once enabled,
@@ -248,7 +247,7 @@ class Bidi {
             if (dnomEnabled) features.push({ tag: 'dnom' });
             return features;
         }
-        const { numerator, denominator, whole } = Bidi.findFractions(tokens);
+        const { numerator, denominator, whole } = findFractions(tokens);
         return [
             { tag: 'frac', filter: (token) => whole.has(token) },
             {
