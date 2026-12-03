@@ -47,8 +47,8 @@ import { PaletteManager } from './palettes.mjs';
 // Table Directory Entries //////////////////////////////////////////////
 /**
  * Parses OpenType table entries.
- * @param  {DataView}
- * @param  {Number}
+ * @param  {DataView} data
+ * @param  {Number} numTables
  * @return {Object[]}
  */
 function parseOpenTypeTableEntries(data, numTables) {
@@ -74,8 +74,8 @@ function parseOpenTypeTableEntries(data, numTables) {
 
 /**
  * Parses WOFF table entries.
- * @param  {DataView}
- * @param  {Number}
+ * @param  {DataView} data
+ * @param  {Number} numTables
  * @return {Object[]}
  */
 function parseWOFFTableEntries(data, numTables) {
@@ -114,9 +114,9 @@ function parseWOFFTableEntries(data, numTables) {
  */
 
 /**
- * @param  {DataView}
- * @param  {Object}
- * @return {TableData}
+ * @param  {DataView} data
+ * @param  {any} tableEntry
+ * @return {any}
  */
 function uncompressTable(data, tableEntry) {
     if (tableEntry.compression === 'WOFF') {
@@ -148,7 +148,7 @@ function uncompressTable(data, tableEntry) {
  * Parse the OpenType file data (as an ArrayBuffer) and return a Font object.
  * Throws an error if the font could not be parsed.
  * @param  {ArrayBuffer}
- * @param  {Object} opt - options for parsing
+ * @param  {object} opt - options for parsing
  * @return {Font}
  */
 function parseBuffer(buffer, opt = {}) {
@@ -227,6 +227,9 @@ function parseBuffer(buffer, opt = {}) {
 
     for (let i = 0; i < numTables; i += 1) {
         const tableEntry = tableEntries[i];
+        /**
+         * @type any
+         */
         let table;
         switch (tableEntry.tag) {
             case 'avar':
@@ -519,11 +522,7 @@ function parseBuffer(buffer, opt = {}) {
         }
 
         const hvarTable = uncompressTable(data, hvarTableEntry);
-        font.tables.hvar = hvar.parse(
-            hvarTable.data,
-            hvarTable.offset,
-            font.tables.fvar
-        );
+        font.tables.hvar = hvar.parse(hvarTable.data, hvarTable.offset);
     }
 
     if (mvarTableEntry) {

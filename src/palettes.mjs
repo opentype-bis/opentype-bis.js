@@ -3,7 +3,7 @@ import { getPaletteColor, parseColor, formatColor } from './tables/cpal.mjs';
 /**
  * @exports PaletteManager
  * @class
- * @param {opentype.Font}
+ * @param {Font}
  */
 export class PaletteManager {
     // private properties don't work with reify
@@ -11,27 +11,26 @@ export class PaletteManager {
     // #font = null;
 
     /**
-     * @type {integer} CPAL color used to (pre)fill unset colors in a palette.
+     * @type {number} CPAL color used to (pre)fill unset colors in a palette.
      * Format 0xBBGGRRAA
      */
-    // defaultValue = 0x000000FF;
+    defaultValue = 0x000000ff;
 
     /**
      *
-     * @param {opentype.Font} font
+     * @param {Font} font
      */
     constructor(font) {
         /**
-         * @type {integer} CPAL color used to (pre)fill unset colors in a palette.
+         * @type {number} CPAL color used to (pre)fill unset colors in a palette.
          * Format 0xBBGGRRAA
          */
-        this.defaultValue = 0x000000ff;
         this.font = font;
     }
 
     /**
      * Returns the font's cpal table object if present
-     * @returns {Object}
+     * @returns {Object.<string, any>}
      */
     cpal() {
         if (this.font.tables && this.font.tables.cpal) {
@@ -71,7 +70,7 @@ export class PaletteManager {
     /**
      * Converts a color value string or array of color value strings to CPAL integer color value(s)
      * @param {string|Array<string></string>} color
-     * @returns {integer}
+     * @returns {number}
      */
     toCPALcolor(color) {
         if (Array.isArray(color)) {
@@ -83,9 +82,9 @@ export class PaletteManager {
 
     /**
      * Fills a set of palette colors (from palette index, or a provided array of CPAL color values) with a set of colors, falling back to the default color value, until a given count
-     * @param {Array<string>|integer} palette Palette index integer or Array of colors to be filled
-     * @param {Array<string|integer>} colors Colors to fill the palette with
-     * @param {integer} _colorCount Number of colors to fill the palette with, defaults to the value of the numPaletteEntries field. Used internally by extend() and shouldn't be set manually
+     * @param {Array<string>|number} palette Palette index integer or Array of colors to be filled
+     * @param {Array<string|number>} colors Colors to fill the palette with
+     * @param {number} _colorCount Number of colors to fill the palette with, defaults to the value of the numPaletteEntries field. Used internally by extend() and shouldn't be set manually
      * @returns
      */
     fillPalette(
@@ -104,7 +103,7 @@ export class PaletteManager {
 
     /**
      * Extend existing palettes and numPaletteEntries by a number of color slots
-     * @param {integer} num number of additional color slots to add to all palettes
+     * @param {number} num number of additional color slots to add to all palettes
      */
     extend(num) {
         if (this.ensureCPAL(Array(num).fill(this.defaultValue))) {
@@ -125,7 +124,7 @@ export class PaletteManager {
 
     /**
      * Get a specific palette by its zero-based index
-     * @param {integer} paletteIndex
+     * @param {number} paletteIndex
      * @param {string} [colorFormat='hexa']
      * @returns {Array}
      */
@@ -135,8 +134,8 @@ export class PaletteManager {
 
     /**
      * Get a color from a specific palette by its zero-based index
-     * @param {integer} index
-     * @param {integer} paletteIndex
+     * @param {number} index
+     * @param {number} paletteIndex
      * @param {string} [colorFormat ='hexa']
      * @returns
      */
@@ -146,9 +145,9 @@ export class PaletteManager {
 
     /**
      * Set one or more colors on a specific palette by its zero-based index
-     * @param {integer} index zero-based color index to start filling from
-     * @param {string|integer|Array<string|integer>} color color value or array of color values
-     * @param {integer} paletteIndex
+     * @param {number} index zero-based color index to start filling from
+     * @param {string|number|Array<string|number>} color color value or array of color values
+     * @param {number} paletteIndex
      * @returns
      */
     setColor(index, colors, paletteIndex = 0) {
@@ -211,7 +210,7 @@ export class PaletteManager {
 
     /**
      * deletes a palette by its zero-based index
-     * @param {integer} paletteIndex
+     * @param {number} paletteIndex
      */
     delete(paletteIndex) {
         const palettes = this.getAll('raw');
@@ -223,8 +222,8 @@ export class PaletteManager {
 
     /**
      * Deletes a specific color index in all palettes and updates all layers using that color with the replacement index
-     * @param {integer} colorIndex index of the color that should be deleted
-     * @param {integer} replacementIndex index (according to the palette before deletion) of the color to replace in layers using the color to be to deleted
+     * @param {number} colorIndex index of the color that should be deleted
+     * @param {number} replacementIndex index (according to the palette before deletion) of the color to replace in layers using the color to be to deleted
      */
     deleteColor(colorIndex, replacementIndex) {
         if (colorIndex === replacementIndex) {

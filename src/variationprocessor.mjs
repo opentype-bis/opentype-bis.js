@@ -1,6 +1,11 @@
 import { getPath, transformPoints } from './tables/glyf.mjs';
 import { copyPoint, copyComponent } from './util.mjs';
 
+/** @typedef {import('./variation.mjs').Coords} Coords */
+/** @typedef {import('./font.mjs').Font} Font */
+/** @typedef {import('./glyph.mjs').default} Glyph */
+/** @typedef {import('./glyph.mjs').Point} Point */
+
 /**
  * Part of the code of this class was based on
  * https://github.com/foliojs/fontkit/blob/a5fe0a1834241dbc6eb02beea3b7414c118c5ac9/src/glyph/GlyphVariationProcessor.js
@@ -9,13 +14,16 @@ import { copyPoint, copyComponent } from './util.mjs';
  */
 
 export class VariationProcessor {
+    /**
+     * @param {Font} font
+     */
     constructor(font) {
         this.font = font;
     }
 
     /**
      * Modifies a coords object to make sure that tags have a length of 4
-     * @param {Object} coords - variation coordinates
+     * @param {Coords} coords - variation coordinates
      */
     normalizeCoordTags(coords) {
         for (const tag in coords) {
@@ -29,7 +37,7 @@ export class VariationProcessor {
 
     /**
      * Normalizes the coordinates from the axis ranges to a range of -1 to 1.
-     * @param {Object} coords - The coordinates object to normalize.
+     * @param {Coords} coords - The coordinates object to normalize.
      * @returns {Array<number>} The normalized coordinates as an array
      */
     getNormalizedCoords(coords) {
@@ -86,9 +94,9 @@ export class VariationProcessor {
 
     /**
      * Interpolates points within a glyph if deltas are not provided for all points.
-     * @param {Array<Object>} points - The points to be interpolated.
-     * @param {Array<Object>} glyphPoints - Reference points from the glyph.
-     * @param {Object} deltaMap - A map indicating which points have deltas.
+     * @param {Array<Point>} points - The points to be interpolated.
+     * @param {Array<number>} glyphPoints - Reference points from the glyph.
+     * @param {object} deltaMap - A map indicating which points have deltas.
      */
     interpolatePoints(points, glyphPoints, deltaMap) {
         if (points.length === 0) {
@@ -249,10 +257,10 @@ export class VariationProcessor {
     /**
      * Transforms glyph components based on variation data.
      * @param {Glyph} glyph - The composite glyph to transform.
-     * @param {Array<Object>} transformedPoints - Points that are already transformed.
-     * @param {Object} coords - Variation coordinates.
+     * @param {Array<Point>} transformedPoints - Points that are already transformed.
+     * @param {object} coords - Variation coordinates.
      * @param {Array<number>} tuplePoints - Points that are part of the tuple.
-     * @param {Object} header - Header information from the variation data.
+     * @param {object} header - Header information from the variation data.
      * @param {number} factor - The scaling factor for the transformation.
      */
     transformComponents(
@@ -470,9 +478,9 @@ export class VariationProcessor {
 
     /**
      * Retrieves a transformed copy of a glyph based on the provided variation coordinates, or the glyph itself if no variation was applied
-     * @param {opentype.Glyph} glyph - Glyph to transform.
-     * @param {Object} coords - Variation coords object (will fall back to variation coords in the defaultRenderOptions)
-     * @returns {opentype.Glyph} - The transformed glyph.
+     * @param {Glyph} glyph - Glyph to transform.
+     * @param {Coords} coords - Variation coords object (will fall back to variation coords in the defaultRenderOptions)
+     * @returns {Glyph} - The transformed glyph.
      */
     getTransform(glyph, coords) {
         const hasBlend = glyph.getBlendPath;
@@ -638,7 +646,7 @@ export class VariationProcessor {
      * @param {number} gid - Glyph ID.
      * @param {string} tableName - The name of the variation data table.
      * @param {string} parameter - The property to adjust.
-     * @param {Object} coords - Variation coordinates.
+     * @param {Coords} coords - Variation coordinates.
      * @returns {number} - The calculated adjustment.
      */
     getVariableAdjustment(gid, tableName, parameter, coords) {
@@ -682,10 +690,10 @@ export class VariationProcessor {
 
     /**
      * Retrieves the delta value from a variation store.
-     * @param {Object} itemStore - The item variation store.
+     * @param {object} itemStore - The item variation store.
      * @param {number} outerIndex - The outer index in the variation subtables.
      * @param {number} innerIndex - The inner index in the delta sets.
-     * @param {Object} coords - Variation coordinates.
+     * @param {Coords} coords - Variation coordinates.
      * @returns {number} - The delta value.
      */
     getDelta(itemStore, outerIndex, innerIndex, coords) {
@@ -711,9 +719,9 @@ export class VariationProcessor {
 
     /**
      * Calculates the blend vector for a set of variation coordinates.
-     * @param {Object} itemStore - The item variation store.
+     * @param {object} itemStore - The item variation store.
      * @param {number} itemIndex - Index of the current item in the variation subtables.
-     * @param {Object} coords - Variation coordinates.
+     * @param {Coords} coords - Variation coordinates.
      * @returns {Array<number>} - The blend vector for the given coordinates.
      */
     getBlendVector(itemStore, itemIndex, coords) {

@@ -13,9 +13,8 @@
  * and ignore any sequences that are not standardized, but that would have to be
  * kept up-do-date and result in huge data overhead
  */
-function unicodeVariationSequence(range) {
-    const font = this.query.font;
-    const tokens = this.tokenizer.getRangeTokens(range);
+function unicodeVariationSequence(font, tokenizer, range) {
+    const tokens = tokenizer.getRangeTokens(range);
     // treat varSelector as if not there (this should have been the default even before supporting UVSes)
     // https://unicode.org/faq/vs.html#6
     tokens[1].setState('deleted', true);

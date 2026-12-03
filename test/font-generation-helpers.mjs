@@ -228,8 +228,8 @@ export function makePost({ underlinePosition = -100, underlineThickness = 50 } =
 
 /**
  * Assembles a complete OpenType/TrueType font file from a table map.
- * @param {Object} tables - Map of tag string to byte array, e.g. { 'head': [...], 'cmap': [...] }
- * @param {Object} [options]
+ * @param {Object.<string, any>} tables - Map of tag string to byte array, e.g. { 'head': [...], 'cmap': [...] }
+ * @param {Object.<string, any>} [options]
  * @param {string|number} [options.sfVersion] - 'OTTO' for CFF fonts, or a 32-bit number (default 0x00010000 for TrueType)
  * @returns {Uint8Array}
  */

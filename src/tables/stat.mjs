@@ -14,6 +14,9 @@ const axisRecordStruct = {
 const axisValueParsers = new Array(5);
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-1
+/**
+ * @this {Parser}
+ */
 axisValueParsers[1] = function axisValueParser1() {
     return {
         axisIndex: this.parseUShort(),
@@ -24,6 +27,9 @@ axisValueParsers[1] = function axisValueParser1() {
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-2
+/**
+ * @this {Parser}
+ */
 axisValueParsers[2] = function axisValueParser2() {
     return {
         axisIndex: this.parseUShort(),
@@ -36,6 +42,9 @@ axisValueParsers[2] = function axisValueParser2() {
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-3
+/**
+ * @this {Parser}
+ */
 axisValueParsers[3] = function axisValueParser3() {
     return {
         axisIndex: this.parseUShort(),
@@ -47,6 +56,9 @@ axisValueParsers[3] = function axisValueParser3() {
 };
 
 // https://learn.microsoft.com/en-us/typography/opentype/otspec191alpha/STAT_delta#axis-value-table-format-4
+/**
+ * @this {Parser}
+ */
 axisValueParsers[4] = function axisValueParser4() {
     const axisCount = this.parseUShort();
     return {

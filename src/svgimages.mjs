@@ -17,7 +17,7 @@ import { isGzip, unGzip } from './util.mjs';
  */
 
 /**
- * @typedef {Object} SVGImage
+ * @typedef {object} SVGImage
  * @prop {number} leftSideBearing
  * @prop {number} baseline
  * @prop {HTMLImageElement} image
@@ -25,10 +25,10 @@ import { isGzip, unGzip } from './util.mjs';
 
 export class SVGImageManager {
     /**
-     * @param {opentype.Font} font
+     * @param {Font} font
      */
     constructor(font) {
-        /** @type {opentype.Font} */
+        /** @type {Font} */
         this.font = font;
         /** @type {WeakMap<Uint8Array, SVGDocCacheEntry>} */
         this.cache = new WeakMap();
@@ -106,7 +106,7 @@ function createSvgDocCacheEntry(svgBuf) {
 }
 
 /**
- * @param {opentype.Font} font
+ * @param {Font} font
  * @param {Promise<SVGTemplate>} svgTemplatePromise
  * @param {number} glyphIndex
  * @returns {SVGImageCacheEntry}
