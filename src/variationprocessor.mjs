@@ -81,14 +81,16 @@ export class VariationProcessor {
                     let pair = segment.axisValueMaps[j];
                     if (j >= 1 && normalized[i] < pair.fromCoordinate) {
                         let prev = segment.axisValueMaps[j - 1];
-                        normalized[i] =
-                            ((normalized[i] - prev.fromCoordinate) *
-                                (pair.toCoordinate - prev.toCoordinate) +
-                                Number.EPSILON) /
-                                (pair.fromCoordinate -
-                                    prev.fromCoordinate +
-                                    Number.EPSILON) +
-                            prev.toCoordinate;
+                        // width should always be > 0 in valid fonts
+                        const width = pair.fromCoordinate - prev.fromCoordinate;
+                        const mapped =
+                            width > 0
+                                ? ((normalized[i] - prev.fromCoordinate) *
+                                      (pair.toCoordinate - prev.toCoordinate)) /
+                                      width +
+                                  prev.toCoordinate
+                                : prev.toCoordinate;
+                        normalized[i] = Math.round(mapped * 16384) / 16384;
 
                         break;
                     }
