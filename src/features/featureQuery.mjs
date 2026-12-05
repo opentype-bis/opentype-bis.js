@@ -637,6 +637,16 @@ function decompositionSubstitutionFormat1(glyphIndex, subtable) {
 class FeatureQuery {
     features = {};
 
+    /**
+     * A map of feature index to an alternate feature definition
+     * that has been selected by a variable font feature variation
+     * condition set. Values here have been determine to match the
+     * current set of conditions.
+     *
+     * @type {Map.<number, any>|null}
+     */
+    featureSubstitutions = null;
+
     constructor(font) {
         this.font = font;
     }
@@ -683,6 +693,36 @@ class FeatureQuery {
     }
 
     /**
+     * Select the active feature substitutions for these coordinates.
+     *
+     * @param {Array<number>} normalizedCoords
+     */
+    setVariation(normalizedCoords) {
+        this.featureSubstitutions = null;
+        const variations = this.font.tables.gsub?.variations;
+        if (!variations) return;
+
+        // The spec says: use the FIRST record whose whole condition set matches
+        const record = variations.find(({ conditionSet }) =>
+            conditionSet.every((c) => {
+                const v = normalizedCoords[c.axisIndex];
+                return v >= c.filterRangeMinValue && v <= c.filterRangeMaxValue;
+            })
+        );
+
+        // When one condition set is matched, all of the substitutions
+        // take effect.
+        if (record && record.featureTable.majorVersion == 1) {
+            this.featureSubstitutions = new Map(
+                record.featureTable.substitutions.map((s) => [
+                    s.featureIndex,
+                    s.alternateFeature
+                ])
+            );
+        }
+    }
+
+    /**
      * Map a feature tag to a gsub feature
      * @param {any} features gsub features
      * @param {string} scriptTag script tag
@@ -692,7 +732,8 @@ class FeatureQuery {
         for (let i = 0; i < features.length; i++) {
             const tag = features[i].tag;
             const feature = features[i].feature;
-            tags[tag] = feature;
+            const index = features[i].index;
+            tags[tag] = { ...feature, index };
         }
         this.features[scriptTag].tags = tags;
     }
@@ -702,13 +743,16 @@ class FeatureQuery {
      * @param {string} scriptTag script tag
      */
     getScriptFeatures(scriptTag) {
-        let features = this.features[scriptTag];
+        let features = this.features[scriptTag] ?? [];
         if (Object.prototype.hasOwnProperty.call(this.features, scriptTag))
             return features;
         const featuresIndexes = this.getScriptFeaturesIndexes(scriptTag);
         if (!featuresIndexes) return null;
         const gsub = this.font.tables.gsub;
-        features = featuresIndexes.map((index) => gsub.features[index]);
+        features = featuresIndexes.map((index) => ({
+            ...gsub.features[index],
+            index: index
+        }));
         this.features[scriptTag] = features;
         this.mapTagsToFeatures(features, scriptTag);
         return features;
@@ -1033,7 +1077,8 @@ class FeatureQuery {
         if (!scriptFeatures)
             return { FAIL: `No feature for script ${query.script}` };
         if (!scriptFeatures.tags[query.tag]) return null;
-        return this.features[query.script].tags[query.tag];
+        const feature = scriptFeatures.tags[query.tag];
+        return this.featureSubstitutions?.get(feature.index) ?? feature;
     }
 }
 
