@@ -16,6 +16,9 @@ import unicodeVariationSequenceCheck from './features/unicode/contextCheck/varia
 import unicodeVariationSequences from './features/unicode/variationSequences.mjs';
 import { isDecimalDigitChar, isFractionSlashChar } from './char.mjs';
 
+/** @typedef {import('./variation.mjs').Coords} Coords */
+/** @typedef {import('./font.mjs').Font} Font */
+
 // Fraction features are positional: within a fraction, numr applies to the
 // numerator digits, dnom to the denominator digits and frac to the whole run.
 const FRACTION_TAGS = ['frac', 'numr', 'dnom'];
@@ -46,8 +49,6 @@ function findFractions(tokens) {
     return { numerator, denominator, whole };
 }
 
-/** @typedef {import('./font.mjs').Font} Font */
-
 /**
  * @typedef Feature
  * @property {string[]} tags - The feature tag, e.g. 'liga', 'ccmp', etc.
@@ -55,13 +56,13 @@ function findFractions(tokens) {
  * @property {function} [filter] - Optional filter function to determine if the feature should be applied to a token.
  */
 
-/**
- * Create Bidi. features
- * @param {string} baseDir text base direction. value either 'ltr' or 'rtl'
- */
 class Bidi {
     featuresTags = {};
 
+    /**
+     * Create Bidi. features
+     * @param {string=} baseDir text base direction. value either 'ltr' or 'rtl'
+     */
     constructor(baseDir) {
         this.baseDir = baseDir || 'ltr';
         this.tokenizer = new Tokenizer();
@@ -153,8 +154,9 @@ class Bidi {
      * Apply GSUB features
      * @param {Font} font opentype font instance
      * @param {Feature[]} features
+     * @param {Coords} variation
      */
-    applyFeatures(font, features) {
+    applyFeatures(font, features, variation) {
         if (!font)
             throw new Error('No valid font was provided to apply features');
         if (!this.query) this.query = new FeatureQuery(font);
@@ -162,6 +164,15 @@ class Bidi {
             const feature = features[f];
             if (!this.query.supports({ script: feature.script })) continue;
             this.registerFeatures(feature.script, feature.tags);
+        }
+        if (font.tables.fvar) {
+            // Set the normalized variation coords in the feature
+            // query processor to handle feature variations (gsub lookups that
+            // vary by coordinate, e.g., wght).
+            const normalizedCoords = font.variation.process.getNormalizedCoords(
+                variation ?? {}
+            );
+            this.query.setVariation(normalizedCoords);
         }
     }
 
@@ -200,6 +211,19 @@ class Bidi {
             const range = ranges[i];
             arabicPresentationForms(this, range);
         }
+    }
+
+    /**
+     * Apply rvrn replacement
+     */
+    applyRequiredVariationReplacement() {
+        this.checkGlyphIndexStatus();
+        applyGsubFeatures(
+            this.query,
+            this.query.font.substitution.getDefaultScriptName() ?? 'DFLT',
+            [{ tag: 'rvrn' }],
+            this.tokenizer.tokens
+        );
     }
 
     /**
@@ -333,6 +357,7 @@ class Bidi {
      * https://learn.microsoft.com/en-us/typography/opentype/spec/features_ae#tag-ccmp
      */
     applyFeaturesToContexts() {
+        this.applyRequiredVariationReplacement();
         if (this.checkContextReady('ccmpReplacement')) {
             this.applyCcmpReplacement();
         }
