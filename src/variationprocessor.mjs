@@ -38,7 +38,8 @@ export class VariationProcessor {
     /**
      * Normalizes the coordinates from the axis ranges to a range of -1 to 1.
      * @param {Coords} coords - The coordinates object to normalize.
-     * @returns {Array<number>} The normalized coordinates as an array
+     * @returns {Array<number>} The normalized coordinates as an array, indexed by
+     * the fvar table axes position
      */
     getNormalizedCoords(coords) {
         if (!coords) {
@@ -51,18 +52,24 @@ export class VariationProcessor {
             let tagValue = coords[axis.tag];
             if (tagValue === undefined) {
                 tagValue = axis.defaultValue;
-            }
-            if (tagValue < axis.defaultValue) {
-                normalized.push(
-                    (tagValue - axis.defaultValue + Number.EPSILON) /
-                        (axis.defaultValue - axis.minValue + Number.EPSILON)
-                );
             } else {
-                normalized.push(
-                    (tagValue - axis.defaultValue + Number.EPSILON) /
-                        (axis.maxValue - axis.defaultValue + Number.EPSILON)
+                // Clamp to the axis defined range
+                tagValue = Math.min(
+                    Math.max(axis.minValue, tagValue),
+                    axis.maxValue
                 );
             }
+            let normal = 0;
+            if (tagValue < axis.defaultValue) {
+                normal =
+                    (tagValue - axis.defaultValue) /
+                    (axis.defaultValue - axis.minValue);
+            } else if (tagValue > axis.defaultValue) {
+                normal =
+                    (tagValue - axis.defaultValue) /
+                    (axis.maxValue - axis.defaultValue);
+            }
+            normalized.push(Math.round(16384 * normal) / 16384);
         }
 
         // if there is an avar table, the normalized value is calculated
@@ -74,14 +81,16 @@ export class VariationProcessor {
                     let pair = segment.axisValueMaps[j];
                     if (j >= 1 && normalized[i] < pair.fromCoordinate) {
                         let prev = segment.axisValueMaps[j - 1];
-                        normalized[i] =
-                            ((normalized[i] - prev.fromCoordinate) *
-                                (pair.toCoordinate - prev.toCoordinate) +
-                                Number.EPSILON) /
-                                (pair.fromCoordinate -
-                                    prev.fromCoordinate +
-                                    Number.EPSILON) +
-                            prev.toCoordinate;
+                        // width should always be > 0 in valid fonts
+                        const width = pair.fromCoordinate - prev.fromCoordinate;
+                        const mapped =
+                            width > 0
+                                ? ((normalized[i] - prev.fromCoordinate) *
+                                      (pair.toCoordinate - prev.toCoordinate)) /
+                                      width +
+                                  prev.toCoordinate
+                                : prev.toCoordinate;
+                        normalized[i] = Math.round(mapped * 16384) / 16384;
 
                         break;
                     }
