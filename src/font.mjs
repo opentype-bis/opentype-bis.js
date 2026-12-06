@@ -17,6 +17,7 @@ import { applyPaintType } from './tables/cff.mjs';
 /** @typedef {import('./opentype-bis.mjs').BoundingBox} BoundingBox */
 /** @typedef {import('./opentype-bis.mjs').Glyph} Glyph */
 /** @typedef {import('./encoding.mjs').GlyphNames} GlyphNames */
+/** @typedef {import('./variation.mjs').Coords} Coords */
 
 function createDefaultNamesInfo(options) {
     // OS X will complain if the names are empty, so we put a single space everywhere by default.
@@ -308,9 +309,9 @@ function positionMarkGlyph(
 }
 
 // These are on by default and should not normally be disabled.
-// Note the 'ccmp' is run in its own pass in Bidi.applyCcmpReplacement()
+// Note the 'rvrn' and 'ccmp' are run in its own passes in Bidi.applyCcmpReplacement()
 /** @private */
-const REQUIRED_FEATURES = ['rvrn', 'rlig', 'rclt', 'locl'];
+const REQUIRED_FEATURES = ['rlig', 'rclt', 'locl'];
 
 // These are on by default and can be disabled by setting their value to false.
 /** @private */
@@ -362,7 +363,7 @@ const DEFAULT_FEATURES = ['liga', 'calt', 'clig'];
  * @property {boolean} [drawSVG=true] For SVG fonts, this can be turned to false in order to draw the fallback glyphs instead
  * @property {number} [letterSpacing=0] - additional spacing between letters in pixels
  * @property {number} [tracking=0] - additional spacing between letters in 1/1000 em units
- * @property {object} [variation]
+ * @property {Coords} [variation]
  * @property {string} [colorFormat]
  * @property {string} [fill]
  * @property {number} [xScale]
@@ -573,7 +574,7 @@ export class Font {
      *
      * @param {number} glyphIndex the index of the glyph to return
      * @param  {GlyphRenderOptions=} options
-     * @returns opentype.Glyph
+     * @return {Glyph}
      */
     glyphByIndex(glyphIndex, options) {
         options = Object.assign({}, this.defaultRenderOptions, options);
@@ -662,8 +663,10 @@ export class Font {
         let features = options
             ? this.updateFeatures(options.features)
             : this.defaultRenderOptions.features;
+        let variation =
+            options?.variation ?? this.defaultRenderOptions.variation;
 
-        bidi.applyFeatures(this, features);
+        bidi.applyFeatures(this, features, variation);
 
         return bidi.getTextGlyphs(s);
     }

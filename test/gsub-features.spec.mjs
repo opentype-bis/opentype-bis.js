@@ -1,6 +1,7 @@
 import assert from 'assert';
 import { parse } from '../src/opentype-bis.mjs';
 import { readFileSync } from 'fs';
+import FeatureQuery from '../src/features/featureQuery.mjs';
 
 const loadSync = path => parse(readFileSync(path));
 
@@ -152,6 +153,62 @@ describe('gsub features', function() {
             const latnEntry = updated.find(f => f.script === 'latn');
             assert.ok(latnEntry.tags.includes('liga'));
             assert.ok(latnEntry.tags.includes('smcp'));
+        });
+    });
+
+    describe('GSUB feature variations', function () {
+        const fonts = {
+            changa: loadSync('./test/fonts/Changa-VariableFont_wght.ttf'),
+            rvrnCff2: loadSync('./test/fonts/TestRVRN-CFF2.otf'),
+            italSwitch: loadSync('./test/fonts/TestItalicSwitch.ttf')
+        };
+        const names = (font, s, variation) =>
+            font.stringToGlyphs(s, { features: {}, variation }).map((g) => g.name);
+
+        beforeEach(function () {
+            for (const font of Object.values(fonts)) font.variation.activateDefaultVariation();
+        });
+
+        it('applies rvrn substitutions above the condition threshold (avar-mapped)', function () {
+            assert.deepEqual(names(fonts.changa, '$', { wght: 200 }), ['dollar']);
+            assert.deepEqual(names(fonts.changa, '$', { wght: 550 }), ['dollar']);
+            assert.deepEqual(names(fonts.changa, '$', { wght: 600 }), ['dollar.BRACKET.140']);
+            assert.deepEqual(names(fonts.changa, 'Ø', { wght: 800 }), ['Oslash.BRACKET.140']);
+        });
+
+        it('uses the font-level variation when no option is given', function () {
+            fonts.changa.variation.set({ wght: 800 });
+            assert.deepEqual(fonts.changa.stringToGlyphs('$').map((g) => g.name), ['dollar.BRACKET.140']);
+        });
+
+        it('substitutes non-rvrn features (Arabic medi/fina)', function () {
+            const text = '\u062A\u0647\u0649'; // teh heh alefMaksura
+            assert.deepEqual(names(fonts.rvrnCff2, text, { opsz: 10 }).sort(),
+                ['alefMaksura-ar.rvrn.fina', 'heh-ar.rvrn.medi', 'teh-ar.init']);
+            assert.deepEqual(names(fonts.rvrnCff2, text, { opsz: 50 }).sort(),
+                ['alefMaksura-ar.fina', 'heh-ar.medi', 'teh-ar.init']);
+        });
+
+        it('switches on a non-wght axis', function () {
+            assert.deepEqual(names(fonts.italSwitch, 'a', { ital: 0 }), ['a']);
+            assert.deepEqual(names(fonts.italSwitch, 'a', { ital: 1 }), ['a.ital']);
+        });
+
+        it('selects only the first matching record', function () {
+            // Hand-built: two records both match, only the second substitutes feature 0
+            const query = new FeatureQuery(fonts.changa);
+            const gsub = fonts.changa.tables.gsub;
+            const saved = gsub.variations;
+            gsub.variations = [
+                { conditionSet: [], featureTable: { majorVersion: 1, minorVersion: 0, substitutions: [] } },
+                {  conditionSet: [], featureTable: { majorVersion: 1, minorVersion: 0, substitutions: [{ featureIndex: 0, alternateFeature: {} }] } }
+            ];
+            try {
+                query.setVariation([0]);
+                assert.equal(query.featureSubstitutions.size, 0);
+            } finally {
+                gsub.variations = saved;
+            }
         });
     });
 });
