@@ -1200,14 +1200,24 @@ export class Font {
     /**
      * @typedef FontMetrics
      * @property {Number} ascender
-     * @property {Number} descender
-     * @property {Number} lineGap
-     * @property {Number | undefined} xHeight
      * @property {Number | undefined} capHeight
+     * @property {Number} descender
+     * @property {Number | undefined} hCaretOffset
+     * @property {Number | undefined} hCaretSlopeRise
+     * @property {Number | undefined} hCaretSlopeRun
+     * @property {Number} lineGap
      * @property {Number | undefined} underlinePosition
      * @property {Number | undefined} underlineThickness
+     * @property {Number | undefined} xHeight
      * @property {Number | undefined} yStrikeoutPosition
      * @property {Number | undefined} yStrikeoutSize
+     * @property {Number | undefined} ySubscriptXOffset
+     * @property {Number | undefined} ySubscriptYOffset
+     * @property {Number | undefined} ySubscriptYSize
+     * @property {Number | undefined} ySuperscriptXOffset
+     * @property {Number | undefined} ySuperscriptXSize
+     * @property {Number | undefined} ySuperscriptYOffset
+     * @property {Number | undefined} ySuperscriptYSize
      */
 
     /**
@@ -1238,6 +1248,19 @@ export class Font {
             yStrikeoutPosition,
             yStrikeoutSize;
 
+        // Horizontal caret
+        let hCaretOffset, hCaretSlopeRise, hCaretSlopeRun;
+
+        // Subscript/superscript positions
+        let ySubscriptXSize,
+            ySubscriptYSize,
+            ySubscriptXOffset,
+            ySubscriptYOffset,
+            ySuperscriptXSize,
+            ySuperscriptYSize,
+            ySuperscriptXOffset,
+            ySuperscriptYOffset;
+
         if (os2) {
             if (os2.version >= 2) {
                 xHeight = os2.sxHeight;
@@ -1245,6 +1268,14 @@ export class Font {
             }
             yStrikeoutSize = os2.yStrikeoutSize;
             yStrikeoutPosition = os2.yStrikeoutPosition;
+            ySubscriptXSize = os2.ySubscriptXSize;
+            ySubscriptYSize = os2.ySubscriptYSize;
+            ySubscriptXOffset = os2.ySubscriptXOffset;
+            ySubscriptYOffset = os2.ySubscriptYOffset;
+            ySuperscriptXSize = os2.ySuperscriptXSize;
+            ySuperscriptYSize = os2.ySuperscriptYSize;
+            ySuperscriptXOffset = os2.ySuperscriptXOffset;
+            ySuperscriptYOffset = os2.ySuperscriptYOffset;
         }
 
         if (post) {
@@ -1265,6 +1296,12 @@ export class Font {
             ascender = this.ascender;
             descender = this.descender;
             lineGap = this.lineGap;
+        }
+
+        if (hhea) {
+            hCaretOffset = hhea.caretOffset;
+            hCaretSlopeRise = hhea.caretSlopeRise;
+            hCaretSlopeRun = hhea.caretSlopeRun;
         }
 
         const coords = options.variation;
@@ -1315,18 +1352,59 @@ export class Font {
             if (capHeight !== undefined) {
                 capHeight = applyDelta('cpht', capHeight);
             }
+            if (hCaretOffset !== undefined) {
+                hCaretOffset = applyDelta('hcof', hCaretOffset);
+            }
+            if (hCaretSlopeRise !== undefined) {
+                hCaretSlopeRise = applyDelta('hcrs', hCaretSlopeRise);
+            }
+            if (hCaretSlopeRun !== undefined) {
+                hCaretSlopeRun = applyDelta('hcrn', hCaretSlopeRun);
+            }
+            if (ySubscriptXSize !== undefined) {
+                ySubscriptXSize = applyDelta('sbxs', ySubscriptXSize);
+            }
+            if (ySubscriptYSize !== undefined) {
+                ySubscriptYSize = applyDelta('sbys', ySubscriptYSize);
+            }
+            if (ySubscriptXOffset !== undefined) {
+                ySubscriptXOffset = applyDelta('sbxo', ySubscriptXOffset);
+            }
+            if (ySuperscriptXSize !== undefined) {
+                ySuperscriptXSize = applyDelta('spxs', ySuperscriptXSize);
+            }
+            if (ySuperscriptYSize !== undefined) {
+                ySuperscriptYSize = applyDelta('spys', ySuperscriptYSize);
+            }
+            if (ySuperscriptXOffset !== undefined) {
+                ySuperscriptXOffset = applyDelta('spxo', ySuperscriptXOffset);
+            }
+            if (ySuperscriptYOffset !== undefined) {
+                ySuperscriptYOffset = applyDelta('spyo', ySuperscriptYOffset);
+            }
         }
 
         return {
             ascender,
+            capHeight,
             descender,
+            hCaretOffset,
+            hCaretSlopeRise,
+            hCaretSlopeRun,
             lineGap,
             underlinePosition,
             underlineThickness,
             xHeight,
-            capHeight,
             yStrikeoutPosition,
-            yStrikeoutSize
+            yStrikeoutSize,
+            ySubscriptXOffset,
+            ySubscriptXSize,
+            ySubscriptYOffset,
+            ySubscriptYSize,
+            ySuperscriptXOffset,
+            ySuperscriptXSize,
+            ySuperscriptYOffset,
+            ySuperscriptYSize
         };
     }
 }

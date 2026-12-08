@@ -37,10 +37,26 @@ describe('font.mjs', function() {
                     sCapHeight: 55,
                     yStrikeoutSize: 3,
                     yStrikeoutPosition: 20,
+                    ySuperscriptXSize: 40,
+                    ySuperscriptYSize: 40,
+                    ySuperscriptXOffset: 30,
+                    ySuperscriptYOffset: 30,
+                    ySubscriptXSize: 40,
+                    ySubscriptYSize: 40,
+                    ySubscriptXOffset: 10,
+                    ySubscriptYOffset: 10,
                 },
                 post: {
                     underlinePosition: -3,
-                    underlineThickness: 2
+                    underlineThickness: 2,
+                },
+                hhea: {
+                    ascender: 800,
+                    descender: 0,
+                    lineGap: 0,
+                    caretOffset: 0,
+                    caretSlopeRun: 0,
+                    caretSlopeRise: 800
                 }},
             glyphs: glyphs
         });
@@ -208,12 +224,23 @@ describe('font.mjs', function() {
                 ascender: 800,
                 capHeight: 55,
                 descender: 0,
+                hCaretOffset: 0,
+                hCaretSlopeRise: 800,
+                hCaretSlopeRun: 0,
                 lineGap: 0,
                 underlinePosition: -3,
                 underlineThickness: 2,
                 xHeight: 34,
                 yStrikeoutPosition: 20,
                 yStrikeoutSize: 3,
+                ySubscriptXOffset: 10,
+                ySubscriptXSize: 40,
+                ySubscriptYOffset: 10,
+                ySubscriptYSize: 40,
+                ySuperscriptXOffset: 30,
+                ySuperscriptXSize: 40,
+                ySuperscriptYOffset: 30,
+                ySuperscriptYSize: 40,
             });
         })
 
@@ -240,6 +267,32 @@ describe('font.mjs', function() {
             assert.equal(fira.getMetrics().ascender, 785);
             assert.equal(fira.tables.hhea.ascender, 1050);
         });
+
+        it('returns default font metrics for a real font', function() {
+            const metrics = fira.getMetrics();
+            assert.deepEqual(metrics, {
+                ascender: 785,
+                capHeight: 691,
+                descender: -215,
+                hCaretOffset: 0,
+                hCaretSlopeRise: 1,
+                hCaretSlopeRun: 0,
+                lineGap: 200,
+                underlinePosition: -75,
+                underlineThickness: 50,
+                xHeight: 529,
+                yStrikeoutPosition: 316,
+                yStrikeoutSize: 50,
+                ySubscriptXOffset: 0,
+                ySubscriptXSize: 650,
+                ySubscriptYOffset: 75,
+                ySubscriptYSize: 600,
+                ySuperscriptXOffset: 0,
+                ySuperscriptXSize: 650,
+                ySuperscriptYOffset: 350,
+                ySuperscriptYSize: 600
+            });
+        })
     })
 });
 
