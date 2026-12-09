@@ -76,26 +76,6 @@ function singleSubstitutionFormat2(glyphIndex, subtable) {
 }
 
 /**
- * Lookup a list of coverage tables
- * @param {any} coverageList a list of coverage tables
- * @param {ContextParams} contextParams context params to lookup
- */
-function lookupCoverageList(coverageList, contextParams) {
-    let lookupList = [];
-    for (let i = 0; i < coverageList.length; i++) {
-        const coverage = coverageList[i];
-        let glyphIndex = contextParams.current;
-        glyphIndex = Array.isArray(glyphIndex) ? glyphIndex[0] : glyphIndex;
-        const lookupIndex = lookupCoverage(glyphIndex, coverage);
-        if (lookupIndex !== -1) {
-            lookupList.push(lookupIndex);
-        }
-    }
-    if (lookupList.length !== coverageList.length) return -1;
-    return lookupList;
-}
-
-/**
  * Prepare backtrack context by reversing and skipping tashkeel
  * @param {ContextParams} contextParams context params
  * @returns {Array} prepared backtrack context
@@ -151,78 +131,6 @@ function matchSequence(context, expected, getValue = (item) => item) {
 function getCurrentGlyphIndex(contextParams) {
     let glyphIndex = contextParams.current;
     return Array.isArray(glyphIndex) ? glyphIndex[0] : glyphIndex;
-}
-
-/**
- * Apply lookup records and return substitutions (shared by all chaining formats)
- * @param {Array} lookupRecords the lookup records to apply
- * @param {number} glyphIndex the current glyph index
- * @param {ContextParams} contextParams context params
- * @param {Object.<string, any>} options optional handlers
- * @returns {Array} substitutions
- */
-function applyLookupRecords(
-    lookupRecords,
-    glyphIndex,
-    contextParams,
-    options = {}
-) {
-    const getTargets =
-        options.getTargets ||
-        ((lookupRecord, glyphIndex, contextParams) => {
-            const seqIndex = lookupRecord.sequenceIndex;
-            const targetGlyph =
-                seqIndex === 0
-                    ? glyphIndex
-                    : contextParams.lookahead[seqIndex - 1];
-            return [targetGlyph];
-        });
-    const allowedTypes = options.allowedTypes || ['11', '12', '21'];
-    const substitutions = [];
-    for (let i = 0; i < lookupRecords.length; i++) {
-        const lookupRecord = lookupRecords[i];
-        const lookupListIndex = lookupRecord.lookupListIndex;
-        const lookupTable = this.getLookupByIndex(lookupListIndex);
-
-        for (let s = 0; s < lookupTable.subtables.length; s++) {
-            let lookupSubtable = lookupTable.subtables[s];
-            let lookup;
-            let substitutionType = this.getSubstitutionType(
-                lookupTable,
-                lookupSubtable
-            );
-
-            if (substitutionType === '71') {
-                // Extension subtable
-                substitutionType = this.getSubstitutionType(
-                    lookupSubtable,
-                    lookupSubtable.extension
-                );
-                lookup = this.getLookupMethod(
-                    lookupSubtable,
-                    lookupSubtable.extension
-                );
-                lookupSubtable = lookupSubtable.extension;
-            } else {
-                lookup = this.getLookupMethod(lookupTable, lookupSubtable);
-            }
-
-            if (allowedTypes.indexOf(substitutionType) === -1) {
-                throw new Error(
-                    `Substitution type ${substitutionType} is not supported in chaining substitution`
-                );
-            }
-
-            const targets = getTargets(lookupRecord, glyphIndex, contextParams);
-            if (!targets || !targets.length) continue;
-
-            for (let t = 0; t < targets.length; t++) {
-                const substitution = lookup(targets[t]);
-                if (substitution) substitutions.push(substitution);
-            }
-        }
-    }
-    return substitutions;
 }
 
 /**
@@ -385,63 +293,47 @@ function chainingSubstitutionFormat2(contextParams, subtable) {
 }
 
 /**
- * Handle chaining context substitution - format 3
+ * Check a glyph sequence against a list of coverage tables, one per position
+ * @param {Array<number>} glyphs glyph indexes, in the order of the coverages
+ * @param {Array} coverages coverage tables
+ * @returns {boolean} true if every coverage covers the glyph at its position
+ */
+function matchCoverages(glyphs, coverages) {
+    if (glyphs.length < coverages.length) return false;
+    for (let i = 0; i < coverages.length; i++) {
+        if (lookupCoverage(glyphs[i], coverages[i]) === -1) return false;
+    }
+    return true;
+}
+
+/**
+ * Handle chaining context substitution - format 3 (coverage-based)
  * @param {ContextParams} contextParams context params to lookup
- * @param {any} subtable
+ * @param {Object.<string, any>} subtable the subtable containing coverages
  */
 function chainingSubstitutionFormat3(contextParams, subtable) {
-    const lookupsCount =
-        subtable.inputCoverage.length +
-        subtable.lookaheadCoverage.length +
-        subtable.backtrackCoverage.length;
-    if (contextParams.context.length < lookupsCount) return [];
-    // INPUT LOOKUP //
-    let inputLookups = lookupCoverageList(
-        subtable.inputCoverage,
-        contextParams
-    );
-    if (inputLookups === -1) return [];
-    // LOOKAHEAD LOOKUP //
-    const lookaheadOffset = subtable.inputCoverage.length - 1;
-    if (contextParams.lookahead.length < subtable.lookaheadCoverage.length)
-        return [];
+    // INPUT: each coverage against the glyph at its own position
+    const inputCount = subtable.inputCoverage.length;
+    const inputSequence = [];
+    for (let i = 0; i < inputCount; i++) {
+        inputSequence.push(contextParams.get(i));
+    }
+    if (!matchCoverages(inputSequence, subtable.inputCoverage)) return [];
+    // LOOKAHEAD: the glyphs after the input sequence
     const lookaheadContext = prepareLookaheadContext(
         contextParams,
-        lookaheadOffset
+        inputCount - 1
     );
-    const lookaheadParams = new ContextParams(lookaheadContext, 0);
-    let lookaheadLookups = lookupCoverageList(
-        subtable.lookaheadCoverage,
-        lookaheadParams
-    );
-    // BACKTRACK LOOKUP //
+    if (!matchCoverages(lookaheadContext, subtable.lookaheadCoverage))
+        return [];
+    // BACKTRACK: listed starting from the glyph closest to the input
     const backtrackContext = prepareBacktrackContext(contextParams);
-    if (backtrackContext.length < subtable.backtrackCoverage.length) return [];
-    const backtrackParams = new ContextParams(backtrackContext, 0);
-    let backtrackLookups = lookupCoverageList(
-        subtable.backtrackCoverage,
-        backtrackParams
-    );
-    const contextRulesMatch =
-        inputLookups.length === subtable.inputCoverage.length &&
-        lookaheadLookups.length === subtable.lookaheadCoverage.length &&
-        backtrackLookups.length === subtable.backtrackCoverage.length;
-    if (!contextRulesMatch) return [];
-    return applyLookupRecords.call(
+    if (!matchCoverages(backtrackContext, subtable.backtrackCoverage))
+        return [];
+    return applyContextLookupRecords.call(
         this,
         subtable.lookupRecords,
-        null,
-        contextParams,
-        {
-            allowedTypes: ['11', '12', '21'],
-            getTargets: () => {
-                let targets = [];
-                for (let n = 0; n < inputLookups.length; n++) {
-                    targets.push(contextParams.get(n));
-                }
-                return targets;
-            }
-        }
+        inputSequence
     );
 }
 
