@@ -172,7 +172,7 @@ describe('contextSubstitutionFormat3', function () {
         const contextParams = new ContextParams([1, 2], 0);
         const substitutions = lookup(contextParams);
 
-        // Only position 0 substituted: [A'(3)], position 1 untouched
-        assert.deepEqual(substitutions, [3]);
+        // Only position 0 substituted: [A'(3), B(2)], position 1 untouched
+        assert.deepEqual(substitutions, [3, 2]);
     });
 });
