@@ -31,8 +31,12 @@ function multipleSubstitutionFormat1(action, tokens, index) {
 }
 
 /**
- * Apply chaining context substitution format 3
- * @param {Array} substitutions substitutions
+ * Apply a (chaining) context substitution, any format.
+ * `action.substitution` is the rule's whole input sequence with the nested
+ * substitutions applied in place, so element i goes to token index + i.
+ * Positions the rule left unchanged are skipped, so a token holding a
+ * multiple-substitution result keeps its full glyph sequence.
+ * @param {SubstitutionAction} action substitution action
  * @param {any} tokens a list of tokens
  * @param {number} index token index
  */
@@ -40,6 +44,10 @@ function chainingSubstitutionFormat3(action, tokens, index) {
     for (let i = 0; i < action.substitution.length; i++) {
         const subst = action.substitution[i];
         const token = tokens[index + i];
+        if (!token) break;
+        const value = token.activeState?.value;
+        const glyph = Array.isArray(value) ? value[0] : value;
+        if (subst === glyph) continue;
         if (Array.isArray(subst)) {
             if (subst.length) {
                 // Store the full multi-glyph sequence on the token so all
