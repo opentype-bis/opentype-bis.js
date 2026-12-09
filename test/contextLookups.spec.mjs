@@ -13,6 +13,8 @@ import { ContextParams } from '../src/tokenizer.mjs';
  * Lookup 1 (6.1): backtrack d, input a b, lookahead c; lookup 0 at sequence index 1
  * Lookup 2 (6.2): backtrack {e}, input {a} {b}, lookahead {c}; lookup 0 at sequence index 1
  * Lookup 3 (5.2): input {a} {b} {c}; lookup 0 at sequence index 2
+ * Lookup 4 (6.3): backtrack {d}, input {a} {b}, lookahead {c}; lookup 0 at sequence index 1
+ * Lookup 5 (6.3): input {a, b} {a, b}; lookup 0 at sequence index 1
  *
  * Every rule substitutes an input glyph after the first one, so the tests check
  * that the substitution lands on the right position.
@@ -103,6 +105,28 @@ function buildContextFont(ccmpLookup) {
                         lookupRecords: [{ sequenceIndex: 2, lookupListIndex: 0 }]
                     }]]
                 }]
+            },
+            {
+                lookupType: 6,
+                lookupFlag: 0,
+                subtables: [{
+                    substFormat: 3,
+                    backtrackCoverage: [{ format: 1, glyphs: [4] }],
+                    inputCoverage: [{ format: 1, glyphs: [1] }, { format: 1, glyphs: [2] }],
+                    lookaheadCoverage: [{ format: 1, glyphs: [3] }],
+                    lookupRecords: [{ sequenceIndex: 1, lookupListIndex: 0 }]
+                }]
+            },
+            {
+                lookupType: 6,
+                lookupFlag: 0,
+                subtables: [{
+                    substFormat: 3,
+                    backtrackCoverage: [],
+                    inputCoverage: [{ format: 1, glyphs: [1, 2] }, { format: 1, glyphs: [1, 2] }],
+                    lookaheadCoverage: [],
+                    lookupRecords: [{ sequenceIndex: 1, lookupListIndex: 0 }]
+                }]
             }
         ]
     };
@@ -172,5 +196,44 @@ describe('context and chaining context substitution formats 1 and 2', function (
         const font52 = buildContextFont(3);
         assert.deepEqual(font52.stringToGlyphIndexes('abc'), [1, 2, 8]);
         assert.deepEqual(font52.stringToGlyphIndexes('abd'), [1, 2, 4]);
+    });
+});
+
+describe('chaining context substitution format 3', function () {
+    let query;
+
+    beforeEach(function () {
+        query = new FeatureQuery(buildContextFont(4));
+    });
+
+    function getLookup(lookupIndex) {
+        const lookupTable = query.getLookupByIndex(lookupIndex);
+        const subtable = query.getLookupSubtables(lookupTable)[0];
+        assert.equal(query.getSubstitutionType(lookupTable, subtable), '63');
+        return query.getLookupMethod(lookupTable, subtable);
+    }
+
+    it('should match each input coverage against the glyph at its own position', function () {
+        const lookup = getLookup(4);
+        // d a b c: backtrack {d}, input {a} {b}, lookahead {c} -> b becomes b.alt
+        assert.deepEqual(lookup(new ContextParams([4, 1, 2, 3], 1)), [1, 7]);
+        // d a a c: second input glyph is not covered by {b}
+        assert.deepEqual(lookup(new ContextParams([4, 1, 1, 3], 1)), []);
+        // d a b d: lookahead is not covered by {c}
+        assert.deepEqual(lookup(new ContextParams([4, 1, 2, 4], 1)), []);
+        // e a b c: backtrack is not covered by {d}
+        assert.deepEqual(lookup(new ContextParams([5, 1, 2, 3], 1)), []);
+    });
+
+    it('should apply a lookup record only at its sequence index', function () {
+        const lookup = getLookup(5);
+        // a b: input {a, b} {a, b}, record at 1 -> only b becomes b.alt
+        assert.deepEqual(lookup(new ContextParams([4, 1, 2, 3], 1)), [1, 7]);
+    });
+
+    it('should apply format 3 to text through ccmp', function () {
+        assert.deepEqual(buildContextFont(4).stringToGlyphIndexes('dabc'), [4, 1, 7, 3]);
+        assert.deepEqual(buildContextFont(4).stringToGlyphIndexes('daac'), [4, 1, 1, 3]);
+        assert.deepEqual(buildContextFont(5).stringToGlyphIndexes('dabc'), [4, 1, 7, 3]);
     });
 });
