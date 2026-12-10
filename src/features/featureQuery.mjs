@@ -149,6 +149,7 @@ const NESTED_SUBSTITUTION_TYPES = ['11', '12', '21'];
  *
  * Within a nested lookup, the first subtable that applies to the glyph wins.
  *
+ * @this FeatureQuery
  * @param {Array} lookupRecords the rule's sequence lookup records
  * @param {Array<number>} inputSequence glyph indexes of the matched input sequence
  * @returns {Array} the input sequence with the nested substitutions applied
@@ -197,6 +198,7 @@ function applyContextLookupRecords(lookupRecords, inputSequence) {
 
 /**
  * Handle chaining context substitution - format 1 (glyph-based)
+ * @this FeatureQuery
  * @param {ContextParams} contextParams context params to lookup
  * @param {Object.<string, any>} subtable the subtable containing chain rule sets
  */
@@ -238,6 +240,7 @@ function chainingSubstitutionFormat1(contextParams, subtable) {
 
 /**
  * Handle chaining context substitution - format 2 (class-based)
+ * @this FeatureQuery
  * @param {ContextParams} contextParams context params to lookup
  * @param {Object.<string, any>} subtable the subtable containing class definitions
  */
@@ -308,6 +311,7 @@ function matchCoverages(glyphs, coverages) {
 
 /**
  * Handle chaining context substitution - format 3 (coverage-based)
+ * @this FeatureQuery
  * @param {ContextParams} contextParams context params to lookup
  * @param {Object.<string, any>} subtable the subtable containing coverages
  */
@@ -364,6 +368,7 @@ function ligatureSubstitutionFormat1(contextParams, subtable) {
 
 /**
  * Handle context substitution - format 1 (glyph-based)
+ * @this FeatureQuery
  * @param {ContextParams} contextParams context params to lookup
  * @param {Object.<string, any>} subtable the subtable containing rule sets
  */
@@ -393,6 +398,7 @@ function contextSubstitutionFormat1(contextParams, subtable) {
 
 /**
  * Handle context substitution - format 2 (class-based)
+ * @this FeatureQuery
  * @param {ContextParams} contextParams context params to lookup
  * @param {Object.<string, any>} subtable the subtable containing class definitions
  */
@@ -428,6 +434,7 @@ function contextSubstitutionFormat2(contextParams, subtable) {
 
 /**
  * Handle context substitution - format 3 (coverage-based)
+ * @this FeatureQuery
  * @param {ContextParams} contextParams context params to lookup
  * @param {Object.<string, any>} subtable the subtable containing coverages
  */
