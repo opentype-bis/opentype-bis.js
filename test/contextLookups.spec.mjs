@@ -237,3 +237,72 @@ describe('chaining context substitution format 3', function () {
         assert.deepEqual(buildContextFont(5).stringToGlyphIndexes('dabc'), [4, 1, 7, 3]);
     });
 });
+
+describe('cursor advancement after a context rule matches', function () {
+    /**
+     * Glyphs: 0 .notdef, 1 a, 2 a.alt
+     * Lookup 0: single substitution a -> a.alt
+     * Lookup 1 (6.3, in ccmp): input {a} {a}; lookup 0 at sequence index 0
+     */
+    function buildFont() {
+        const names = ['.notdef', 'a', 'a.alt'];
+        const glyphs = names.map((name, i) => new Glyph({
+            name,
+            unicode: i === 1 ? 97 : undefined,
+            advanceWidth: 500,
+            path: new Path()
+        }));
+        const font = new Font({
+            familyName: 'ContextAdvanceTest',
+            styleName: 'Regular',
+            unitsPerEm: 1000,
+            ascender: 800,
+            descender: -200,
+            glyphs
+        });
+        const langSys = { reserved: 0, reqFeatureIndex: 0xffff, featureIndexes: [0] };
+        font.tables.gsub = {
+            version: 1,
+            scripts: [
+                { tag: 'DFLT', script: { defaultLangSys: langSys, langSysRecords: [] } },
+                { tag: 'latn', script: { defaultLangSys: langSys, langSysRecords: [] } }
+            ],
+            features: [
+                { tag: 'ccmp', feature: { featureParams: 0, lookupListIndexes: [1] } }
+            ],
+            lookups: [
+                {
+                    lookupType: 1,
+                    lookupFlag: 0,
+                    subtables: [{
+                        substFormat: 2,
+                        coverage: { format: 1, glyphs: [1] },
+                        substitute: [2]
+                    }]
+                },
+                {
+                    lookupType: 6,
+                    lookupFlag: 0,
+                    subtables: [{
+                        substFormat: 3,
+                        backtrackCoverage: [],
+                        inputCoverage: [{ format: 1, glyphs: [1] }, { format: 1, glyphs: [1] }],
+                        lookaheadCoverage: [],
+                        lookupRecords: [{ sequenceIndex: 0, lookupListIndex: 0 }]
+                    }]
+                }
+            ]
+        };
+        return font;
+    }
+
+    it('should resume after the matched input sequence, not at the next glyph', function () {
+        const font = buildFont();
+        // a a | a: the second a is part of the first match, so it does not start one.
+        assert.deepEqual(font.stringToGlyphIndexes('aaa'), [2, 1, 1]);
+        // a a | a a: two separate matches.
+        assert.deepEqual(font.stringToGlyphIndexes('aaaa'), [2, 1, 2, 1]);
+        // the input runs to the end of the text
+        assert.deepEqual(font.stringToGlyphIndexes('aa'), [2, 1]);
+    });
+});

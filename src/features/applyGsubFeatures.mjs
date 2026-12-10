@@ -24,6 +24,11 @@ import { ContextParams } from '../tokenizer.mjs';
 import applySubstitution from './applySubstitution.mjs';
 
 /**
+ * Substitution ids of context (5.x) and chaining context (6.x) lookups.
+ */
+const CONTEXT_SUBSTITUTIONS = new Set([51, 52, 53, 61, 62, 63]);
+
+/**
  * Glyph ids used for lookup matching. A token holding a multiple-substitution
  * result (an array of glyph ids) matches on its first glyph; getTextGlyphs
  * still expands the whole sequence for output.
@@ -66,12 +71,23 @@ function applyLookup(query, lookupTable, tag, tokens, isEligible) {
         );
         if (!action) continue;
         const current = run[i];
+        // A (chaining) context rule's action holds its whole input sequence.
+        // Like HarfBuzz, resume after the matched input, so glyphs inside it
+        // are not tried again as the start of the same lookup.
+        const resumeAt = CONTEXT_SUBSTITUTIONS.has(action.id)
+            ? run[i + action.substitution.length] || null
+            : undefined;
         applySubstitution(action, run, i);
         // A ligature deletes the tokens after `i`, and a chaining rule can
         // replace tokens on either side, so rebuild the run and its context
         // before matching the next position.
         run = liveTokens(run);
         context = glyphContext(run);
+        if (resumeAt !== undefined) {
+            // null: the input ran to the end of the run.
+            i = (resumeAt ? run.indexOf(resumeAt) : run.length) - 1;
+            continue;
+        }
         // If the current token itself was deleted, its successor has moved into
         // slot `i` and has not been visited yet.
         if (current.state.deleted) i--;
