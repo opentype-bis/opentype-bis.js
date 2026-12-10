@@ -185,7 +185,9 @@ describe('featureQuery.mjs', function() {
             const lookup = query.sub5.getLookupMethod(featureLookups[0], lookupSubtables[0]);
             let contextParams = new ContextParams([1, 88, 1], 0);
             const substitutions = lookup(contextParams);
-            assert.deepEqual(substitutions, [85, 88, 85]);
+            // The nested lookup is single substitution format 1 with deltaGlyphId 85,
+            // so space (1) becomes 1 + 85 = 86 (uni2009).
+            assert.deepEqual(substitutions, [86, 88, 86]);
         });
         it('should parse multiple glyphs -ligature substitution format 3 (53)', function () {
             const feature = query.sub5.getFeature({tag: 'ccmp', script: 'DFLT'});
@@ -251,7 +253,7 @@ describe('featureQuery.mjs', function() {
             const lookup = featureQuery.getLookupMethod(contextLookupTable, contextSubtable);
             const contextParams = new ContextParams([10, 20], 0);
             const substitutions = lookup(contextParams);
-            assert.deepEqual(substitutions, [15]);
+            assert.deepEqual(substitutions, [15, 20]);
         });
         it('should route chaining context substitution format 2 (62) correctly', function () {
             // This test verifies that case '62' is registered in getLookupMethod switch
@@ -304,7 +306,7 @@ describe('featureQuery.mjs', function() {
             const lookup = featureQuery.getLookupMethod(chainingLookupTable, chainingSubtable);
             const contextParams = new ContextParams([1, 10, 20, 21, 30], 1);
             const substitutions = lookup(contextParams);
-            assert.deepEqual(substitutions, [11]);
+            assert.deepEqual(substitutions, [11, 20, 21]);
         });
         it('should apply chaining context substitution format 2 (62) using lookup records', function () {
             const singleSubtable = {
@@ -347,7 +349,7 @@ describe('featureQuery.mjs', function() {
             const lookup = featureQuery.getLookupMethod(chainingLookupTable, chainingSubtable);
             const contextParams = new ContextParams([1, 10, 20, 30], 1);
             const substitutions = lookup(contextParams);
-            assert.deepEqual(substitutions, [15]);
+            assert.deepEqual(substitutions, [15, 20]);
         });
     });
 });
