@@ -187,7 +187,6 @@ class Glyph {
             Object.getPrototypeOf(this),
             Object.getOwnPropertyDescriptors(this)
         );
-        //Object.assign(clone, this);
         if (partial) {
             const { path, ...rest } = partial;
             Object.assign(clone, rest);
@@ -229,7 +228,8 @@ class Glyph {
         x = x !== undefined ? x : 0;
         y = y !== undefined ? y : 0;
         fontSize = fontSize !== undefined ? fontSize : 72;
-        options = Object.assign({}, font && font.defaultRenderOptions, options);
+        options = { ...font?.defaultRenderOptions, ...options };
+
         let commands;
         let hPoints;
         let xScale = options.xScale;
@@ -293,7 +293,7 @@ class Glyph {
                             options.colorFormat || 'rgba'
                         );
                     }
-                    options = Object.assign({}, options, { fill: color });
+                    options = { ...options, fill: color };
                     p._layers.push(
                         layer.glyph.getPath(x, y, fontSize, options, font)
                     );
@@ -459,7 +459,7 @@ class Glyph {
      * @param  {Font} font - if hinting is to be used, or CPAL/COLR / variation needs to be rendered, the font
      */
     draw(ctx, x, y, fontSize, options, font) {
-        options = Object.assign({}, font && font.defaultRenderOptions, options);
+        options = { ...font?.defaultRenderOptions, ...options };
         const path = this.getPath(x, y, fontSize, options, font);
         path.draw(ctx);
     }
@@ -475,7 +475,7 @@ class Glyph {
      * @param  {Font=} font - used to get the default render options, may be needed for variable fonts in the future
      */
     drawPoints(ctx, x, y, fontSize, options, font) {
-        options = Object.assign({}, options);
+        options = { ...font?.defaultRenderOptions, ...options };
         if (options.drawLayers) {
             const layers = this.getLayers(font);
             if (layers && layers.length) {
@@ -592,7 +592,7 @@ class Glyph {
      * @see Path.toPathData
      */
     toPathData(options) {
-        options = Object.assign({}, options);
+        options ??= {};
         let usePath =
             this.points && options.pointsTransform
                 ? options.pointsTransform(this.points)

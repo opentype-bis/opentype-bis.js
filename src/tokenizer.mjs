@@ -71,9 +71,16 @@ class ContextParams {
         this.index = currentIndex;
         this.length = context.length;
         this.current = context[currentIndex];
-        this.backtrack = context.slice(0, currentIndex);
-        this.lookahead = context.slice(currentIndex + 1);
     }
+
+    get backtrack() {
+        return this.context.slice(0, this.index);
+    }
+
+    get lookahead() {
+        return this.context.slice(this.index + 1);
+    }
+
     /**
      * Sets context params current value index
      * @param {number} index context params current value index
@@ -81,8 +88,6 @@ class ContextParams {
     setCurrentIndex(index) {
         this.index = index;
         this.current = this.context[index];
-        this.backtrack = this.context.slice(0, index);
-        this.lookahead = this.context.slice(index + 1);
     }
 
     /**
@@ -93,28 +98,29 @@ class ContextParams {
      * @param {number} offset an offset from current value index
      */
     get(offset) {
-        switch (true) {
-            case offset === 0:
-                return this.current;
-            case offset < 0 && Math.abs(offset) <= this.backtrack.length:
-                return this.backtrack.slice(offset)[0];
-            case offset > 0 && offset <= this.lookahead.length:
-                return this.lookahead[offset - 1];
-            default:
-                return null;
-        }
+        if (
+            this.index + offset < 0 ||
+            this.index + offset > this.context.length - 1
+        )
+            return null;
+        return this.context[this.index + offset];
     }
 }
 
 class Event {
+    /**
+     * @type Array<function>
+     */
+    subscribers = [];
+
     /**
      * Create an event instance
      * @param {string} eventId event unique id
      */
     constructor(eventId) {
         this.eventId = eventId;
-        this.subscribers = [];
     }
+
     /**
      * Subscribe a handler to an event
      * @param {function} eventHandler an event handler function
@@ -123,13 +129,13 @@ class Event {
         if (typeof eventHandler === 'function') {
             return this.subscribers.push(eventHandler) - 1;
         } else {
-            return { FAIL: `invalid '${this.eventId}' event handler` };
+            throw new Error(`FAIL: invalid '${this.eventId}' event handler`);
         }
     }
 
     /**
      * Unsubscribe an event handler
-     * @param {string} subsId subscription id
+     * @param {number} subsId subscription id
      */
     unsubscribe(subsId) {
         this.subscribers.splice(subsId, 1);
@@ -148,12 +154,7 @@ function initializeCoreEvents(events) {
         'newToken',
         'contextStart',
         'contextEnd',
-        'insertToken',
-        'removeToken',
-        'removeRange',
-        'replaceToken',
         'replaceRange',
-        'composeRUD',
         'updateContextsRanges'
     ];
 
@@ -173,14 +174,7 @@ function initializeCoreEvents(events) {
             }
         }
     }
-    const requiresContextUpdate = [
-        'insertToken',
-        'removeToken',
-        'removeRange',
-        'replaceToken',
-        'replaceRange',
-        'composeRUD'
-    ];
+    const requiresContextUpdate = ['replaceRange'];
     for (let i = 0; i < requiresContextUpdate.length; i++) {
         const eventId = requiresContextUpdate[i];
         this.events[eventId].subscribe(this.updateContextsRanges);
@@ -210,28 +204,6 @@ class Tokenizer {
     }
 
     /**
-     * Compose and apply a list of operations (replace, update, delete)
-     * @param {array} RUDs replace, update and delete operations
-     * TODO: Perf. Optimization (lengthBefore === lengthAfter ? dispatch once)
-     */
-    composeRUD(RUDs) {
-        const silent = true;
-        const state = RUDs.map((RUD) =>
-            this[RUD[0]].apply(this, RUD.slice(1).concat(silent))
-        );
-        const hasFAILObject = (obj) =>
-            typeof obj === 'object' &&
-            Object.prototype.hasOwnProperty.call(obj, 'FAIL');
-        if (state.every(hasFAILObject)) {
-            return {
-                FAIL: "composeRUD: one or more operations hasn't completed successfully",
-                report: state.filter(hasFAILObject)
-            };
-        }
-        this.dispatch('composeRUD', [state.filter((op) => !hasFAILObject(op))]);
-    }
-
-    /**
      * Replace a range of tokens with a list of tokens
      * @param {number} startIndex range start index
      * @param {number} offset range offset
@@ -251,75 +223,10 @@ class Tokenizer {
                 [startIndex, offset].concat(tokens)
             );
             if (!silent)
-                this.dispatch('replaceToken', [startIndex, offset, tokens]);
+                this.dispatch('replaceRange', [startIndex, offset, tokens]);
             return [replaced, tokens];
         } else {
             return { FAIL: 'replaceRange: invalid tokens or startIndex.' };
-        }
-    }
-
-    /**
-     * Replace a token with another token
-     * @param {number} index token index
-     * @param {Token} token a token to replace
-     * @param {boolean} silent dispatch events and update context ranges
-     */
-    replaceToken(index, token, silent) {
-        if (
-            !isNaN(index) &&
-            this.inboundIndex(index) &&
-            token instanceof Token
-        ) {
-            const replaced = this.tokens.splice(index, 1, token);
-            if (!silent) this.dispatch('replaceToken', [index, token]);
-            return [replaced[0], token];
-        } else {
-            return { FAIL: 'replaceToken: invalid token or index.' };
-        }
-    }
-
-    /**
-     * Removes a range of tokens
-     * @param {number} startIndex range start index
-     * @param {number} offset range offset
-     * @param {boolean} silent dispatch events and update context ranges
-     */
-    removeRange(startIndex, offset, silent) {
-        offset = !isNaN(offset) ? offset : this.tokens.length;
-        const tokens = this.tokens.splice(startIndex, offset);
-        if (!silent) this.dispatch('removeRange', [tokens, startIndex, offset]);
-        return tokens;
-    }
-
-    /**
-     * Remove a token at a certain index
-     * @param {number} index token index
-     * @param {boolean} silent dispatch events and update context ranges
-     */
-    removeToken(index, silent) {
-        if (!isNaN(index) && this.inboundIndex(index)) {
-            const token = this.tokens.splice(index, 1);
-            if (!silent) this.dispatch('removeToken', [token, index]);
-            return token;
-        } else {
-            return { FAIL: 'removeToken: invalid token index.' };
-        }
-    }
-
-    /**
-     * Insert a list of tokens at a certain index
-     * @param {Array<Token>} tokens a list of tokens to insert
-     * @param {number} index insert the list of tokens at index
-     * @param {boolean} silent dispatch events and update context ranges
-     */
-    insertToken(tokens, index, silent) {
-        const tokenType = tokens.every((token) => token instanceof Token);
-        if (tokenType) {
-            this.tokens.splice.apply(this.tokens, [index, 0].concat(tokens));
-            if (!silent) this.dispatch('insertToken', [tokens, index]);
-            return tokens;
-        } else {
-            return { FAIL: 'insertToken: invalid token(s).' };
         }
     }
 
@@ -370,20 +277,6 @@ class Tokenizer {
     getContext(contextName) {
         let context = this.registeredContexts[contextName];
         return context ? context : null;
-    }
-
-    /**
-     * Subscribes a new event handler to an event
-     * @param {string} eventName event name to subscribe to
-     * @param {function} eventHandler a function to be invoked on event
-     */
-    on(eventName, eventHandler) {
-        const event = this.events[eventName];
-        if (event) {
-            return event.subscribe(eventHandler);
-        } else {
-            return null;
-        }
     }
 
     /**

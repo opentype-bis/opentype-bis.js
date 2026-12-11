@@ -10,3 +10,5 @@
 npm-debug.log
 /.reify-cache
 /experiments
+/profile.txt
+isolate-*.log
