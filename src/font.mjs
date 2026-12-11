@@ -573,11 +573,12 @@ export class Font {
      * lookups with the same coordinates do not incur any computational effort.
      *
      * @param {number} glyphIndex the index of the glyph to return
-     * @param  {GlyphRenderOptions=} options
+     * @param  {GlyphRenderOptions=} options optional render options, these are not
+     * merged with Font.defaultRenderOptions as other APIs do.
      * @return {Glyph}
      */
     glyphByIndex(glyphIndex, options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = options ?? this.defaultRenderOptions;
         let glyph = this._glyphs[glyphIndex] || this.glyphs.get(glyphIndex);
         if (!glyph) {
             // .notdef
@@ -681,6 +682,7 @@ export class Font {
      * @return {Glyph[]}
      */
     stringToGlyphs(s, options) {
+        options = { ...this.defaultRenderOptions, ...options };
         const indexes = this.stringToGlyphIndexes(s, options);
 
         let length = indexes.length;
@@ -783,7 +785,7 @@ export class Font {
         x = x !== undefined ? x : 0;
         y = y !== undefined ? y : 0;
         fontSize = fontSize !== undefined ? fontSize : 72;
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
         const fontScale = (1 / this.unitsPerEm) * fontSize;
         const glyphs = this.stringToGlyphs(text, options);
         let kerningLookups;
@@ -856,7 +858,7 @@ export class Font {
      * @return {Path}
      */
     getPath(text, x, y, fontSize, options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
         const fullPath = new Path();
         fullPath._layers = [];
         applyPaintType(this, fullPath);
@@ -904,7 +906,7 @@ export class Font {
      * @return {Path[]}
      */
     getPaths(text, x, y, fontSize, options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
         const glyphPaths = [];
         this.forEachGlyph(
             text,
@@ -943,7 +945,7 @@ export class Font {
      * @return advance width
      */
     getAdvanceWidth(text, fontSize, options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
         return this.forEachGlyph(text, 0, 0, fontSize, options, function () {});
     }
 
@@ -972,7 +974,7 @@ export class Font {
      * @param {GlyphRenderOptions=} options
      */
     drawPoints(ctx, text, x, y, fontSize, options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
         this.forEachGlyph(
             text,
             x,
@@ -998,7 +1000,7 @@ export class Font {
      * @param {GlyphRenderOptions=} options
      */
     drawMetrics(ctx, text, x, y, fontSize, options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
         this.forEachGlyph(
             text,
             x,
@@ -1230,7 +1232,7 @@ export class Font {
      * @returns {FontMetrics}
      */
     getMetrics(options) {
-        options = Object.assign({}, this.defaultRenderOptions, options);
+        options = { ...this.defaultRenderOptions, ...options };
 
         const os2 = this.tables.os2;
         const hhea = this.tables.hhea;

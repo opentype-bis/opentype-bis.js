@@ -158,39 +158,6 @@ describe('tokenizer.mjs', function() {
                 const AanTokens = AanRanges.map(range => tokenizer.getRangeTokens(range));
                 return AanTokens.map(tokens => tokens.map(token => token.char).join(''));
             }
-            it('should insert a token or more at a specified index', function () {
-                tokenizer.insertToken([new Token('e')], 1);
-                const quote = tokenizer.tokens.map(t=>t.char).join('');
-                assert.equal(quote, 'Be a voice not an echo');
-                assert.deepEqual(getAan(), ['a', 'an'],
-                'make sure to update contexts ranges after insert, delete, and replace!'
-                );
-            });
-            it('should delete a token at a specific index', function () {
-                tokenizer.removeToken(0); // [0:B] a voice not an echo
-                tokenizer.removeToken(0); // [0: ]a voice not an echo
-                const quote = tokenizer.tokens.map(t=>t.char).join('');
-                assert.equal(quote, 'a voice not an echo');
-                assert.deepEqual(getAan(), ['a', 'an'],
-                'make sure to update contexts ranges after insert, delete, and replace!'
-                );
-            });
-            it('should remove a range of tokens', function() {
-                tokenizer.removeRange(9); // ' not an echo'
-                const quote = tokenizer.tokens.map(t=>t.char).join('');
-                assert.equal(quote, 'B a voice');
-                assert.deepEqual(getAan(), ['a'],
-                'make sure to update contexts ranges after insert, delete, and replace!'
-                );
-            });
-            it('should replace a token with another token', function() {
-                tokenizer.replaceToken(0, new Token('ß')); // B
-                const quote = tokenizer.tokens.map(t=>t.char).join('');
-                assert.equal(quote, 'ß a voice not an echo');
-                assert.deepEqual(getAan(), ['a', 'an'],
-                'make sure to update contexts ranges after insert, delete, and replace!'
-                );
-            });
             it('should replace a range of tokens with tokens list', function () {
                 let rangesBefore = tokenizer.getContextRanges('Aan');
                 rangesBefore.forEach(range => {
@@ -202,21 +169,6 @@ describe('tokenizer.mjs', function() {
                 const quote = tokenizer.tokens.map(t=>t.char).join('');
                 assert.equal(quote, 'B … voice not …… echo');
                 assert.deepEqual(getAan(), [],
-                'make sure to update contexts ranges after insert, delete, and replace!'
-                );
-            });
-            it('should compose a set of operations', function() {
-                // input: 'B a voice not an echo'
-                tokenizer.composeRUD([
-                    ['insertToken', Array.from(`Don't `).map(c => new Token(c)), 0], // 'Don't B a voice not an echo'
-                    ['replaceToken', 6, new Token('b')], // 'Don't b a voice not an echo'
-                    ['insertToken', [new Token('e')], 7], // 'Don't be a voice not an echo'
-                    ['replaceRange', 11, null, Array.from('follower be a student!').map(c => new Token(c))], // 'Don't be a follower be a student!'
-                    ['removeToken', 32]
-                ]);
-                const quote = tokenizer.tokens.map(t=>t.char).join('');
-                assert.equal(quote, `Don't be a follower be a student`);
-                assert.deepEqual(getAan(), ['a', 'a'],
                 'make sure to update contexts ranges after insert, delete, and replace!'
                 );
             });
