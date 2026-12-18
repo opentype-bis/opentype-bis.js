@@ -797,6 +797,31 @@ subtableMakers[6] = function makeLookup6(subtable) {
     check.assert(false, 'lookup type 6 format must be 1, 2 or 3.');
 };
 
+// https://learn.microsoft.com/en-us/typography/opentype/spec/gsub#lookup-type-7-extension-substitution
+// The wrapped subtable is reached through an Offset32, relative to this subtable.
+// Note: encode.TABLE still writes the wrapped data straight after this subtable,
+// so this doesn't let a GSUB table grow past the 16-bit offset limit.
+subtableMakers[7] = function makeLookup7(subtable) {
+    const extensionMaker = subtableMakers[subtable.lookupType];
+    check.assert(
+        subtable.lookupType !== 7 && !!extensionMaker,
+        'Unable to write GSUB extension of lookup type ' + subtable.lookupType
+    );
+    return new table.Table('extensionSubstTable', [
+        { name: 'substFormat', type: 'USHORT', value: 1 },
+        {
+            name: 'extensionLookupType',
+            type: 'USHORT',
+            value: subtable.lookupType
+        },
+        {
+            name: 'extension',
+            type: 'TABLE32',
+            value: extensionMaker(subtable.extension)
+        }
+    ]);
+};
+
 function makeGsubTable(gsub) {
     return new table.Table('GSUB', [
         { name: 'version', type: 'ULONG', value: 0x10000 },

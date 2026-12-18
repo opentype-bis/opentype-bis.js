@@ -457,23 +457,21 @@ class Parser {
             valueRecord.yAdvance = this.parseShort();
         }
 
-        // Device table (non-variable font) / VariationIndex table (variable font) not supported
-        // https://docs.microsoft.com/fr-fr/typography/opentype/spec/chapter2#devVarIdxTbls
-        if (valueFormat & 0x0010) {
-            valueRecord.xPlaDevice = undefined;
-            this.parseShort();
-        }
-        if (valueFormat & 0x0020) {
-            valueRecord.yPlaDevice = undefined;
-            this.parseShort();
-        }
-        if (valueFormat & 0x0040) {
-            valueRecord.xAdvDevice = undefined;
-            this.parseShort();
-        }
-        if (valueFormat & 0x0080) {
-            valueRecord.yAdvDevice = undefined;
-            this.parseShort();
+        // Offsets to Device or VariationIndex tables, relative to this.offset: the
+        // start of the table holding the value record (the SinglePos or
+        // PairPosFormat2 subtable, or the PairSet table in PairPosFormat1).
+        // A NULL offset leaves the field out.
+        // https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#value-record
+        for (const [flag, name] of [
+            [0x0010, 'xPlaDevice'],
+            [0x0020, 'yPlaDevice'],
+            [0x0040, 'xAdvDevice'],
+            [0x0080, 'yAdvDevice']
+        ]) {
+            if (valueFormat & flag) {
+                const device = this.parsePointer(Parser.device);
+                if (device) valueRecord[name] = device;
+            }
         }
 
         return valueRecord;
@@ -495,14 +493,46 @@ class Parser {
     }
 
     /**
+     * Parse a Device or VariationIndex table. Both are reached through the same
+     * offset fields; deltaFormat, the third word, tells them apart:
+     * - 0x8000: VariationIndex, an index into GDEF's ItemVariationStore.
+     * - 1, 2, 3: Device, hinting adjustments for a range of ppem sizes. The
+     *   deltas are kept as the packed uint16 words (2, 4 or 8 bits per size).
+     * https://learn.microsoft.com/en-us/typography/opentype/spec/chapter2#device-and-variationindex-tables
+     *
+     * @returns {{deltaFormat: number, outer: number, inner: number}|{deltaFormat: number, startSize: number, endSize: number, deltaValues: number[]}|undefined}
+     *     undefined if the deltaFormat is not a known one
+     */
+    parseDevice() {
+        const word0 = this.parseUShort();
+        const word1 = this.parseUShort();
+        const deltaFormat = this.parseUShort();
+        if (deltaFormat === 0x8000) {
+            return { deltaFormat, outer: word0, inner: word1 };
+        }
+        if (deltaFormat >= 1 && deltaFormat <= 3) {
+            const sizeCount = Math.max(0, word1 - word0 + 1);
+            const bitsPerSize = 1 << deltaFormat;
+            return {
+                deltaFormat,
+                startSize: word0,
+                endSize: word1,
+                deltaValues: this.parseUShortList(
+                    Math.ceil((sizeCount * bitsPerSize) / 16)
+                )
+            };
+        }
+        return undefined;
+    }
+
+    /**
      * Parse a GPOS Anchor table (format 1, 2, or 3).
      * https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#anchor-table
      * AnchorFormat1: format (uint16), then xCoordinate (int16), then yCoordinate (int16) — design units.
-     * Format 3: Device table (non-variable) / VariationIndex table (variable) offsets are parsed;
-     * VariationIndex (deltaFormat 0x8000) is read and stored for variable-font anchor adjustment.
+     * Format 3 adds offsets to Device or VariationIndex tables, kept as xDevice and yDevice
+     * (see parseDevice).
      */
     parseAnchor() {
-        const anchorStart = this.offset;
         const format = this.parseUShort();
         const anchor = {
             format: format,
@@ -512,28 +542,11 @@ class Parser {
         if (format === 2) {
             anchor.anchorPoint = this.parseUShort();
         } else if (format === 3) {
-            const xDeviceOffset = this.parseOffset16();
-            const yDeviceOffset = this.parseOffset16();
-            // Parse Device / VariationIndex tables per OpenType ch.2 § Device and VariationIndex tables.
-            // VariationIndex (deltaFormat 0x8000) gives delta-set outer/inner index for ItemVariationStore.
-            if (xDeviceOffset) {
-                const p = new Parser(this.data, anchorStart + xDeviceOffset);
-                const word0 = p.parseUShort();
-                const word1 = p.parseUShort();
-                const deltaFormat = p.parseUShort();
-                if (deltaFormat === 0x8000) {
-                    anchor.xVariationIndex = { outer: word0, inner: word1 };
-                }
-            }
-            if (yDeviceOffset) {
-                const p = new Parser(this.data, anchorStart + yDeviceOffset);
-                const word0 = p.parseUShort();
-                const word1 = p.parseUShort();
-                const deltaFormat = p.parseUShort();
-                if (deltaFormat === 0x8000) {
-                    anchor.yVariationIndex = { outer: word0, inner: word1 };
-                }
-            }
+            // Device or VariationIndex tables, relative to the start of the anchor table.
+            const xDevice = this.parsePointer(Parser.device);
+            const yDevice = this.parsePointer(Parser.device);
+            if (xDevice) anchor.xDevice = xDevice;
+            if (yDevice) anchor.yDevice = yDevice;
         }
         return anchor;
     }
@@ -806,6 +819,13 @@ class Parser {
         return this.parseClassDef();
     }
 
+    /**
+     * @this Parser
+     */
+    static device() {
+        return this.parseDevice();
+    }
+
     parseScriptList() {
         return (
             this.parsePointer(
@@ -897,41 +917,32 @@ class Parser {
     // https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables
 
     parseVariationStore() {
-        const vsOffset = this.relativeOffset;
         const length = this.parseUShort();
         const variationStore = {
-            itemVariationStore: this.parseItemVariationStore()
+            itemVariationStore: new Parser(
+                this.data,
+                this.offset + this.relativeOffset
+            ).parseItemVariationStore()
         };
-        this.relativeOffset = vsOffset + length + 2; // + 2 for length field
+        this.relativeOffset += length;
         return variationStore;
     }
 
+    // ItemVariationStore. The parser's offset must be the start of the store:
+    // both of its Offset32s are relative to it.
+    // https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats#item-variation-store
     parseItemVariationStore() {
-        const itemStoreOffset = this.relativeOffset;
-        const iVStore = {
+        return {
             format: this.parseUShort(),
-            variationRegions: [],
-            itemVariationSubtables: []
+            variationRegions: this.parsePointer32(function () {
+                return this.parseVariationRegionList();
+            }),
+            itemVariationSubtables: this.parseList(
+                Parser.pointer32(function () {
+                    return this.parseItemVariationSubtable();
+                })
+            )
         };
-
-        const variationRegionListOffset = this.parseOffset32();
-        const itemVariationDataCount = this.parseUShort();
-        const itemVariationDataOffsets = this.parseULongList(
-            itemVariationDataCount
-        );
-
-        this.relativeOffset = itemStoreOffset + variationRegionListOffset;
-        iVStore.variationRegions = this.parseVariationRegionList();
-
-        for (let i = 0; i < itemVariationDataCount; i++) {
-            const subtableOffset = itemVariationDataOffsets[i];
-            this.relativeOffset = itemStoreOffset + subtableOffset;
-            iVStore.itemVariationSubtables.push(
-                this.parseItemVariationSubtable()
-            );
-        }
-
-        return iVStore;
     }
 
     parseVariationRegionList() {

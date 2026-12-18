@@ -293,7 +293,7 @@ function parseCFFDict(data, start, size, version) {
         } else {
             // Since the operands (values) come before the operators (keys), we store all operands in a list
             // until we encounter an operator.
-            operands.push(parseOperand(parser, op, version));
+            operands.push(parseOperand(parser, op));
         }
     }
 
@@ -1895,13 +1895,15 @@ function makeCFFTable(glyphs, options) {
         version: options.version,
         fullName: options.fullName,
         familyName: options.familyName,
+        copyright: options.copyright,
+        notice: options.notice,
         weight: options.weightName,
         fontBBox: options.fontBBox || [0, 0, 0, 0],
         fontMatrix: [fontScale, 0, 0, fontScale, 0, 0],
-        charset: 999,
-        encoding: 0,
-        charStrings: 999,
-        private: [0, 999]
+        charset: options.charset ?? 999,
+        encoding: options.encoding ?? 0,
+        charStrings: options.charStrings ?? 999,
+        private: options.private ?? [0, 999]
     };
 
     const topDictOptions = (options && options.topDict) || {};

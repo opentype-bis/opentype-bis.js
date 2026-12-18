@@ -3,6 +3,8 @@
 
 import check from './check.mjs';
 
+/** @typedef {import('./table.mjs').default} Table */
+
 const LIMIT16 = 32768; // The limit at which a 16-bit number switches signs == 2^15
 const LIMIT32 = 2147483648; // The limit at which a 32-bit number switches signs == 2 ^ 31
 
@@ -189,6 +191,7 @@ sizeOf.LONG = constant(4);
 
 /**
  * Convert a 64-bit JavaScript float to a 32-bit signed fixed-point number (16.16)
+ * @param {number} v
  */
 encode.FLOAT = function (v) {
     if (v > MAX_16_16 || v < MIN_16_16) {
@@ -210,6 +213,9 @@ sizeOf.FWORD = sizeOf.SHORT;
 encode.UFWORD = encode.USHORT;
 sizeOf.UFWORD = sizeOf.USHORT;
 
+/**
+ * @param {number} v
+ */
 encode.F2DOT14 = function (v) {
     return encode.USHORT(v * 16384);
 };
@@ -217,7 +223,7 @@ sizeOf.F2DOT14 = sizeOf.USHORT;
 
 /**
  * Convert a 32-bit Apple Mac timestamp integer to a list of 8 bytes, 64-bit timestamp.
- * @param {number}
+ * @param {number} v
  * @returns {Array}
  */
 encode.LONGDATETIME = function (v) {
@@ -989,10 +995,9 @@ sizeOf.OBJECT = function (v) {
  * @returns {Array}
  */
 encode.TABLE = function (table) {
-    let d = [];
+    const d = [];
     const length = (table.fields || []).length;
     const subtables = [];
-    const subtableOffsets = [];
 
     for (let i = 0; i < length; i += 1) {
         const field = table.fields[i];
@@ -1005,22 +1010,41 @@ encode.TABLE = function (table) {
                 field.name +
                 ')'
         );
+
+        // A field's value can be either a property of the Table instance, or
+        // a property of the field's definition.
         let value = table[field.name];
         if (value === undefined) {
             value = field.value;
         }
 
+        if (
+            (field.type === 'TABLE' || field.type === 'TABLE32') &&
+            (!value || value.fields === undefined)
+        ) {
+            throw new Error(
+                `${field.name}: TABLE value must be a table.Table, got ${value}`
+            );
+        }
+
         const bytes = encodingFunction(value);
 
-        if (field.type === 'TABLE') {
+        // For sub-tables, we leave an empty placeholder in the data, then
+        // save the actual table's data for appending after all of the primitive
+        // typed fields.
+        if (field.type === 'TABLE' || field.type === 'TABLE32') {
             // If the table.fields are set to NULL, don't add it as subtable data,
             // so the offset will be set to 0 but no table data will be added.
             // This is required e.g. for classSeqRuleSetOffsets with no defined contexts.
             if (value.fields !== null) {
-                subtableOffsets.push(d.length);
-                subtables.push(bytes);
+                subtables.push({ offset: d.length, type: field.type, bytes });
             }
-            d.push(...[0, 0]);
+            // Reserve room for the offset, pointed to by subtableOffsets[]
+            if (field.type === 'TABLE32') {
+                d.push(0, 0, 0, 0);
+            } else {
+                d.push(0, 0);
+            }
         } else {
             for (let j = 0; j < bytes.length; j++) {
                 d.push(bytes[j]);
@@ -1028,22 +1052,42 @@ encode.TABLE = function (table) {
         }
     }
 
+    // TODO: To support sub-tables that are larger than 64k defined with
+    // offset32 (TABLE32), we need to do a topological sort of the table
+    // order to ensure that the smaller tables come before the large ones,
+    // while still keeping their relative order. This needs to be done at
+    // the top level of the encode. The code here will not work for fonts
+    // with large tables as is.
+
     for (let i = 0; i < subtables.length; i += 1) {
-        const o = subtableOffsets[i];
+        const { offset: o, type, bytes } = subtables[i];
         const offset = d.length;
         check.argument(
-            offset < 65536,
+            offset < 2 ** (type === 'TABLE' ? 16 : 32),
             'Table ' + table.tableName + ' too big.'
         );
-        d[o] = offset >> 8;
-        d[o + 1] = offset & 0xff;
-        for (let j = 0; j < subtables[i].length; j++) {
-            d.push(subtables[i][j]);
+        // Write offset back into placeholder
+        if (type === 'TABLE') {
+            d[o] = offset >> 8;
+            d[o + 1] = offset & 0xff;
+        } else if (type === 'TABLE32') {
+            d[o] = (offset >> 24) & 0xff;
+            d[o + 1] = (offset >> 16) & 0xff;
+            d[o + 2] = (offset >> 8) & 0xff;
+            d[o + 3] = offset & 0xff;
+        }
+        for (let j = 0; j < bytes.length; j++) {
+            d.push(bytes[j]);
         }
     }
 
     return d;
 };
+
+// A TABLE32 field holds the same kind of table as a TABLE field; only the
+// offset that points to it is 4 bytes instead of 2. The subtable's own bytes
+// are encoded identically.
+encode.TABLE32 = encode.TABLE;
 
 /**
  * @param {Table} table
@@ -1074,11 +1118,15 @@ sizeOf.TABLE = function (table) {
         // Subtables take 2 more bytes for offsets.
         if (field.type === 'TABLE') {
             numBytes += 2;
+        } else if (field.type === 'TABLE32') {
+            numBytes += 4;
         }
     }
 
     return numBytes;
 };
+
+sizeOf.TABLE32 = sizeOf.TABLE;
 
 encode.RECORD = encode.TABLE;
 sizeOf.RECORD = sizeOf.TABLE;

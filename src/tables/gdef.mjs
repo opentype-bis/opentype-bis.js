@@ -2,6 +2,7 @@
 // https://docs.microsoft.com/en-us/typography/opentype/spec/gdef
 
 import check from '../check.mjs';
+import table from '../table.mjs';
 import { Parser } from '../parse.mjs';
 
 var attachList = function () {
@@ -40,7 +41,7 @@ var ligCaretList = function () {
 
 var markGlyphSets = function () {
     this.parseUShort(); // Version
-    return this.parseList(Parser.pointer(Parser.coverage));
+    return this.parseList(Parser.pointer32(Parser.coverage));
 };
 
 function parseGDEFTable(data, start) {
@@ -53,7 +54,7 @@ function parseGDEFTable(data, start) {
     );
     var gdef = {
         version: tableVersion,
-        classDef: p.parsePointer(Parser.classDef),
+        classDef: p.parsePointer(Parser.classDef), // glyphClassDef
         attachList: p.parsePointer(attachList),
         ligCaretList: p.parsePointer(ligCaretList),
         markAttachClassDef: p.parsePointer(Parser.classDef)
@@ -62,14 +63,147 @@ function parseGDEFTable(data, start) {
         gdef.markGlyphSets = p.parsePointer(markGlyphSets);
     }
     if (tableVersion >= 1.3) {
-        const itemVarStoreOffset = p.parseOffset32();
-        gdef.itemVariationStore = itemVarStoreOffset
-            ? new Parser(
-                  data,
-                  start + itemVarStoreOffset
-              ).parseItemVariationStore()
-            : undefined;
+        gdef.itemVariationStore = p.parsePointer32(function () {
+            return this.parseItemVariationStore();
+        });
     }
     return gdef;
 }
-export default { parse: parseGDEFTable };
+class AttachList extends table.Table {
+    constructor(attachList) {
+        super('attachList', attachList ? [] : null);
+        console.log('writing GDEF AttachList is not supported');
+    }
+}
+
+function makeCaretValue(c) {
+    if (c.pointindex !== undefined)
+        return new table.Table('caretValue', [
+            { name: 'caretValueFormat', type: 'USHORT', value: 2 },
+            {
+                name: 'caretValuePointIndex',
+                type: 'USHORT',
+                value: c.pointindex
+            }
+        ]);
+    return new table.Table('caretValue', [
+        { name: 'caretValueFormat', type: 'USHORT', value: 1 },
+        { name: 'coordinate', type: 'SHORT', value: c.coordinate }
+    ]);
+}
+class LigCaretList extends table.Table {
+    constructor(ligCaretList) {
+        super(
+            'ligCaretList',
+            ligCaretList
+                ? [
+                      {
+                          name: 'coverage',
+                          type: 'TABLE',
+                          value: new table.Coverage(ligCaretList.coverage)
+                      }
+                  ].concat(
+                      table.tableList(
+                          'ligGlyph',
+                          ligCaretList.ligGlyphs,
+                          function (carets) {
+                              return new table.Table(
+                                  'ligGlyphTable',
+                                  table.tableList(
+                                      'caretValue',
+                                      carets,
+                                      makeCaretValue
+                                  )
+                              );
+                          }
+                      )
+                  )
+                : null
+        );
+    }
+}
+
+// MarkGlyphSets: format, markGlyphSetCount, then one Offset32 per Coverage.
+class MarkGlyphSets extends table.Table {
+    constructor(sets) {
+        super(
+            'markGlyphSets',
+            sets
+                ? [{ name: 'format', type: 'USHORT', value: 1 }].concat(
+                      table
+                          .tableList('coverage', sets, function (coverage) {
+                              return new table.Coverage(coverage);
+                          })
+                          .map(function (field) {
+                              // tableList makes Offset16 fields; these are Offset32.
+                              return field.type === 'TABLE'
+                                  ? Object.assign({}, field, {
+                                        type: 'TABLE32'
+                                    })
+                                  : field;
+                          })
+                  )
+                : null
+        );
+    }
+}
+
+class MarkAttachClassDef extends table.Table {
+    constructor(markAttachClassDef) {
+        super('markAttachClassDef', markAttachClassDef ? [] : null);
+        console.log('writing GDEF MarkAttachClassDef is not supported');
+    }
+}
+
+function makeGDEFTable(gdef) {
+    const fields = [
+        {
+            name: 'majorVersion',
+            type: 'USHORT',
+            value: Math.floor(gdef.version)
+        },
+        {
+            name: 'minorVersion',
+            type: 'USHORT',
+            value: Math.round((gdef.version - Math.floor(gdef.version)) * 10)
+        },
+        {
+            name: 'classDef',
+            type: 'TABLE',
+            value: new table.ClassDef(gdef.classDef)
+        },
+        {
+            name: 'attachList',
+            type: 'TABLE',
+            value: new AttachList(gdef.attachList)
+        },
+        {
+            name: 'ligCaretList',
+            type: 'TABLE',
+            value: new LigCaretList(gdef.ligCaretList)
+        },
+        {
+            name: 'markAttachClassDef',
+            type: 'TABLE',
+            value: new MarkAttachClassDef(gdef.markAttachClassDef)
+        }
+    ];
+
+    if (gdef.version >= 1.2)
+        fields.push({
+            name: 'markGlyphSets',
+            type: 'TABLE',
+            value: new MarkGlyphSets(gdef.markGlyphSets)
+        });
+
+    if (gdef.version >= 1.3)
+        fields.push({
+            name: 'itemVariationStore',
+            type: 'TABLE32',
+            value: new table.Table('itemVariationStore', null)
+        });
+
+    return new table.Table('GDEF', fields);
+}
+
+export default { parse: parseGDEFTable, make: makeGDEFTable };
