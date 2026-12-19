@@ -249,7 +249,7 @@ function makeOS2Table(options) {
             { name: 'sCapHeight', type: 'SHORT', value: 0 },
             { name: 'usDefaultChar', type: 'USHORT', value: 0 },
             { name: 'usBreakChar', type: 'USHORT', value: 0 },
-            { name: 'usMaxContext', type: 'USHORT', value: 0 }
+            { name: 'usMaxContent', type: 'USHORT', value: 0 }
         ],
         options
     );

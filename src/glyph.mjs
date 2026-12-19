@@ -104,6 +104,7 @@ class Glyph {
 
     /**
      * @param {GlyphOptions} options
+     * @internal
      */
     bindConstructorValues(options) {
         this.index = options.index || 0;
@@ -181,6 +182,7 @@ class Glyph {
      *
      * @param {object} partial
      * @returns {Glyph}
+     * @internal
      */
     clone(partial) {
         const clone = Object.create(

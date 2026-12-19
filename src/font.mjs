@@ -252,7 +252,8 @@ function positionMarkGlyph(
     fontScale,
     fontSize,
     script,
-    language
+    language,
+    coords
 ) {
     const baseAdvance =
         prevGlyph.advanceWidth !== undefined ? prevGlyph.advanceWidth : 0;
@@ -271,7 +272,8 @@ function positionMarkGlyph(
                 prevGlyph.index,
                 baseAdvance,
                 script,
-                language
+                language,
+                coords
             );
             if (offset) {
                 // GPOS offsets are in font units; positive Y = up (font space), so subtract for canvas (Y-down).
@@ -373,10 +375,10 @@ const DEFAULT_FEATURES = ['liga', 'calt', 'clig'];
 /**
  * A Font represents a loaded OpenType font file.
  * It contains a set of glyphs and methods to draw text on a drawing context,
- * or to get a path representing the text.
- * @exports opentype.Font
- * @class
- * @constructor
+ * or to get a path representing the text. The typical way to get a Font object
+ * for an existing OpenType font is from calling the global {@link parse}() function
+ * after the font binary has been obtained. It is also possible to create an empty
+ * Font object by calling `new Font(options)` directly.
  */
 export class Font {
     /**
@@ -433,6 +435,10 @@ export class Font {
     tables;
 
     /**
+     * Creates a new font instance from the given options. Most
+     * applications will use the [parseBuffer()](#parseBuffer) to create
+     * a font instance from an existing font.
+     *
      * @param {Partial<FontOptions>=} options
      */
     constructor(options) {
@@ -539,12 +545,14 @@ export class Font {
                 return null;
             }
         });
+
+        this.defaultRenderOptions = this.getRenderOptions(null);
     }
 
     /**
      * Check if the font has a glyph for the given character.
-     * @param  {string} c
-     * @return {Boolean}
+     * @param  {string} c a Unicode code point
+     * @return {Boolean} true if there is glyph for the code point in the font
      */
     hasChar(c) {
         return this.encoding.charToGlyphIndex(c) > 0;
@@ -555,7 +563,7 @@ export class Font {
      * Note that this function assumes that there is a one-to-one mapping between
      * the given character and a glyph; for complex scripts this might not be the case.
      * @param  {string} s
-     * @return {Number}
+     * @return {Number} an index into the Font's glyph list
      */
     charToGlyphIndex(s) {
         return this.encoding.charToGlyphIndex(s);
@@ -578,7 +586,7 @@ export class Font {
      * @return {Glyph}
      */
     glyphByIndex(glyphIndex, options) {
-        options = options ?? this.defaultRenderOptions;
+        options = this.getRenderOptions(options);
         let glyph = this._glyphs[glyphIndex] || this.glyphs.get(glyphIndex);
         if (!glyph) {
             // .notdef
@@ -607,8 +615,10 @@ export class Font {
     /**
      * Update features
      * @param {any} options features options
+     * @internal
      */
     updateFeatures(options) {
+        if (!options) throw new Error('expected non empty options');
         return this.defaultRenderOptions.features.map((feature) => {
             // Predefined tags that are not explicitly enabled or disabled.
             const predefined = feature.tags.filter(
@@ -649,7 +659,8 @@ export class Font {
      * glyphs, so the list of returned glyph indexes can be larger or smaller than the
      * length of the given string.
      * @param  {string} s
-     * @param  {GlyphRenderOptions} [options]
+     * @param  {GlyphRenderOptions} [options] If specified, these options override the
+     * current default options for the Font
      * @return {number[]}
      */
     stringToGlyphIndexes(s, options) {
@@ -678,7 +689,8 @@ export class Font {
      * glyphs, so the list of returned glyphs can be larger or smaller than the
      * length of the given string.
      * @param  {string} s
-     * @param  {GlyphRenderOptions} [options]
+     * @param  {GlyphRenderOptions} [options] If specified, these options override the
+     * current default options for the Font
      * @return {Glyph[]}
      */
     stringToGlyphs(s, options) {
@@ -696,6 +708,7 @@ export class Font {
     }
 
     /**
+     * Returns the index of the glyph with the given name.
      * @param  {string} name
      * @return {Number}
      */
@@ -704,6 +717,7 @@ export class Font {
     }
 
     /**
+     * Returns the glyph with the given name.
      * @param  {string} name
      * @return {Glyph}
      */
@@ -712,6 +726,7 @@ export class Font {
     }
 
     /**
+     * Returns the internal name of the glyph at the specified glyph indes.
      * @param  {Number} gid
      * @return {String}
      */
@@ -728,22 +743,30 @@ export class Font {
      * and the right glyph (or its index). If no kerning pair is found, return 0.
      * The kerning value gets added to the advance width when calculating the spacing
      * between glyphs.
-     * For GPOS kerning, this method uses the default script and language, which covers
-     * most use cases. To have greater control, use font.position.getKerningValue .
+     *
      * @param  {Glyph|number} leftGlyph
      * @param  {Glyph|number} rightGlyph
-     * @return {Number}
+     * @return {Number} the kerning x advance adjustment in font units
      */
-    getKerningValue(leftGlyph, rightGlyph) {
+    getKerningValue(leftGlyph, rightGlyph, options) {
         leftGlyph = leftGlyph.index || leftGlyph;
         rightGlyph = rightGlyph.index || rightGlyph;
-        const gposKerning = this.position.defaultKerningTables;
+
+        const {
+            script,
+            language,
+            variation: coords
+        } = this.getRenderOptions(options);
+        const gposKerning = this.position.getKerningTables(script, language);
+
         if (gposKerning) {
-            return this.position.getKerningValue(
+            const value1 = this.position.getKerningValue(
                 gposKerning,
                 leftGlyph,
-                rightGlyph
+                rightGlyph,
+                coords
             );
+            return (value1 && value1.xAdvance) || 0;
         }
         // "kern" table
         return this.kerningPairs[leftGlyph + ',' + rightGlyph] || 0;
@@ -771,6 +794,7 @@ export class Font {
         drawLayers: true,
         drawSVG: true
     };
+
     /**
      * Helper function that invokes the given callback for each glyph in the given text.
      * The callback gets `(glyph, x, y, fontSize, options)`.
@@ -785,24 +809,16 @@ export class Font {
         x = x !== undefined ? x : 0;
         y = y !== undefined ? y : 0;
         fontSize = fontSize !== undefined ? fontSize : 72;
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
+
+        const { script, language, variation } = options;
         const fontScale = (1 / this.unitsPerEm) * fontSize;
         const glyphs = this.stringToGlyphs(text, options);
-        let kerningLookups;
-        let script;
-        let language;
-        if (options.kerning) {
-            script = options.script || this.position.getDefaultScriptName();
-            language = options.language;
-            kerningLookups = this.position.getKerningTables(script, language);
-        }
+
         const gdef = this.tables.gdef;
         const classDef = gdef && gdef.classDef;
         const applyMarkPositioning = this.tables.gpos && classDef;
-        if (applyMarkPositioning && !script) {
-            script = options.script || this.position.getDefaultScriptName();
-            language = options.language;
-        }
+
         for (let i = 0; i < glyphs.length; i += 1) {
             const glyph = glyphs[i];
             const { gX, gY } =
@@ -818,7 +834,8 @@ export class Font {
                           fontScale,
                           fontSize,
                           script,
-                          language
+                          language,
+                          variation
                       )
                     : { gX: x, gY: y };
             callback.call(this, glyph, gX, gY, fontSize, options);
@@ -827,15 +844,11 @@ export class Font {
             }
 
             if (options.kerning && i < glyphs.length - 1) {
-                // We should apply position adjustment lookups in a more generic way.
-                // Here we only use the xAdvance value.
-                const kerningValue = kerningLookups
-                    ? this.position.getKerningValue(
-                          kerningLookups,
-                          glyph.index,
-                          glyphs[i + 1].index
-                      )
-                    : this.getKerningValue(glyph, glyphs[i + 1]);
+                const kerningValue = this.getKerningValue(
+                    glyph,
+                    glyphs[i + 1],
+                    options
+                );
                 x += kerningValue * fontScale;
             }
 
@@ -849,7 +862,7 @@ export class Font {
     }
 
     /**
-     * Create a Path object that represents the given text.
+     * Create a {@link Path} object that represents the given text.
      * @param  {string} text - The text to create.
      * @param  {number} [x=0] - Horizontal position of the beginning of the text.
      * @param  {number} [y=0] - Vertical position of the *baseline* of the text.
@@ -858,7 +871,7 @@ export class Font {
      * @return {Path}
      */
     getPath(text, x, y, fontSize, options) {
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
         const fullPath = new Path();
         fullPath._layers = [];
         applyPaintType(this, fullPath);
@@ -897,7 +910,7 @@ export class Font {
     }
 
     /**
-     * Create an array of Path objects that represent the glyphs of a given text.
+     * Create an array of {@link Path} objects that represent the glyphs of a given text.
      * @param  {string} text - The text to create.
      * @param  {number} [x=0] - Horizontal position of the beginning of the text.
      * @param  {number} [y=0] - Vertical position of the *baseline* of the text.
@@ -906,7 +919,7 @@ export class Font {
      * @return {Path[]}
      */
     getPaths(text, x, y, fontSize, options) {
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
         const glyphPaths = [];
         this.forEachGlyph(
             text,
@@ -945,7 +958,7 @@ export class Font {
      * @return advance width
      */
     getAdvanceWidth(text, fontSize, options) {
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
         return this.forEachGlyph(text, 0, 0, fontSize, options, function () {});
     }
 
@@ -974,7 +987,7 @@ export class Font {
      * @param {GlyphRenderOptions=} options
      */
     drawPoints(ctx, text, x, y, fontSize, options) {
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
         this.forEachGlyph(
             text,
             x,
@@ -1000,7 +1013,7 @@ export class Font {
      * @param {GlyphRenderOptions=} options
      */
     drawMetrics(ctx, text, x, y, fontSize, options) {
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
         this.forEachGlyph(
             text,
             x,
@@ -1232,7 +1245,7 @@ export class Font {
      * @returns {FontMetrics}
      */
     getMetrics(options) {
-        options = { ...this.defaultRenderOptions, ...options };
+        options = this.getRenderOptions(options);
 
         const os2 = this.tables.os2;
         const hhea = this.tables.hhea;
@@ -1408,6 +1421,30 @@ export class Font {
             ySuperscriptYOffset,
             ySuperscriptYSize
         };
+    }
+
+    /**
+     * @param {GlyphRenderOptions=} options Options that override defaults
+     * @returns {GlyphRenderOptions}
+     * @internal
+     */
+    getRenderOptions(options) {
+        // Fast path with no object creation when options is null, undefined, or empty
+        if (
+            (!options || Object.keys(options).length === 0) &&
+            this.defaultRenderOptions.script &&
+            this.defaultRenderOptions.language
+        )
+            return this.defaultRenderOptions;
+
+        options = Object.assign({}, this.defaultRenderOptions, options);
+        if (!options.script) {
+            options.script = this.position.getDefaultScriptName() || 'DFLT';
+        }
+        if (!options.language) {
+            options.language = 'dflt';
+        }
+        return options;
     }
 }
 

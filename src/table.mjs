@@ -100,7 +100,7 @@ function recordList(itemName, records, itemCallback) {
 
 class Coverage extends Table {
     /**
-     * @param {Table} coverageTable
+     * @param {object} coverageTable
      */
     constructor(coverageTable) {
         if (coverageTable.format === 1) {
@@ -323,7 +323,17 @@ class LookupList extends Table {
                             'subtable',
                             lookupTable.subtables,
                             subtableCallback
-                        )
+                        ),
+                        // Only present when the UseMarkFilteringSet flag is set
+                        lookupTable.lookupFlag & 0x10
+                            ? [
+                                  {
+                                      name: 'markFilteringSet',
+                                      type: 'USHORT',
+                                      value: lookupTable.markFilteringSet
+                                  }
+                              ]
+                            : []
                     )
                 );
             })
@@ -333,12 +343,14 @@ class LookupList extends Table {
 
 class ClassDef extends Table {
     /**
-     * @param {Table} classDefTable
+     * @param {object} classDefTable
      *
      * @see https://learn.microsoft.com/en-us/typography/opentype/spec/chapter2#class-definition-table
      */
     constructor(classDefTable) {
-        if (classDefTable.format === 1) {
+        if (!classDefTable) {
+            super('classDefTable', null);
+        } else if (classDefTable.format === 1) {
             super(
                 'classDefTable',
                 [

@@ -18,7 +18,11 @@ import _name from './name.mjs';
 import os2 from './os2.mjs';
 import post from './post.mjs';
 import gsub from './gsub.mjs';
+import gdef from './gdef.mjs';
+import gpos from './gpos.mjs';
 import meta from './meta.mjs';
+import mvar from './mvar.mjs';
+import hvar from './hvar.mjs';
 import colr from './colr.mjs';
 import cpal from './cpal.mjs';
 import fvar from './fvar.mjs';
@@ -411,12 +415,14 @@ function fontToSfntTable(font) {
     const postTable = post.make(font);
     const cffTable = cff.make(font.glyphs, {
         version: font.getEnglishName('version'),
-        fullName: englishFullName,
+        fullName: font.tables.cff?.topDict.fullName ?? englishFullName,
+        notice: font.tables.cff?.topDict.notice,
+        copyright: font.tables.cff?.topDict.copyright,
         familyName: englishFamilyName,
-        weightName: englishStyleName,
+        weightName: font.tables.cff?.topDict.weight ?? englishStyleName,
         postScriptName: postScriptName,
         unitsPerEm: font.unitsPerEm,
-        fontBBox: [0, globals.yMin, globals.ascender, globals.advanceWidthMax],
+        fontBBox: [globals.xMin, globals.yMin, globals.xMax, globals.yMax],
         topDict: (font.tables.cff && font.tables.cff.topDict) || {}
     });
 
@@ -443,6 +449,8 @@ function fontToSfntTable(font) {
 
     // Optional tables
     const optionalTables = {
+        gdef,
+        gpos,
         gsub,
         cpal,
         colr,
@@ -450,6 +458,8 @@ function fontToSfntTable(font) {
         avar,
         cvar,
         fvar,
+        hvar,
+        mvar,
         gvar,
         gasp,
         svg

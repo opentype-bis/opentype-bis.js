@@ -7,32 +7,35 @@ import check from '../check.mjs';
 function parseMvarTable(data, start) {
     start = start || 0;
     const p = new parse.Parser(data, start);
-    const majorVersion = p.parseUShort();
-    const minorVersion = p.parseUShort();
-    check.argument(
-        majorVersion === 1 && minorVersion === 0,
-        `Unsupported MVAR table version ${majorVersion}.${minorVersion}`
-    );
+    const version = p.parseVersion(1);
+    check.argument(version === 1, `Unsupported MVAR table version ${version}`);
+
     p.parseUShort(); // reserved
     const valueRecordSize = p.parseUShort();
     const valueRecordCount = p.parseUShort();
-    const varStoreOffset = p.parseOffset16();
+    const itemVariationStoreOffset = p.parseOffset16();
 
     const valueRecords = {};
-    for (let i = 0; i < valueRecordCount; i++) {
-        const tag = p.parseTag();
-        const outer = p.parseUShort();
-        const inner = p.parseUShort();
-        valueRecords[tag] = { outer, inner };
-        if (valueRecordSize > 8) {
-            p.relativeOffset += valueRecordSize - 8;
+    let itemVariationStore;
+    if (valueRecordCount > 0) {
+        for (let i = 0; i < valueRecordCount; i++) {
+            const tag = p.parseTag();
+            const outer = p.parseUShort();
+            const inner = p.parseUShort();
+            valueRecords[tag] = { outer, inner };
+            if (valueRecordSize > 8) {
+                p.relativeOffset += valueRecordSize - 8;
+            }
+        }
+        if (itemVariationStoreOffset) {
+            itemVariationStore = new parse.Parser(
+                data,
+                start + itemVariationStoreOffset
+            ).parseItemVariationStore();
         }
     }
 
-    p.relativeOffset = varStoreOffset;
-    const itemVariationStore = p.parseItemVariationStore();
-
-    return { valueRecords, itemVariationStore };
+    return { version, valueRecords, itemVariationStore };
 }
 
 function makeMvarTable() {

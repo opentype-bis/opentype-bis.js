@@ -3,6 +3,14 @@
 
 import Layout from './layout.mjs';
 
+// Value record adjustments and the Device/VariationIndex field for each one.
+const VALUE_RECORD_FIELDS = [
+    ['xPlacement', 'xPlaDevice'],
+    ['yPlacement', 'yPlaDevice'],
+    ['xAdvance', 'xAdvDevice'],
+    ['yAdvance', 'yAdvDevice']
+];
+
 class Position extends Layout {
     /**
      * @param {Font}
@@ -21,13 +29,16 @@ class Position extends Layout {
     }
 
     /**
-     * Find a glyph pair in a list of lookup tables of type 2 and retrieve the xAdvance kerning value.
+     * Find a glyph pair in a list of lookup tables of type 2 and retrieve the position adjustment
+     * to apply, or undefined if there are no matches.
      *
      * @param {number} leftIndex - left glyph index
      * @param {number} rightIndex - right glyph index
-     * @returns {number}
+     * @param {Object=} coords - variation coordinates (e.g. { wght: 700 }) used to apply
+     *     VariationIndex deltas; defaults to the font's current variation
+     * @returns {{xPlacement?: number, yPlacement?: number, xAdvance?: number, yAdvance?: number}|undefined}
      */
-    getKerningValue(kerningLookups, leftIndex, rightIndex) {
+    getKerningValue(kerningLookups, leftIndex, rightIndex, coords) {
         for (let i = 0; i < kerningLookups.length; i++) {
             const subtables = kerningLookups[i].subtables;
             for (let j = 0; j < subtables.length; j++) {
@@ -44,8 +55,9 @@ class Position extends Layout {
                         for (let k = 0; k < pairSet.length; k++) {
                             let pair = pairSet[k];
                             if (pair.secondGlyph === rightIndex) {
-                                return (
-                                    (pair.value1 && pair.value1.xAdvance) || 0
+                                return this.resolveValueRecord(
+                                    pair.value1,
+                                    coords
                                 );
                             }
                         }
@@ -62,12 +74,12 @@ class Position extends Layout {
                             rightIndex
                         );
                         const pair = subtable.classRecords[class1][class2];
-                        return (pair.value1 && pair.value1.xAdvance) || 0;
+                        return this.resolveValueRecord(pair.value1, coords);
                     }
                 }
             }
         }
-        return 0;
+        return;
     }
 
     /**
@@ -84,6 +96,30 @@ class Position extends Layout {
     }
 
     /**
+     * Get the delta from GDEF's ItemVariationStore for a VariationIndex table, at
+     * the given variation coordinates. Returns 0 if there is no table, if it is a
+     * Device table (hinting, which we don't apply), or if the font has no
+     * variation axes or no store.
+     * This is used to allow kerning to vary with axis variations like weight.
+     *
+     * @param {{deltaFormat: number, outer?: number, inner?: number}|undefined} device - Parsed Device or VariationIndex table
+     * @param {Object=} coords - variation coordinates; defaults to the font's current variation
+     * @returns {number} Delta in font units (not rounded)
+     */
+    getVariationDelta(device, coords) {
+        if (!device || device.deltaFormat !== 0x8000) return 0;
+        const { fvar, gdef } = this.font.tables;
+        const store = gdef && gdef.itemVariationStore;
+        if (!fvar || !store) return 0;
+        return this.font.variation.process.getDelta(
+            store,
+            device.outer,
+            device.inner,
+            coords || this.font.variation.get()
+        );
+    }
+
+    /**
      * Resolve anchor X/Y coordinates, applying variation deltas when the font is variable and
      * the anchor uses VariationIndex (GPOS Anchor format 3). Per GPOS spec, variable fonts use
      * ItemVariationStore in GDEF for anchor adjustment; deltas are added to the default coordinates.
@@ -92,35 +128,45 @@ class Position extends Layout {
      * https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#anchor-table
      *
      * @param {object} anchor - Parsed anchor (format 1, 2, or 3) or null
+     * @param {Object=} coords - variation coordinates; defaults to the font's current variation
      * @returns {{ x: number, y: number } | null} Resolved coordinates in font units, or null if anchor is null
      */
-    resolveAnchorCoordinates(anchor) {
+    resolveAnchorCoordinates(anchor, coords) {
         if (!anchor) return null;
-        let x = anchor.xCoordinate;
-        let y = anchor.yCoordinate;
-        const store =
-            this.font.tables.gdef && this.font.tables.gdef.itemVariationStore;
-        const vp = this.font.variation && this.font.variation.process;
-        const coords = this.font.variation && this.font.variation.get();
-        if (store && vp && coords) {
-            if (anchor.xVariationIndex) {
-                x += vp.getDelta(
-                    store,
-                    anchor.xVariationIndex.outer,
-                    anchor.xVariationIndex.inner,
-                    coords
-                );
-            }
-            if (anchor.yVariationIndex) {
-                y += vp.getDelta(
-                    store,
-                    anchor.yVariationIndex.outer,
-                    anchor.yVariationIndex.inner,
-                    coords
-                );
-            }
+        return {
+            x:
+                anchor.xCoordinate +
+                this.getVariationDelta(anchor.xDevice, coords),
+            y:
+                anchor.yCoordinate +
+                this.getVariationDelta(anchor.yDevice, coords)
+        };
+    }
+
+    /**
+     * Resolve a parsed GPOS ValueRecord at the given variation coordinates: each
+     * adjustment gets the delta from its VariationIndex, if it has one.
+     * Deltas are rounded to whole font units, as for MVAR metrics.
+     * A VariationIndex without its base value (e.g. xAdvDevice without xAdvance)
+     * adjusts a base of 0.
+     * https://learn.microsoft.com/en-us/typography/opentype/spec/gpos#value-record
+     *
+     * @param {object|undefined} value - Parsed value record
+     * @param {Object=} coords - variation coordinates; defaults to the font's current variation
+     * @returns {{xPlacement?: number, yPlacement?: number, xAdvance?: number, yAdvance?: number}|undefined}
+     */
+    resolveValueRecord(value, coords) {
+        if (!value) return undefined;
+        const resolved = {};
+        for (const [field, deviceField] of VALUE_RECORD_FIELDS) {
+            const base = value[field];
+            const device = value[deviceField];
+            if (base === undefined && !device) continue;
+            resolved[field] =
+                (base || 0) +
+                Math.round(this.getVariationDelta(device, coords));
         }
-        return { x, y };
+        return resolved;
     }
 
     /**
@@ -197,6 +243,7 @@ class Position extends Layout {
      * @param {number} baseAdvanceWidth - Advance width of the base glyph (font units)
      * @param {string} [script='DFLT']
      * @param {string} [language='dflt']
+     * @param {Object=} coords - variation coordinates for anchor deltas; defaults to the font's current variation
      * @returns {{ xOffset: number, yOffset: number } | undefined} Offset in font units, or undefined if no positioning defined
      */
     getMarkToBaseOffset(
@@ -204,7 +251,8 @@ class Position extends Layout {
         baseGlyphIndex,
         baseAdvanceWidth,
         script,
-        language
+        language,
+        coords
     ) {
         const entries = this.getMarkToBaseTables(script, language);
         for (let i = 0; i < entries.length; i++) {
@@ -237,9 +285,13 @@ class Position extends Layout {
                 const baseAnchor = baseAnchors[markClass];
                 if (!baseAnchor) continue;
                 const markCoord = this.resolveAnchorCoordinates(
-                    markRecord.anchor
+                    markRecord.anchor,
+                    coords
                 );
-                const baseCoord = this.resolveAnchorCoordinates(baseAnchor);
+                const baseCoord = this.resolveAnchorCoordinates(
+                    baseAnchor,
+                    coords
+                );
                 // GPOS Lookup Type 4: "positioning the mark with respect to the final pen point (advance) position of the base glyph"
                 // Align anchors: mark's anchor in world = base's anchor in world.
                 //   mark_world_x = penAfterBase + xOffset + markCoord.x  =>  xOffset = baseCoord.x - markCoord.x - baseAdvanceWidth

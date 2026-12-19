@@ -1,5 +1,7 @@
 import assert from 'assert';
+import { readFileSync } from 'fs';
 import { unhex } from '../testutil.mjs';
+import { parse } from '../../src/opentype-bis.mjs';
 import gpos from '../../src/tables/gpos.mjs';
 
 // Helper that builds a minimal GPOS table to test a lookup subtable.
@@ -58,8 +60,25 @@ describe('tables/gpos.mjs', function() {
             value: {
                 xPlacement: 80,             // 0x50
                 yAdvance: 210,              // 0xd2
-                xPlaDevice: undefined,      // not supported yet
-                yAdvDevice: undefined       // not supported yet
+                // Device tables (deltaFormat 1: 2-bit hinting deltas for 11-15 ppem)
+                xPlaDevice: { deltaFormat: 1, startSize: 11, endSize: 15, deltaValues: [0x5540] },
+                yAdvDevice: { deltaFormat: 1, startSize: 11, endSize: 15, deltaValues: [0x5540] }
+            }
+        });
+    });
+
+    it('can parse a ValueRecord with a VariationIndex table', function() {
+        // SinglePosFormat1, valueFormat 0x0044 = xAdvance + xAdvDevice.
+        // The device offset points to a VariationIndex table (deltaFormat 0x8000).
+        const data = '0001 000A 0044 FFEC 0010   ' +    // format, coverage offset, valueFormat, xAdvance -20, xAdvDevice offset
+            '0001 0001 0005   ' +                     // Coverage format 1: glyph 5
+            '0000 0003 8000';                         // VariationIndex: outer 0, inner 3, deltaFormat 0x8000
+        assert.deepEqual(parseLookup(1, data), {
+            posFormat: 1,
+            coverage: { format: 1, glyphs: [5] },
+            value: {
+                xAdvance: -20,
+                xAdvDevice: { deltaFormat: 0x8000, outer: 0, inner: 3 }
             }
         });
     });
@@ -168,5 +187,63 @@ describe('tables/gpos.mjs', function() {
                 ]
             ]
         });
+    });
+
+    //// Writing ///////////////////////////////////////////////////////////////
+    function roundTrip(lookups) {
+        const bytes = gpos.make({ version: 1, scripts: [], features: [], lookups }).encode();
+        return gpos.parse(new DataView(new Uint8Array(bytes).buffer), 0).lookups;
+    }
+
+    function roundTripSubtable(lookupType, subtable) {
+        return roundTrip([{ lookupType, lookupFlag: 0, subtables: [subtable] }])[0].subtables[0];
+    }
+
+    const variationIndex = { deltaFormat: 0x8000, outer: 1, inner: 3 };
+    const coverage = { format: 1, glyphs: [5, 6] };
+
+    it('writes Device and VariationIndex tables in a ValueRecord', function() {
+        const subtable = {
+            posFormat: 1,
+            coverage,
+            value: {
+                xPlacement: 80,
+                xAdvance: -20,
+                // 8 bits for each of 3 sizes: two words
+                xPlaDevice: { deltaFormat: 3, startSize: 11, endSize: 13, deltaValues: [0x01ff, 0x0200] },
+                xAdvDevice: variationIndex
+            }
+        };
+        assert.deepStrictEqual(roundTripSubtable(1, subtable), subtable);
+    });
+
+    it('writes SinglePosFormat2 when only some of the values have a device', function() {
+        const subtable = {
+            posFormat: 2,
+            coverage,
+            values: [{ xAdvance: -20 }, { xAdvance: -30, xAdvDevice: variationIndex }]
+        };
+        assert.deepStrictEqual(roundTripSubtable(1, subtable), subtable);
+    });
+
+    it('writes markFilteringSet only when the lookup flag asks for it', function() {
+        const subtables = [{ posFormat: 1, coverage, value: { xAdvance: -20 } }];
+        const lookups = roundTrip([
+            { lookupType: 1, lookupFlag: 0x10, subtables, markFilteringSet: 6 },
+            { lookupType: 1, lookupFlag: 0x08, subtables }
+        ]);
+        assert.deepEqual(lookups.map(l => l.markFilteringSet), [6, undefined]);
+        assert.deepEqual(lookups.map(l => l.subtables), [subtables, subtables]);
+    });
+
+    it('writes the kerning and mark anchors of a variable font', function() {
+        // Both pair formats use valueFormat1 0x44, with a NULL device offset in many
+        // of the records. The anchors are a mix of formats 1 and 3 and missing ones.
+        const font = parse(readFileSync('./test/fonts/Changa-VariableFont_wght.ttf'));
+        const lookups = font.tables.gpos.lookups.filter(l => l.lookupType === 2 || l.lookupType === 4);
+        assert.deepEqual(lookups.map(l => l.lookupType), [2, 4]);
+        // Compare as JSON: a missing anchor can be null or undefined.
+        const plain = value => JSON.parse(JSON.stringify(value));
+        assert.deepStrictEqual(plain(roundTrip(lookups)), plain(lookups));
     });
 });

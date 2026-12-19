@@ -45,3 +45,48 @@ describe('Position.getMarkToBaseTables / getMarkToBaseOffset (Jomhuria)', functi
         );
     });
 });
+
+describe('Position variation deltas (Changa variable font)', function () {
+    // Changa's kerning uses valueFormat 0x44 (xAdvance + xAdvDevice) and its
+    // mark anchors use format 3, both with VariationIndex tables into GDEF's
+    // ItemVariationStore. The default instance is wght 200, the axis minimum.
+    let font, A, V;
+    before(function () {
+        font = loadFont('test/fonts/Changa-VariableFont_wght.ttf');
+        A = font.charToGlyph('A');
+        V = font.charToGlyph('V');
+    });
+
+    it('applies VariationIndex deltas to GPOS kerning', function () {
+        assert.strictEqual(font.getKerningValue(A, V, {variation: { wght: 200 }}), -17);
+        assert.strictEqual(font.getKerningValue(A, V, {variation: { wght: 500 }}), -23);
+        assert.strictEqual(font.getKerningValue(A, V, {variation: { wght: 800 }}), -30);
+    });
+
+    it('uses the default instance when no coordinates are given', function () {
+        assert.strictEqual(font.getKerningValue(A, V), -17);
+    });
+
+    it('applies kerning for the variation passed to forEachGlyph', function () {
+        const kerning = (wght) => {
+            const opts = { variation: { wght } };
+            const kerned = font.forEachGlyph('AV', 0, 0, font.unitsPerEm, opts, () => {});
+            const plain = font.forEachGlyph('AV', 0, 0, font.unitsPerEm,
+                Object.assign({ kerning: false }, opts), () => {});
+            return Math.round(kerned - plain);
+        };
+        assert.strictEqual(kerning(200), -17);
+        assert.strictEqual(kerning(800), -30);
+    });
+
+    it('applies anchor deltas for the given coordinates', function () {
+        const mark = font.charToGlyph('\u0308'); // combining diaeresis
+        const adv = A.advanceWidth;
+        const atDefault = font.position.getMarkToBaseOffset(mark.index, A.index, adv);
+        const at200 = font.position.getMarkToBaseOffset(mark.index, A.index, adv, undefined, undefined, { wght: 200 });
+        const at800 = font.position.getMarkToBaseOffset(mark.index, A.index, adv, undefined, undefined, { wght: 800 });
+        assert.deepStrictEqual(atDefault, at200);
+        assert.deepStrictEqual(at200, { xOffset: -445, yOffset: 125 });
+        assert.deepStrictEqual(at800, { xOffset: -414, yOffset: 125 });
+    });
+});
