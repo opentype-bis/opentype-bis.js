@@ -581,7 +581,8 @@ export class Font {
      * lookups with the same coordinates do not incur any computational effort.
      *
      * @param {number} glyphIndex the index of the glyph to return
-     * @param  {GlyphRenderOptions=} options
+     * @param  {GlyphRenderOptions=} options optional render options, these are not
+     * merged with Font.defaultRenderOptions as other APIs do.
      * @return {Glyph}
      */
     glyphByIndex(glyphIndex, options) {
@@ -693,6 +694,7 @@ export class Font {
      * @return {Glyph[]}
      */
     stringToGlyphs(s, options) {
+        options = { ...this.defaultRenderOptions, ...options };
         const indexes = this.stringToGlyphIndexes(s, options);
 
         let length = indexes.length;

@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+// Benchmark Font.forEachGlyph() over a sample text, optionally under the V8 profiler.
+//
+// Usage:
+//
+//     bin/bench-glyphs --font=test/fonts/Roboto-Black.ttf --text=bench/sample-en.txt
+//     bin/bench-glyphs --prof --font=... --text=...      # writes profile.txt
+//
+// By default the library is loaded from src/ so profiles point at real source
+// files and lines; pass --dist to benchmark the bundled dist/opentype-bis.mjs.
+
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join, dirname, resolve } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { spawnSync } from 'child_process';
+import { performance } from 'perf_hooks';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..');
+
+function printUsage() {
+    console.log(`Usage: bench-glyphs --font=FILE --text=FILE [options]
+
+Options:
+  --font=FILE         Font file to load (otf, ttf, woff)
+  --text=FILE         UTF-8 sample text file
+  --iterations=N      Timed passes over the text (default 200)
+  --warmup=N          Untimed passes before timing (default 20)
+  --size=N            Font size passed to forEachGlyph (default 72)
+  --whole             Pass the whole file as one string (default: one call per line)
+  --no-kerning        Disable kerning
+  --var               Enable wght=700 variation
+  --features=LIST     Comma-separated feature toggles, e.g. smcp,onum,-liga
+  --script=TAG        OpenType script tag (e.g. latn)
+  --language=TAG      OpenType language tag
+  --dist              Load dist/opentype-bis.mjs instead of src/
+  --prof              Run under node --prof and write a processed text profile
+  --out=FILE          Profile output file with --prof (default profile.txt)
+  --help              Show this help`);
+}
+
+const args = process.argv.slice(2);
+const opts = {
+    iterations: 200,
+    warmup: 20,
+    size: 72,
+    whole: false,
+    kerning: true,
+    dist: false,
+    prof: false,
+    var: false,
+    out: 'profile.txt'
+};
+for (const arg of args) {
+    const eq = arg.indexOf('=');
+    const key = eq === -1 ? arg : arg.substring(0, eq);
+    const value = eq === -1 ? undefined : arg.substring(eq + 1);
+    switch (key) {
+        case '--font': opts.font = value; break;
+        case '--text': opts.text = value; break;
+        case '--iterations': opts.iterations = parseInt(value, 10); break;
+        case '--warmup': opts.warmup = parseInt(value, 10); break;
+        case '--size': opts.size = parseFloat(value); break;
+        case '--whole': opts.whole = true; break;
+        case '--no-kerning': opts.kerning = false; break;
+        case '--features': opts.features = value; break;
+        case '--script': opts.script = value; break;
+        case '--language': opts.language = value; break;
+        case '--dist': opts.dist = true; break;
+        case '--var': opts.var = true; break;
+        case '--prof': opts.prof = true; break;
+        case '--out': opts.out = value; break;
+        case '--help': printUsage(); process.exit(0); break;
+        default:
+            console.error(`Unknown argument: ${arg}`);
+            printUsage();
+            process.exit(1);
+    }
+}
+
+if (!opts.font || !opts.text) {
+    printUsage();
+    process.exit(1);
+}
+
+if (opts.prof) {
+    runProfiled();
+} else {
+    await runBenchmark();
+}
+
+// Re-run this script in a child node process under --prof, then turn the
+// V8 log into a text report with --prof-process.
+function runProfiled() {
+    const logDir = mkdtempSync(join(tmpdir(), 'bench-glyphs-'));
+    const logFile = join(logDir, 'v8.log');
+    try {
+        const childArgs = args.filter((a) => a !== '--prof' && !a.startsWith('--out='));
+        const run = spawnSync(
+            process.execPath,
+            [
+                '--prof',
+                '--no-logfile-per-isolate',
+                `--logfile=${logFile}`,
+                fileURLToPath(import.meta.url),
+                ...childArgs
+            ],
+            { stdio: 'inherit' }
+        );
+        if (run.status !== 0) {
+            process.exit(run.status ?? 1);
+        }
+        const processed = spawnSync(process.execPath, ['--prof-process', logFile], {
+            encoding: 'utf8',
+            maxBuffer: 256 * 1024 * 1024
+        });
+        if (processed.status !== 0) {
+            process.stderr.write(processed.stderr);
+            process.exit(processed.status ?? 1);
+        }
+        writeFileSync(opts.out, processed.stdout);
+        console.log(`\nProfile written to ${opts.out}`);
+    } finally {
+        rmSync(logDir, { recursive: true, force: true });
+    }
+}
+
+async function runBenchmark() {
+    // src/hintingtt.mjs reads a DEBUG global that esbuild defines for dist builds.
+    globalThis.DEBUG = false;
+    const entry = opts.dist
+        ? join(ROOT, 'dist', 'opentype-bis.mjs')
+        : join(ROOT, 'src', 'opentype-bis.mjs');
+    const opentype = await import(pathToFileURL(entry).href);
+
+    const font = opentype.parse(readFileSync(opts.font));
+    const source = readFileSync(opts.text, 'utf8');
+    const runs = opts.whole
+        ? [source]
+        : source.split(/\r?\n/).filter((line) => line.length > 0);
+
+    const renderOptions = { kerning: opts.kerning, ...(opts.var ? {variation: {wght: 700} } : undefined)};
+    if (opts.script) renderOptions.script = opts.script;
+    if (opts.language) renderOptions.language = opts.language;
+    if (opts.features) {
+        renderOptions.features = {};
+        for (const f of opts.features.split(',').filter(Boolean)) {
+            if (f.startsWith('-')) renderOptions.features[f.substring(1)] = false;
+            else renderOptions.features[f] = true;
+        }
+    }
+
+    // Accumulate into a checksum so the callback's work can't be optimized away.
+    let glyphCount = 0;
+    let checksum = 0;
+    const callback = (glyph, x, y) => {
+        glyphCount += 1;
+        checksum = (checksum + glyph.index + x + y) % 1e9;
+    };
+
+    function pass() {
+        for (let i = 0; i < runs.length; i += 1) {
+            font.forEachGlyph(runs[i], 0, 0, opts.size, renderOptions, callback);
+        }
+    }
+
+    for (let i = 0; i < opts.warmup; i += 1) pass();
+
+    glyphCount = 0;
+    const start = performance.now();
+    for (let i = 0; i < opts.iterations; i += 1) pass();
+    const elapsed = performance.now() - start;
+
+    const chars = runs.reduce((n, r) => n + r.length, 0);
+    const glyphsPerPass = glyphCount / opts.iterations;
+    console.log(`library:     ${opts.dist ? 'dist' : 'src'}`);
+    console.log(`font:        ${opts.font}`);
+    console.log(`text:        ${opts.text} (${runs.length} runs, ${chars} chars, ${glyphsPerPass} glyphs/pass)`);
+    console.log(`options:     ${JSON.stringify(renderOptions)}`);
+    console.log(`warmup:      ${opts.warmup} passes`);
+    console.log(`iterations:  ${opts.iterations} passes`);
+    console.log(`total:       ${elapsed.toFixed(1)} ms`);
+    console.log(`per pass:    ${(elapsed / opts.iterations).toFixed(3)} ms`);
+    console.log(`glyphs/sec:  ${Math.round(glyphCount / (elapsed / 1000)).toLocaleString()}`);
+    console.log(`checksum:    ${checksum.toFixed(3)}`);
+}
