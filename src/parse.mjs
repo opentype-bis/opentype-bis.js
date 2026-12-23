@@ -2,6 +2,10 @@
 
 import check from './check.mjs';
 
+/** @typedef {import('./typedefs.mjs').ScriptTable} ScriptTable */
+/** @typedef {import('./typedefs.mjs').ScriptRecord} ScriptRecord */
+/** @typedef {import('./typedefs.mjs').ClassDefTable} ClassDefTable */
+
 // Retrieve an unsigned byte from the DataView.
 function getByte(dataView, offset) {
     return dataView.getUint8(offset);
@@ -223,6 +227,10 @@ class Parser {
         return v;
     }
 
+    /**
+     * @param {number} minorBase
+     * @returns {number}
+     */
     parseVersion(minorBase) {
         const major = getUShort(this.data, this.offset + this.relativeOffset);
 
@@ -614,9 +622,13 @@ class Parser {
 
     ///// Complex tables parsing //////////////////////////////////
 
-    // Parse a coverage table in a GSUB, GPOS or GDEF table.
-    // https://www.microsoft.com/typography/OTSPEC/chapter2.htm
-    // parser.offset must point to the start of the table containing the coverage.
+    /**
+     * Parse a coverage table in a GSUB, GPOS or GDEF table.
+     * https://www.microsoft.com/typography/OTSPEC/chapter2.htm
+     * parser.offset must point to the start of the table containing the coverage.
+     *
+     * @returns {import('./typedefs.mjs').CoverageTable}
+     */
     parseCoverage() {
         const startOffset = this.offset + this.relativeOffset;
         const format = this.parseUShort();
@@ -649,6 +661,9 @@ class Parser {
 
     // Parse a Class Definition Table in a GSUB, GPOS or GDEF table.
     // https://www.microsoft.com/typography/OTSPEC/chapter2.htm
+    /**
+     * @returns {ClassDefTable}
+     */
     parseClassDef() {
         const startOffset = this.offset + this.relativeOffset;
         const format = this.parseUShort();
@@ -826,6 +841,9 @@ class Parser {
         return this.parseDevice();
     }
 
+    /**
+     * @returns {Array<ScriptRecord>}
+     */
     parseScriptList() {
         return (
             this.parsePointer(
@@ -843,6 +861,9 @@ class Parser {
         );
     }
 
+    /**
+     * @returns {Array<import('./typedefs.mjs').FeatureRecord>}
+     */
     parseFeatureList() {
         return (
             this.parsePointer(
@@ -857,6 +878,10 @@ class Parser {
         );
     }
 
+    /**
+     * @param {*} lookupTableParsers
+     * @returns {import('./typedefs.mjs').LookupTable}
+     */
     parseLookupList(lookupTableParsers) {
         return (
             this.parsePointer(

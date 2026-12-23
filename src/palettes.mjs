@@ -1,14 +1,18 @@
 import { getPaletteColor, parseColor, formatColor } from './tables/cpal.mjs';
 
+/** @typedef {import('./font.mjs').Font} Font */
+
 /**
  * @exports PaletteManager
  * @class
  * @param {Font}
  */
 export class PaletteManager {
-    // private properties don't work with reify
-    // @TODO: refactor once we migrated to ES6 modules, see https://github.com/opentypejs/opentype.js/pull/579
-    // #font = null;
+    /**
+     * @type Font
+     * @internal
+     */
+    font;
 
     /**
      * @type {number} CPAL color used to (pre)fill unset colors in a palette.
@@ -21,10 +25,6 @@ export class PaletteManager {
      * @param {Font} font
      */
     constructor(font) {
-        /**
-         * @type {number} CPAL color used to (pre)fill unset colors in a palette.
-         * Format 0xBBGGRRAA
-         */
         this.font = font;
     }
 
@@ -69,8 +69,8 @@ export class PaletteManager {
 
     /**
      * Converts a color value string or array of color value strings to CPAL integer color value(s)
-     * @param {string|Array<string></string>} color
-     * @returns {number}
+     * @param {string|Array<string>} color
+     * @returns {Array<number>}
      */
     toCPALcolor(color) {
         if (Array.isArray(color)) {

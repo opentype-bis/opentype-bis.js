@@ -150,7 +150,6 @@ describe('tables/gsub.mjs', function() {
     });
 
     it('can parse lookup5 substFormat 2', function() {
-        /* jshint elision: true */
         // https://www.microsoft.com/typography/OTSPEC/GSUB.htm#EX8
         const data = '0002 0010 001C 0004 0000 0000 0032 0040' +          // ContextSubstFormat2
             '0001 0004 0030 0031 0040 0041' +                           // coverage format 1

@@ -1,5 +1,7 @@
 import { isGzip, unGzip } from './util.mjs';
 
+/** @typedef {import('./font.mjs').Font} Font */
+
 /**
  * @typedef {object} SVGDocCacheEntry
  * @prop {Promise<SVGTemplate>} template
@@ -36,7 +38,7 @@ export class SVGImageManager {
 
     /**
      * @param {number} glyphIndex
-     * @returns {SvgImage | undefined}
+     * @returns {SVGImage | undefined}
      */
     get(glyphIndex) {
         const svgImageCacheEntry =
@@ -46,7 +48,7 @@ export class SVGImageManager {
 
     /**
      * @param {number} glyphIndex
-     * @returns {Promise<SvgImage> | undefined}
+     * @returns {Promise<SVGImage> | undefined}
      */
     getAsync(glyphIndex) {
         const svgImageCacheEntry =

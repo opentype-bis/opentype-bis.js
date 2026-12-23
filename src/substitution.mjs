@@ -5,6 +5,8 @@ import check from './check.mjs';
 import Layout from './layout.mjs';
 import { arraysEqual } from './util.mjs';
 
+/** @typedef {import('./font.mjs').Font} Font */
+
 // Find the first subtable of a lookup table in a particular format.
 function getSubstFormat(lookupTable, format, defaultSubtable) {
     const subtables = lookupTable.subtables;

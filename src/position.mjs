@@ -3,6 +3,8 @@
 
 import Layout from './layout.mjs';
 
+/** @typedef {import('./font.mjs').Font} Font */
+
 // Value record adjustments and the Device/VariationIndex field for each one.
 const VALUE_RECORD_FIELDS = [
     ['xPlacement', 'xPlaDevice'],
@@ -13,8 +15,7 @@ const VALUE_RECORD_FIELDS = [
 
 class Position extends Layout {
     /**
-     * @param {Font}
-     * @constructor
+     * @param {Font} font
      */
     constructor(font) {
         super(font, 'gpos');
@@ -32,6 +33,7 @@ class Position extends Layout {
      * Find a glyph pair in a list of lookup tables of type 2 and retrieve the position adjustment
      * to apply, or undefined if there are no matches.
      *
+     * @param {Array<object>} kerningLookups
      * @param {number} leftIndex - left glyph index
      * @param {number} rightIndex - right glyph index
      * @param {Object=} coords - variation coordinates (e.g. { wght: 700 }) used to apply

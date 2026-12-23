@@ -5,6 +5,27 @@ import check from '../check.mjs';
 import { Parser } from '../parse.mjs';
 import table from '../table.mjs';
 
+/**
+ * @typedef GposTable1
+ * @property {1} version
+ * @property {Array<import('../typedefs.mjs').ScriptRecord>} scripts
+ * @property {Array<import('../typedefs.mjs').FeatureRecord>} features
+ * @property {import('../typedefs.mjs').LookupTable} lookups
+ */
+
+/**
+ * @typedef GposTable2
+ * @property {1.1} version
+ * @property {Array<import('../typedefs.mjs').ScriptRecord>} scripts
+ * @property {Array<import('../typedefs.mjs').FeatureRecord>} features
+ * @property {import('../typedefs.mjs').LookupTable} lookups
+ * @property {object} variations
+ */
+
+/**
+ * @typedef {GposTable1|GposTable2} GposTable
+ */
+
 const subtableParsers = new Array(10); // subtableParsers[0] is unused
 
 /**
@@ -233,7 +254,13 @@ subtableParsers[9] = function parseLookup9() {
     };
 };
 
-// https://docs.microsoft.com/en-us/typography/opentype/spec/gpos
+/**
+ * https://docs.microsoft.com/en-us/typography/opentype/spec/gpos
+ *
+ * @param {*} data
+ * @param {*} start
+ * @returns {GposTable}
+ */
 function parseGposTable(data, start) {
     start = start || 0;
     const p = new Parser(data, start);
@@ -250,7 +277,7 @@ function parseGposTable(data, start) {
             features: p.parseFeatureList(),
             lookups: p.parseLookupList(subtableParsers)
         };
-    } else {
+    } else if (tableVersion === 1.1) {
         return {
             version: tableVersion,
             scripts: p.parseScriptList(),

@@ -373,6 +373,30 @@ const DEFAULT_FEATURES = ['liga', 'calt', 'clig'];
  */
 
 /**
+ * @typedef FontMetrics
+ * @property {Number} ascender
+ * @property {Number | undefined} capHeight
+ * @property {Number} descender
+ * @property {Number | undefined} hCaretOffset
+ * @property {Number | undefined} hCaretSlopeRise
+ * @property {Number | undefined} hCaretSlopeRun
+ * @property {Number} lineGap
+ * @property {Number | undefined} underlinePosition
+ * @property {Number | undefined} underlineThickness
+ * @property {Number | undefined} xHeight
+ * @property {Number | undefined} yStrikeoutPosition
+ * @property {Number | undefined} yStrikeoutSize
+ * @property {Number | undefined} ySubscriptXOffset
+ * @property {Number | undefined} ySubscriptYOffset
+ * @property {Number | undefined} ySubscriptXSize
+ * @property {Number | undefined} ySubscriptYSize
+ * @property {Number | undefined} ySuperscriptXOffset
+ * @property {Number | undefined} ySuperscriptXSize
+ * @property {Number | undefined} ySuperscriptYOffset
+ * @property {Number | undefined} ySuperscriptYSize
+ */
+
+/**
  * A Font represents a loaded OpenType font file.
  * It contains a set of glyphs and methods to draw text on a drawing context,
  * or to get a path representing the text. The typical way to get a Font object
@@ -433,6 +457,21 @@ export class Font {
      * @type {Object.<string, any>}
      */
     tables;
+
+    /**
+     * @type {VariationManager}
+     */
+    variation;
+
+    /**
+     * @type {Substitution}
+     */
+    substitution;
+
+    /**
+     * @type {Position}
+     */
+    position;
 
     /**
      * Creates a new font instance from the given options. Most
@@ -1211,29 +1250,6 @@ export class Font {
             }
         );
     }
-
-    /**
-     * @typedef FontMetrics
-     * @property {Number} ascender
-     * @property {Number | undefined} capHeight
-     * @property {Number} descender
-     * @property {Number | undefined} hCaretOffset
-     * @property {Number | undefined} hCaretSlopeRise
-     * @property {Number | undefined} hCaretSlopeRun
-     * @property {Number} lineGap
-     * @property {Number | undefined} underlinePosition
-     * @property {Number | undefined} underlineThickness
-     * @property {Number | undefined} xHeight
-     * @property {Number | undefined} yStrikeoutPosition
-     * @property {Number | undefined} yStrikeoutSize
-     * @property {Number | undefined} ySubscriptXOffset
-     * @property {Number | undefined} ySubscriptYOffset
-     * @property {Number | undefined} ySubscriptYSize
-     * @property {Number | undefined} ySuperscriptXOffset
-     * @property {Number | undefined} ySuperscriptXSize
-     * @property {Number | undefined} ySuperscriptYOffset
-     * @property {Number | undefined} ySuperscriptYSize
-     */
 
     /**
      * Returns the effective metrics (ascender, descender, underline, etc.) for the

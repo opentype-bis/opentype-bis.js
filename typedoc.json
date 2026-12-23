@@ -1,0 +1,6 @@
+{
+  "entryPoints": ["src/opentype-bis.mjs"],
+  "out": "docs/api",
+  "excludePrivate": true,
+  "excludeInternal": true
+}

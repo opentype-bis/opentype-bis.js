@@ -5,6 +5,37 @@ import check from '../check.mjs';
 import table from '../table.mjs';
 import { Parser } from '../parse.mjs';
 
+/**
+ * @typedef GdefTable1
+ * @property {1} version
+ * @property {Array<import('../typedefs.mjs').ClassDefTable>} classDef
+ * @property {any} attachList
+ * @property {any} ligCaretList
+ * @property {any} markAttachClassDef
+ */
+
+/**
+ * @typedef GdefTable2
+ * @property {1.2} version
+ * @property {Array<import('../typedefs.mjs').ScriptRecord>} scripts
+ * @property {Array<import('../typedefs.mjs').FeatureRecord>} features
+ * @property {import('../typedefs.mjs').LookupTable} lookups
+ * @property {object} variations
+ */
+
+/**
+ * @typedef GdefTable3
+ * @property {1.3} version
+ * @property {Array<import('../typedefs.mjs').ScriptRecord>} scripts
+ * @property {Array<import('../typedefs.mjs').FeatureRecord>} features
+ * @property {import('../typedefs.mjs').LookupTable} lookups
+ * @property {object} variations
+ */
+
+/**
+ * @typedef {GdefTable1|GdefTable2} GdefTable
+ */
+
 var attachList = function () {
     return {
         coverage: this.parsePointer(Parser.coverage),
@@ -44,6 +75,11 @@ var markGlyphSets = function () {
     return this.parseList(Parser.pointer32(Parser.coverage));
 };
 
+/**
+ * @param {*} data
+ * @param {*} start
+ * @returns {GdefTable}
+ */
 function parseGDEFTable(data, start) {
     start = start || 0;
     const p = new Parser(data, start);

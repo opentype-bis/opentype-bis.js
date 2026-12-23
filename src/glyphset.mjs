@@ -12,7 +12,7 @@ function defineDependentProperty(glyph, externalName, internalName) {
             // optimization: do it only when the internal property is undefined,
             // in order to prevent unnecessary computations, as well endless loops
             // in the case of the points property
-            typeof this[internalName] === 'undefined' && this.path; // jshint ignore:line
+            typeof this[internalName] === 'undefined' && this.path;
             return this[internalName];
         },
         set: function (newValue) {
@@ -27,14 +27,16 @@ function defineDependentProperty(glyph, externalName, internalName) {
  * A GlyphSet represents all glyphs available in the font, but modelled using
  * a deferred glyph loader, for retrieving glyphs only once they are absolutely
  * necessary, to keep the memory footprint down.
- * @exports GlyphSet
- * @class
- * @param {Font} font
- * @param {Array<Glyph>} glyphs
  */
 class GlyphSet {
     glyphs = {};
 
+    /**
+     * Creates a new GlyphSet from the specified parameters.
+     *
+     * @param {Font} font the Font instance that this glyph set belongs to
+     * @param {Array<Glyph>} glyphs array of Glyph objects
+     */
     constructor(font, glyphs) {
         this.font = font;
         if (Array.isArray(glyphs)) {

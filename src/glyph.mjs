@@ -69,6 +69,10 @@ function getPathDefinition(path) {
  * Glyphs are the basic building blocks of a font.
  *
  * The `Glyph` class contains utility methods for drawing the path and its points.
+ *
+ * If the glyph comes from gvar then Glyph.points are filled in after the path
+ * is referenced. If the glyph comes from cvar, then Glyph.getBlendPath is
+ * defined.
  */
 class Glyph {
     /**

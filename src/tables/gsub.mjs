@@ -5,6 +5,27 @@ import check from '../check.mjs';
 import { Parser } from '../parse.mjs';
 import table from '../table.mjs';
 
+/**
+ * @typedef GsubTable1
+ * @property {1} version
+ * @property {Array<import('../typedefs.mjs').ScriptRecord>} scripts
+ * @property {Array<import('../typedefs.mjs').FeatureRecord>} features
+ * @property {import('../typedefs.mjs').LookupTable} lookups
+ */
+
+/**
+ * @typedef GsubTable2
+ * @property {1.1} version
+ * @property {Array<import('../typedefs.mjs').ScriptRecord>} scripts
+ * @property {Array<import('../typedefs.mjs').FeatureRecord>} features
+ * @property {import('../typedefs.mjs').LookupTable} lookups
+ * @property {object} variations
+ */
+
+/**
+ * @typedef {GsubTable1|GsubTable2} GsubTable
+ */
+
 const subtableParsers = new Array(9); // subtableParsers[0] is unused
 
 /**
@@ -258,7 +279,7 @@ subtableParsers[8] = function parseLookup8() {
  * https://www.microsoft.com/typography/OTSPEC/gsub.htm
  * @param {ArrayBuffer} data
  * @param {?number} start
- * @returns {Object.<string, any>}
+ * @returns {GsubTable}
  */
 function parseGsubTable(data, start) {
     start = start || 0;
@@ -275,7 +296,7 @@ function parseGsubTable(data, start) {
             features: p.parseFeatureList(),
             lookups: p.parseLookupList(subtableParsers)
         };
-    } else {
+    } else if (tableVersion === 1.1) {
         return {
             version: tableVersion,
             scripts: p.parseScriptList(),

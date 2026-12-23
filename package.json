@@ -38,6 +38,7 @@
     "build:esm": "esbuild src/opentype-bis.mjs --bundle --format=esm --target=es2022 --sourcemap --define:DEBUG=false --outfile=dist/opentype-bis.mjs",
     "build:cdn": "esbuild src/opentype-bis.mjs --bundle --format=iife --global-name=opentype --target=es2022 --minify --sourcemap --define:DEBUG=false --outfile=dist/opentype-bis.min.js",
     "build:types": "tsc",
+    "docs:api": "npx -y -p typescript@6.0 -p typedoc@0.28 typedoc",
     "test": "npm run build && mocha --recursive && npm run lint",
     "lint": "eslint src test",
     "lint:fix": "eslint src --fix",

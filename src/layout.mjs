@@ -3,8 +3,20 @@
 
 import check from './check.mjs';
 
+/** @typedef {import('./font.mjs').Font} Font */
+/** @typedef {import('./typedefs.mjs').ClassDefTable} ClassDefTable */
+/** @typedef {import('./typedefs.mjs').CoverageRange} CoverageRange */
+/** @typedef {import('./typedefs.mjs').CoverageTable} CoverageTable */
+/** @typedef {import('./typedefs.mjs').FeatureItem} FeatureItem */
+/** @typedef {import('./typedefs.mjs').FeatureRecord} FeatureRecord */
+/** @typedef {import('./typedefs.mjs').LangSys} LangSys */
+/** @typedef {import('./typedefs.mjs').LayoutRecord} LayoutRecord */
+/** @typedef {import('./typedefs.mjs').LookupTable} LookupTable */
+/** @typedef {import('./typedefs.mjs').RangeRecord} RangeRecord */
+/** @typedef {import('./typedefs.mjs').ScriptRecord} ScriptRecord */
+/** @typedef {import('./typedefs.mjs').ScriptTable} ScriptTable */
+
 function searchTag(arr, tag) {
-    /* jshint bitwise: false */
     let imin = 0;
     let imax = arr.length - 1;
     while (imin <= imax) {
@@ -23,7 +35,6 @@ function searchTag(arr, tag) {
 }
 
 function binSearch(arr, value) {
-    /* jshint bitwise: false */
     let imin = 0;
     let imax = arr.length - 1;
     while (imin <= imax) {
@@ -41,9 +52,18 @@ function binSearch(arr, value) {
     return -imin - 1;
 }
 
-// binary search in a list of ranges (coverage, class definition)
+/**
+ * Binary search in a list of ranges (coverage, class definition)
+ *
+ * @template {RangeRecord|CoverageRange} Range
+ * @param {Array<Range>} ranges
+ * @param {number} value
+ * @returns {Range}
+ */
 function searchRange(ranges, value) {
-    // jshint bitwise: false
+    /**
+     * @type {Range}
+     */
     let range;
     let imin = 0;
     let imax = ranges.length - 1;
@@ -61,16 +81,26 @@ function searchRange(ranges, value) {
     }
     if (imin > 0) {
         range = ranges[imin - 1];
-        if (value > range.end) return 0;
+        if (value > range.end) return;
         return range;
     }
 }
 
 /**
  * @exports Layout
- * @class
  */
 class Layout {
+    /**
+     * @type {Font}
+     * @internal
+     */
+    font;
+
+    /**
+     *
+     * @param {Font} font
+     * @param {string} tableName
+     */
     constructor(font, tableName) {
         this.font = font;
         this.tableName = tableName;
@@ -78,10 +108,8 @@ class Layout {
 
     /**
      * Binary search an object by "tag" property
-     * @instance
-     * @function searchTag
-     * @memberof opentype.Layout
-     * @param  {Array} arr
+     *
+     * @param  {Array<{tag: string}>} arr
      * @param  {string} tag
      * @return {number}
      */
@@ -91,10 +119,8 @@ class Layout {
 
     /**
      * Binary search in a list of numbers
-     * @instance
-     * @function binSearch
-     * @memberof opentype.Layout
-     * @param  {Array} arr
+     *
+     * @param  {Array<number>} arr
      * @param  {number} value
      * @return {number}
      */
@@ -104,12 +130,14 @@ class Layout {
 
     /**
      * Get or create the Layout table (GSUB, GPOS etc).
-     * @param  {boolean} create - Whether to create a new one.
-     * @return {object} The GSUB or GPOS table.
+     *
+     * @param  {boolean=} create - Whether to create a new one.
+     * @return {LayoutRecord} The GSUB or GPOS table.
      */
     getTable(create) {
         let layout = this.font.tables[this.tableName];
         if (!layout && create) {
+            // TODO: There is no createDefaultTable defined in this class?
             layout = this.font.tables[this.tableName] =
                 this.createDefaultTable();
         }
@@ -118,8 +146,8 @@ class Layout {
 
     /**
      * Returns all scripts in the substitution table.
-     * @instance
-     * @return {Array}
+     *
+     * @return {Array<string>}
      */
     getScriptNames() {
         let layout = this.getTable();
@@ -136,6 +164,8 @@ class Layout {
      * Returns 'DFLT' if it exists.
      * If not, returns 'latn' if it exists.
      * If neither exist, returns undefined.
+     *
+     * @return {string|undefined}
      */
     getDefaultScriptName() {
         let layout = this.getTable();
@@ -153,10 +183,10 @@ class Layout {
 
     /**
      * Returns all LangSysRecords in the given script.
-     * @instance
+     *
      * @param {string} [script='DFLT']
-     * @param {boolean} create - forces the creation of this script table if it doesn't exist.
-     * @return {object} An object with tag and script properties.
+     * @param {boolean=} create - forces the creation of this script table if it doesn't exist.
+     * @return {ScriptTable} An object with tag and script properties.
      */
     getScriptTable(script, create) {
         const layout = this.getTable(create);
@@ -186,11 +216,11 @@ class Layout {
 
     /**
      * Returns a language system table
-     * @instance
-     * @param {string} [script='DFLT']
-     * @param {string} [language='dlft']
-     * @param {boolean} create - forces the creation of this langSysTable if it doesn't exist.
-     * @return {object}
+     *
+     * @param {string|undefined} script - defaults to 'DFLT'
+     * @param {string|undefined} language - defaults to 'dlft'
+     * @param {boolean=} create - forces the creation of this langSysTable if it doesn't exist.
+     * @return {LangSys}
      */
     getLangSysTable(script, language, create) {
         const scriptTable = this.getScriptTable(script, create);
@@ -218,18 +248,21 @@ class Layout {
 
     /**
      * Get a specific feature table.
-     * @instance
-     * @param {string} [script='DFLT']
-     * @param {string} [language='dlft']
+     *
+     * @param {string|undefined} script - defaults to 'DFLT'
+     * @param {string|undefined} language - defaults to 'dlft'
      * @param {string} feature - One of the codes listed at https://www.microsoft.com/typography/OTSPEC/featurelist.htm
-     * @param {boolean} create - forces the creation of the feature table if it doesn't exist.
-     * @return {object}
+     * @param {boolean=} create - forces the creation of the feature table if it doesn't exist.
+     * @return {FeatureItem}
      */
     getFeatureTable(script, language, feature, create) {
         const langSysTable = this.getLangSysTable(script, language, create);
         if (langSysTable) {
             let featureRecord;
             const featIndexes = langSysTable.featureIndexes;
+            /**
+             * @type Array<FeatureRecord>
+             */
             const allFeatures = this.font.tables[this.tableName].features;
             // The FeatureIndex array of indices is in arbitrary order,
             // even if allFeatures is sorted alphabetically by feature tag.
@@ -259,13 +292,13 @@ class Layout {
 
     /**
      * Get the lookup tables of a given type for a script/language/feature.
-     * @instance
-     * @param {string} [script='DFLT']
-     * @param {string} [language='dlft']
+     *
+     * @param {string|undefined} script - defaults to 'DFLT'
+     * @param {string|undefined} language - defaults to 'dlft'
      * @param {string} feature - 4-letter feature code
      * @param {number} lookupType - 1 to 9
-     * @param {boolean} create - forces the creation of the lookup table if it doesn't exist, with no subtables.
-     * @return {Object[]}
+     * @param {boolean=} create - forces the creation of the lookup table if it doesn't exist, with no subtables.
+     * @return {LookupTable[]}
      */
     getLookupTables(script, language, feature, lookupType, create) {
         const featureTable = this.getFeatureTable(
@@ -274,10 +307,19 @@ class Layout {
             feature,
             create
         );
+        /**
+         * @type {Array<LookupTable>}
+         */
         const tables = [];
         if (featureTable) {
+            /**
+             * @type {LookupTable}
+             */
             let lookupTable;
             const lookupListIndexes = featureTable.lookupListIndexes;
+            /**
+             * @type {Array<LookupTable>}
+             */
             const allLookups = this.font.tables[this.tableName].lookups;
             // lookupListIndexes are in no particular order, so use naive search.
             for (let i = 0; i < lookupListIndexes.length; i++) {
@@ -323,7 +365,7 @@ class Layout {
     /**
      * Find a glyph in a class definition table
      * https://docs.microsoft.com/en-us/typography/opentype/spec/chapter2#class-definition-table
-     * @param {object} classDefTable - an OpenType Layout class definition table
+     * @param {ClassDefTable} classDefTable - an OpenType Layout class definition table
      * @param {number} glyphIndex - the index of the glyph to find
      * @returns {number} -1 if not found
      */
@@ -351,7 +393,7 @@ class Layout {
     /**
      * Find a glyph in a coverage table
      * https://docs.microsoft.com/en-us/typography/opentype/spec/chapter2#coverage-table
-     * @param {object} coverageTable - an OpenType Layout coverage table
+     * @param {CoverageTable} coverageTable - an OpenType Layout coverage table
      * @param {number} glyphIndex - the index of the glyph to find
      * @returns {number} -1 if not found
      */
@@ -372,9 +414,9 @@ class Layout {
      * Returns the list of glyph indexes of a coverage table.
      * Format 1: the list is stored raw
      * Format 2: compact list as range records.
-     * @instance
-     * @param  {object} coverageTable
-     * @return {Array}
+     *
+     * @param  {CoverageTable} coverageTable
+     * @return {Array<number>}
      */
     expandCoverage(coverageTable) {
         if (coverageTable.format === 1) {

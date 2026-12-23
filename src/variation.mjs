@@ -30,9 +30,13 @@ export function coordsEmpty(coords) {
  * @typedef {Object.<string, number>} Coords
  */
 
+/**
+ * Variation query and configuration methods for use with variable fonts.
+ */
 export class VariationManager {
     /**
      * @param {Font} font
+     * @internal
      */
     constructor(font) {
         this.font = font;
@@ -51,7 +55,7 @@ export class VariationManager {
      * @param {Glyph | number} glyph Glyph to transform, or index of glyph
      * @param {Coords=} coords Variation axis coordinates. If undefined, the font's
      * current coordinates as set by font.variation.set is used.
-     * @returns Glyph The transformed Glyph
+     * @returns {Glyph} The transformed Glyph
      */
     getTransform(glyph, coords) {
         if (Number.isInteger(glyph)) {
@@ -79,7 +83,7 @@ export class VariationManager {
 
     /**
      * Tries to determine the default instance and sets its variation data as the font.defaultRenderOptions.
-     * If not defaultInstance can be determined, the default coordinates of all axes are used.
+     * If no defaultInstance can be determined, the default coordinates of all axes are used.
      */
     activateDefaultVariation() {
         const defaultInstance = this.getDefaultInstanceIndex();
@@ -178,6 +182,7 @@ export class VariationManager {
     /**
      * Helper method that returns the font's avar table if present
      * @returns {Object|undefined}
+     * @internal
      */
     avar() {
         return this.font.tables.avar;
@@ -186,6 +191,7 @@ export class VariationManager {
     /**
      * Helper method that returns the font's cvar table if present
      * @returns {Object|undefined}
+     * @internal
      */
     cvar() {
         return this.font.tables.cvar;
@@ -194,6 +200,7 @@ export class VariationManager {
     /**
      * Helper method that returns the font's fvar table if present
      * @returns {Object|undefined}
+     * @internal
      */
     fvar() {
         return this.font.tables.fvar;
@@ -202,6 +209,7 @@ export class VariationManager {
     /**
      * Helper method that returns the font's gvar table if present
      * @returns {Object|undefined}
+     * @internal
      */
     gvar() {
         return this.font.tables.gvar;
@@ -210,6 +218,7 @@ export class VariationManager {
     /**
      * Helper method that returns the font's hvar table if present
      * @returns {Object|undefined}
+     * @internal
      */
     hvar() {
         return this.font.tables.hvar;

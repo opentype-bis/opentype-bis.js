@@ -39,6 +39,22 @@ import meta from './tables/meta.mjs';
 import gasp from './tables/gasp.mjs';
 import svg from './tables/svg.mjs';
 import { PaletteManager } from './palettes.mjs';
+
+/** @typedef {import('./glyph.mjs').Point} Point */
+/** @typedef {import('./glyph.mjs').GlyphOptions} GlyphOptions */
+/** @typedef {import('./font.mjs').FontOptions} FontOptions */
+/** @typedef {import('./font.mjs').FontMetrics} FontMetrics */
+/** @typedef {import('./font.mjs').GlyphRenderOptions} GlyphRenderOptions */
+/** @typedef {import('./layers.mjs').Layer} Layer */
+/** @typedef {import('./path.mjs').PathCommand} PathCommand */
+/** @typedef {import('./path.mjs').Line} Line */
+/** @typedef {import('./path.mjs').Move} Move */
+/** @typedef {import('./path.mjs').Curve} Curve */
+/** @typedef {import('./path.mjs').Quad} Quad */
+/** @typedef {import('./path.mjs').End} End */
+/** @typedef {import('./svgimages.mjs').SVGImage} SVGImage */
+/** @typedef {import('./variation.mjs').Coords} Coords */
+
 /**
  * The opentype-bis library.
  * @namespace opentype
@@ -145,10 +161,15 @@ function uncompressTable(data, tableEntry) {
 // Public API ///////////////////////////////////////////////////////////
 
 /**
+ * @typedef ParseOptions
+ * @param {boolean} lowMemory
+ */
+
+/**
  * Parse the OpenType file data (as an ArrayBuffer) and return a Font object.
  * Throws an error if the font could not be parsed.
- * @param  {ArrayBuffer}
- * @param  {object} opt - options for parsing
+ * @param  {ArrayBuffer} buffer
+ * @param  {ParseOptions} opt - options for parsing
  * @return {Font}
  */
 function parseBuffer(buffer, opt = {}) {
@@ -562,3 +583,7 @@ export default {
     BoundingBox,
     parse: parseBuffer
 };
+export { VariationManager } from './variation.mjs';
+export { PaletteManager } from './palettes.mjs';
+export { LayerManager } from './layers.mjs';
+export { default as Substitution } from './substitution.mjs';
