@@ -548,7 +548,6 @@ const getMacEncodingTable = function (encoding) {
     if (!macEncodingCacheKeys) {
         macEncodingCacheKeys = {};
         for (let e in eightBitMacEncodings) {
-            /*jshint -W053 */ // Suppress "Do not use String as a constructor."
             macEncodingCacheKeys[e] = new String(e);
         }
     }
