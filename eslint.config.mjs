@@ -31,12 +31,8 @@ export default [
           "selector": "MemberExpression > Identifier[name=\"forEach\"]"
         }
       ],
-      // ESLint 10's recommended set added these two rules, which flag
-      // pre-existing patterns in parser / hinting code (dead-store assignments
-      // and one never-assigned debug variable in hintingtt.mjs). Disabled to
-      // avoid a wholesale rewrite; re-enable and clean up incrementally.
+      // Existing dead-store assignments in the parser and hinting code.
       "no-useless-assignment": "off",
-      "no-unassigned-vars": "off",
       // Node.js compatibility guard: the library must run in Node as well as the
       // browser, so these browser-only globals (absent in Node) are forbidden in
       // src. Browser-only features should feature-detect (e.g.

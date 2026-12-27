@@ -225,6 +225,29 @@ function push32(arr, val) {
     arr.push((val >> 24) & 0xFF, (val >> 16) & 0xFF, (val >> 8) & 0xFF, val & 0xFF);
 }
 
+describe('hintingtt.mjs - IF debug output', function() {
+    it('distinguishes a skipped branch ending at ELSE from one ending at EIF', function() {
+        const font = parse(buildMinimalTTF([
+            0xB0, 0, 0x58, 0x1B, 0x59, // PUSHB 0, IF, ELSE, EIF
+            0xB0, 0, 0x58, 0x59,       // PUSHB 0, IF, EIF
+        ]));
+        const trace = [];
+        const originalLog = console.log;
+        const originalDebug = globalThis.DEBUG;
+        try {
+            globalThis.DEBUG = true;
+            console.log = (step, opcode) => {
+                if (opcode === 'ELSE[]' || opcode === 'EIF[]') trace.push(opcode);
+            };
+            font.hinting.exec(font.glyphs.get(0), 12);
+        } finally {
+            console.log = originalLog;
+            globalThis.DEBUG = originalDebug;
+        }
+        assert.deepStrictEqual(trace, ['ELSE[]', 'EIF[]', 'EIF[]']);
+    });
+});
+
 describe('hintingtt.mjs - CVE: TrueType Hinting VM Infinite Loop', function() {
     this.timeout(5000);
 

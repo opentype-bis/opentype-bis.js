@@ -919,6 +919,7 @@ function initTZone(state) {
 /*
  * Skips the instruction pointer ahead over an IF/ELSE block.
  * handleElse .. if true breaks on matching ELSE
+ * Returns the matching ELSE or EIF opcode.
  */
 function skip(state, handleElse) {
     const prog = state.prog;
@@ -952,6 +953,7 @@ function skip(state, handleElse) {
     } while (nesting > 0);
 
     state.ip = ip;
+    return ins;
 }
 
 /*----------------------------------------------------------*
@@ -2012,15 +2014,14 @@ function EVEN(state) {
 // IF[] IF test
 // 0x58
 function IF(state) {
-    let test = state.stack.pop();
-    let ins;
+    const test = state.stack.pop();
 
     if (DEBUG) console.log(state.step, 'IF[]', test);
 
     // if test is true it just continues
     // if not the ip is skipped until matching ELSE or EIF
     if (!test) {
-        skip(state, true);
+        const ins = skip(state, true);
 
         if (DEBUG) console.log(state.step, ins === 0x1b ? 'ELSE[]' : 'EIF[]');
     }
