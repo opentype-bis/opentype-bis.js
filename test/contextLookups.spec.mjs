@@ -238,6 +238,77 @@ describe('chaining context substitution format 3', function () {
     });
 });
 
+describe('nested lookups in context substitutions', function () {
+    // Use glyph 7 for the ligature b c.
+    const ligature = {
+        substFormat: 1,
+        coverage: { format: 1, glyphs: [2] },
+        ligatureSets: [[{ ligGlyph: 7, components: [3] }]]
+    };
+
+    it('forms a ligature at sequence index 1 and resumes after the original input', function () {
+        const font = buildContextFont(3);
+        const lookups = font.tables.gsub.lookups;
+        lookups[0] = { lookupType: 4, lookupFlag: 0, subtables: [ligature] };
+        const rule = lookups[3].subtables[0].classSets[1][0];
+        rule.lookupRecords[0].sequenceIndex = 1;
+
+        assert.deepEqual(font.stringToGlyphIndexes('dabcabc'), [4, 1, 7, 1, 7]);
+    });
+
+    it('targets the shortened sequence after an extension ligature in a chaining rule', function () {
+        const font = buildContextFont(4);
+        const lookups = font.tables.gsub.lookups;
+        const index = lookups.push({
+            lookupType: 7,
+            lookupFlag: 0,
+            subtables: [{ substFormat: 1, lookupType: 4, extension: ligature }]
+        }) - 1;
+        // d [a b c a] c -> d [a bc a.alt] c. Index 2 now points at the last a.
+        const rule = lookups[4].subtables[0];
+        rule.inputCoverage.push({ format: 1, glyphs: [3, 5] }, { format: 1, glyphs: [1] });
+        rule.lookupRecords = [
+            { sequenceIndex: 1, lookupListIndex: index },
+            { sequenceIndex: 2, lookupListIndex: 0 }
+        ];
+
+        assert.deepEqual(font.stringToGlyphIndexes('dabcac'), [4, 1, 7, 6, 3]);
+        // The context still matches, but b e is not a ligature.
+        assert.deepEqual(font.stringToGlyphIndexes('dabeac'), [4, 1, 2, 5, 1, 3]);
+    });
+
+    it('warns once per unsupported nested lookup and still applies later records', function () {
+        const font = buildContextFont(4);
+        const lookups = font.tables.gsub.lookups;
+        const index = lookups.push({
+            lookupType: 3,
+            lookupFlag: 0,
+            subtables: [{
+                substFormat: 1,
+                coverage: { format: 1, glyphs: [2] },
+                alternateSets: [[7]]
+            }]
+        }) - 1;
+        // Both an alternate and a recursive context lookup must be skipped.
+        lookups[4].subtables[0].lookupRecords.unshift(
+            { sequenceIndex: 1, lookupListIndex: index },
+            { sequenceIndex: 0, lookupListIndex: 4 }
+        );
+
+        const warnings = [];
+        const warn = console.warn;
+        try {
+            console.warn = message => warnings.push(message);
+            assert.deepEqual(font.stringToGlyphIndexes('dabcdabc'), [4, 1, 7, 3, 4, 1, 7, 3]);
+        } finally {
+            console.warn = warn;
+        }
+        assert.equal(warnings.length, 2);
+        assert.match(warnings[0], /31/);
+        assert.match(warnings[1], /63/);
+    });
+});
+
 describe('cursor advancement after a context rule matches', function () {
     /**
      * Glyphs: 0 .notdef, 1 a, 2 a.alt

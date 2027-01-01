@@ -177,9 +177,10 @@ function getCurrentGlyphIndex(contextParams) {
 
 /**
  * Nested lookup types a (chaining) context rule may apply: single
- * substitution (1.1, 1.2) and multiple substitution (2.1).
+ * substitution (1.1, 1.2), multiple substitution (2.1) and ligatures (4.1).
  */
-const NESTED_SUBSTITUTION_TYPES = [11, 12, 21];
+const NESTED_SUBSTITUTION_TYPES = [11, 12, 21, 41];
+const warnedNestedLookups = new WeakSet();
 
 /**
  * Apply the lookup records of a matched (chaining) context rule.
@@ -198,6 +199,7 @@ const NESTED_SUBSTITUTION_TYPES = [11, 12, 21];
  */
 function applyContextLookupRecords(lookupRecords, inputSequence) {
     const substitutions = [].concat(inputSequence);
+    let positions;
     for (let i = 0; i < lookupRecords.length; i++) {
         const { sequenceIndex, lookupListIndex } = lookupRecords[i];
         const lookupTable = this.getLookupByIndex(lookupListIndex);
@@ -206,27 +208,40 @@ function applyContextLookupRecords(lookupRecords, inputSequence) {
         // Out of range, or already expanded by a nested multiple substitution.
         if (typeof glyphIndex !== 'number') continue;
         for (let s = 0; s < lookupTable.subtables.length; s++) {
-            let subtable = lookupTable.subtables[s];
-            let substitutionType = this.getSubstitutionType(
-                lookupTable,
-                subtable
-            );
-            let lookup;
-            if (substitutionType === 71) {
-                // Extension subtable
-                substitutionType = this.getSubstitutionType(
-                    subtable,
-                    subtable.extension
-                );
-                lookup = this.getLookupMethod(subtable, subtable.extension);
-                subtable = subtable.extension;
-            } else {
-                lookup = this.getLookupMethod(lookupTable, subtable);
+            let table = lookupTable;
+            let subtable = table.subtables[s];
+            let type = this.getSubstitutionType(table, subtable);
+            if (type === 71) {
+                table = subtable;
+                subtable = table.extension;
+                type = this.getSubstitutionType(table, subtable);
             }
-            if (NESTED_SUBSTITUTION_TYPES.indexOf(substitutionType) === -1) {
-                throw new Error(
-                    `Substitution type ${substitutionType} is not supported in context substitution`
+            if (!NESTED_SUBSTITUTION_TYPES.includes(type)) {
+                if (!warnedNestedLookups.has(lookupTable)) {
+                    warnedNestedLookups.add(lookupTable);
+                    console.warn(
+                        `Skipping unsupported substitution type ${type} in nested lookup ${lookupListIndex}`
+                    );
+                }
+                break;
+            }
+            const lookup = this.getLookupMethod(table, subtable);
+            if (type === 41) {
+                const ligature = lookup(
+                    new ContextParams(substitutions, sequenceIndex)
                 );
+                if (!ligature) continue;
+                // Later records index the shortened sequence. Keep the original
+                // token positions for applying the result of the whole rule.
+                positions ??= inputSequence.map((_, index) => index);
+                const count = ligature.components.length;
+                positions.splice(sequenceIndex + 1, count);
+                substitutions.splice(
+                    sequenceIndex,
+                    count + 1,
+                    ligature.ligGlyph
+                );
+                break;
             }
             const substitution = lookup(glyphIndex);
             if (substitution !== null && substitution !== undefined) {
@@ -235,7 +250,13 @@ function applyContextLookupRecords(lookupRecords, inputSequence) {
             }
         }
     }
-    return substitutions;
+    if (!positions) return substitutions;
+    // An empty sequence marks a consumed component for applySubstitution.
+    const aligned = inputSequence.map(() => []);
+    for (let i = 0; i < positions.length; i++) {
+        aligned[positions[i]] = substitutions[i];
+    }
+    return aligned;
 }
 
 /**
